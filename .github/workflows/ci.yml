@@ -9,6 +9,11 @@ on:
   schedule:
     - cron: "17 2 * * *"
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Run the nightly tier, with the Windows jobs and Stress
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,6 +42,7 @@ jobs:
       # is downloaded again.
       cache-paths: .antelope/cache
       module-locks: true
+      nightly: ${{ inputs.nightly == true }}
     permissions:
       contents: read
 
@@ -44,16 +50,17 @@ jobs:
   # shared tier rule: tests on a ready pull request that touches more than docs,
   # on a push, in the merge queue and in the nightly, Windows in the nightly only.
   select:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.tier.outputs.tier }}
       tests: ${{ steps.tier.outputs.tests }}
-      os: ${{ steps.tier.outputs.os }}
+      exclude-os: ${{ steps.tier.outputs.exclude-os }}
       e2e: ${{ steps.tier.outputs.e2e }}
       shards: ${{ steps.tier.outputs.shards }}
+      shard-weights: ${{ steps.tier.outputs.shard-weights }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
         with:
           fetch-depth: 2
@@ -84,30 +91,35 @@ jobs:
               ;;
           esac
 
-          os='["ubuntu-latest"]'
+          exclude_os='[{"os":"blacksmith-4vcpu-windows-2025"}]'
           if [[ "$tier" == nightly ]]; then
-            os='["ubuntu-latest","windows-latest"]'
+            exclude_os='[]'
           fi
 
           e2e=none
           shards='[1]'
+          shard_weights=''
           if [[ "$tests" == true ]]; then
             if [[ "$EVENT" == pull_request && "$FULL_LABEL" != true ]]; then
               e2e=smoke
             else
               e2e=all
-              shards='[1, 2]'
+              shards='[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]'
+              # Journeys per shard, balanced by recorded time:
+              # node scripts/e2e-shard-weights.mts <results.json> 12
+              shard_weights='9:15:12:10:7:9:10:15:6:17:10:6'
             fi
           fi
 
           {
             echo "tier=${tier}"
             echo "tests=${tests}"
-            echo "os=${os}"
+            echo "exclude-os=${exclude_os}"
             echo "e2e=${e2e}"
             echo "shards=${shards}"
+            echo "shard-weights=${shard_weights}"
           } >> "$GITHUB_OUTPUT"
-          echo "Tier \`${tier}\`: tests ${tests}, runners ${os}, e2e ${e2e} on ${shards}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tier \`${tier}\`: tests ${tests}, runners excluding ${exclude_os}, e2e ${e2e} on ${shards}" >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     needs: select
@@ -115,8 +127,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.select.outputs.os) }}
-    runs-on: ${{ matrix.os }}
+        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-4vcpu-windows-2025]
+        exclude: ${{ fromJSON(needs.select.outputs.exclude-os) }}
+    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-4vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404')) }}
     defaults:
       run:
         shell: bash
@@ -129,11 +142,11 @@ jobs:
           bash_path=$(cygpath -w /usr/bin/bash)
           echo "npm_config_script_shell=${bash_path}" >> "$GITHUB_ENV"
           echo "pnpm_config_script_shell=${bash_path}" >> "$GITHUB_ENV"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Before setup-node: its pnpm cache resolves the store by running pnpm.
       # The version comes from `packageManager` in package.json.
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -154,8 +167,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.select.outputs.os) }}
-    runs-on: ${{ matrix.os }}
+        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-4vcpu-windows-2025]
+        exclude: ${{ fromJSON(needs.select.outputs.exclude-os) }}
+    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-4vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404')) }}
     defaults:
       run:
         shell: bash
@@ -168,9 +182,9 @@ jobs:
           bash_path=$(cygpath -w /usr/bin/bash)
           echo "npm_config_script_shell=${bash_path}" >> "$GITHUB_ENV"
           echo "pnpm_config_script_shell=${bash_path}" >> "$GITHUB_ENV"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -181,25 +195,25 @@ jobs:
       # vitest over the Vue module's helpers, composables and registration,
       # here rather than in `frontend`, the longest job.
       - run: pnpm test:layer
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/antelopejs-formal
           key: tla2tools-1.7.4
       - run: node .agents/skills/formal-table-watch/check.mjs
 
   # The Playwright suite in `e2e/`: the journeys tagged @smoke on a pull
-  # request, every journey in two shards in the merge queue, the nightly, a
+  # request, every journey in twelve shards in the merge queue, the nightly, a
   # manual run and a pull request labelled ci:full, nothing on a draft or a
   # docs-only change. One worker owns a MongoDB replica set, the backend and
   # the dashboard on free ports.
   e2e:
     needs: select
     if: needs.select.outputs.e2e != 'none'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -208,11 +222,11 @@ jobs:
     env:
       SUITE: ${{ needs.select.outputs.e2e }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -221,7 +235,7 @@ jobs:
             frontend-vue/pnpm-lock.yaml
       # The playground's modules, the dashboard's workspace installs, the
       # mongod binary and Chromium.
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             e2e/playground/.antelope/cache
@@ -243,17 +257,19 @@ jobs:
       # The blob report keeps each test's steps, attachments and traces, so
       # e2e-report merges the shards into one.
       - if: env.SUITE == 'all'
-        run: pnpm e2e:run --shard=${{ matrix.shard }}/2 --reporter=blob,list
+        env:
+          PWTEST_SHARD_WEIGHTS: ${{ needs.select.outputs.shard-weights }}
+        run: pnpm e2e:run --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=blob,list,./e2e/flaky-reporter.ts
       - if: ${{ !cancelled() }}
         uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
       - if: always() && env.SUITE == 'all'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blob-report-${{ matrix.shard }}
           path: e2e/blob-report
           retention-days: 3
       - if: failure() && env.SUITE == 'smoke'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: |
@@ -265,14 +281,14 @@ jobs:
   e2e-report:
     needs: [select, e2e]
     if: always() && !cancelled() && needs.select.outputs.e2e == 'all'
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -280,7 +296,7 @@ jobs:
             pnpm-lock.yaml
             frontend-vue/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: blob-report-*
           path: e2e/blob-reports
@@ -290,7 +306,7 @@ jobs:
           PLAYWRIGHT_HTML_OUTPUT_DIR: e2e/playwright-report
           PLAYWRIGHT_HTML_OPEN: never
           PLAYWRIGHT_JSON_OUTPUT_FILE: e2e/playwright-report/results.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: e2e/playwright-report
@@ -302,7 +318,7 @@ jobs:
   ubuntu:
     if: always()
     needs: [select, ci, frontend, formal-table-watch, e2e]
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
     timeout-minutes: 5
     steps:
       - if: >-
@@ -331,3 +347,31 @@ jobs:
       actions: write
       statuses: write
     uses: AntelopeJS/.github/.github/workflows/ci-renovate-sync.yml@v2
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+  verdict:
+    needs:
+      - ci
+      - select
+      - frontend
+      - formal-table-watch
+      - e2e
+      - e2e-report
+      - ubuntu
+      - module-locks
+      - renovate-sync
+    if: ${{ !cancelled() }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail when a job failed or was cancelled
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          failed=$(jq -r 'to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | "\(.key): \(.value.result)"' <<< "$NEEDS")
+          if [ -n "$failed" ]; then
+            echo "$failed"
+            exit 1
+          fi

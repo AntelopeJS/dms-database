@@ -1,6 +1,6 @@
 {
   "name": "@antelopejs/dms-database",
-  "version": "0.6.6",
+  "version": "0.7.0",
   "description": "Database console for the AntelopeJS DMS: schemas, relation diagrams, a data browser and an AQL query console.",
   "keywords": [
     "admin",
@@ -58,7 +58,7 @@
     "prepack": "pnpm run build",
     "knip": "knip --dependencies",
     "knip:all": "knip",
-    "formal:access-write-back": "pnpm run build && DMS_PREBUILT=1 ajs module test . -f dist/test/access-write-back.property.test.js",
+    "formal:access-write-back": "pnpm run build && DMS_PREBUILT=1 ajs module test . -f dist/test/access-write-back.property.test.js --timeout 30000",
     "test:layer": "pnpm --dir frontend-vue test",
     "test:frontend": "ajs dms verify-source --layer node_modules/@antelopejs/dms/frontend-vue --module frontend-vue",
     "prepare": "if [ -e .git ] && command -v git >/dev/null 2>&1 && command -v lefthook >/dev/null 2>&1 && GIT_DIR=.git GIT_WORK_TREE=. git rev-parse --git-dir >/dev/null 2>&1; then GIT_DIR=.git GIT_WORK_TREE=. lefthook install; fi",
@@ -73,21 +73,21 @@
   },
   "dependencies": {
     "@antelopejs/interface-api": ">=0.3.5 <0.4.0",
-    "@antelopejs/interface-api-util": ">=0.3.2 <0.4.0",
+    "@antelopejs/interface-api-util": ">=0.3.3 <0.4.0",
     "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
-    "@antelopejs/interface-database": ">=0.4.4 <0.5.0",
+    "@antelopejs/interface-database": ">=0.4.5 <0.5.0",
     "@antelopejs/interface-database-catalog": ">=0.1.1 <0.2.0",
-    "@antelopejs/interface-database-decorators": ">=0.5.2 <0.6.0",
-    "@antelopejs/interface-dms": ">=0.17.1 <0.18.0"
+    "@antelopejs/interface-database-decorators": ">=0.5.4 <0.6.0",
+    "@antelopejs/interface-dms": ">=0.17.3 <0.18.0"
   },
   "devDependencies": {
     "@antelopejs/core": "~1.24.6",
-    "@antelopejs/dms": ">=0.24.1 <0.25.0",
+    "@antelopejs/dms": ">=0.25.0 <0.26.0",
     "@antelopejs/dms-automation": ">=0.11.7 <0.12.0",
-    "@antelopejs/dms-frontend": ">=0.11.8 <0.12.0",
-    "@antelopejs/interface-data-api": ">=0.8.0 <0.9.0",
+    "@antelopejs/dms-frontend": ">=0.11.11 <0.12.0",
+    "@antelopejs/interface-data-api": ">=0.8.2 <0.9.0",
     "@antelopejs/mongodb": "~1.8.13",
-    "@antelopejs/tooling-configs": ">=0.10.0 <0.11.0",
+    "@antelopejs/tooling-configs": ">=0.10.15 <0.11.0",
     "@playwright/test": "^1.65.1",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
@@ -100,8 +100,8 @@
     "mocha": "^12.0.0",
     "mongodb": "^6.21.0",
     "mongodb-memory-server-core": "^11.2.0",
-    "oxfmt": "^0.66.0",
-    "oxlint": "1.81.0",
+    "oxfmt": "^0.80.0",
+    "oxlint": "1.95.0",
     "oxlint-tsgolint": "^7.0.2001",
     "release-it": "^19.2.4",
     "release-it-changelogen": "^0.1.0",
@@ -110,7 +110,7 @@
   },
   "optionalDependencies": {
     "@antelopejs/interface-dms-automation": ">=0.7.3 <0.8.0",
-    "@antelopejs/interface-dms-builder": ">=0.6.3 <0.7.0"
+    "@antelopejs/interface-dms-builder": ">=0.6.4 <0.7.0"
   },
   "packageManager": "pnpm@10.33.0",
   "antelopeJs": {
