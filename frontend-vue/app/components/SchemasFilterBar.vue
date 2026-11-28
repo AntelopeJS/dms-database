@@ -138,7 +138,7 @@ const count = computed(() => {
 			v-model="search"
 			icon="i-ph-magnifying-glass"
 			size="sm"
-			class="w-full sm:w-auto sm:min-w-56 sm:max-w-xs sm:flex-1"
+			class="w-full sm:w-auto sm:max-w-xs sm:min-w-56 sm:flex-1"
 			:placeholder="t('dms_database.schemas.search')"
 			:aria-label="t('dms_database.schemas.search')"
 			@keydown.esc="clearSearch"

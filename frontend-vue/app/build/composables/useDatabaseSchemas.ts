@@ -39,13 +39,7 @@ interface TableSummary {
 }
 
 type SchemaLabelColor =
-	| 'primary'
-	| 'secondary'
-	| 'success'
-	| 'info'
-	| 'warning'
-	| 'error'
-	| 'neutral'
+	'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
 
 /** A relation seen from the table it points to. */
 interface InboundRelation extends RelationDeclaration {

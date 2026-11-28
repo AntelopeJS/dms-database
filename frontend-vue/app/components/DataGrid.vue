@@ -525,7 +525,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 
 		<div
 			ref="scroller"
-			class="relative min-h-80 flex-1 scroll-pl-14 scroll-pt-9 overflow-auto outline-none md:min-h-0"
+			class="relative min-h-80 flex-1 scroll-pt-9 scroll-pl-14 overflow-auto outline-none md:min-h-0"
 			tabindex="0"
 			@keydown="onKeydown"
 		>
@@ -545,7 +545,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 				<thead class="sticky top-0 z-10">
 					<tr>
 						<th
-							class="border-default bg-elevated sticky left-0 z-20 border-b border-r"
+							class="border-default bg-elevated sticky left-0 z-20 border-r border-b"
 							scope="col"
 						/>
 						<DataGridHeaderCell
@@ -566,7 +566,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 				<tbody>
 					<tr v-for="(row, r) in rows" :key="rowKey(row, r)" class="group/row">
 						<td
-							class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-b border-r px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
+							class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
 						>
 							<span class="group-hover/row:hidden">
 								{{ state.page * state.pageSize + r + 1 }}

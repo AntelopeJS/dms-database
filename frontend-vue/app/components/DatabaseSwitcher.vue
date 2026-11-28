@@ -101,7 +101,7 @@ function connect() {
 			>
 				<button
 					type="button"
-					class="border-default bg-elevated text-highlighted hover:border-accented focus-visible:ring-primary relative flex items-center gap-2.5 rounded-md border text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2"
+					class="border-default bg-elevated text-highlighted hover:border-accented focus-visible:ring-primary relative flex items-center gap-2.5 rounded-md border text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
 					:class="
 						collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-[9px]'
 					"
@@ -109,7 +109,7 @@ function connect() {
 					:aria-busy="switchingId !== null || undefined"
 				>
 					<span
-						class="from-primary-500 to-primary-600 bg-linear-to-br inline-flex size-[26px] shrink-0 items-center justify-center rounded-md text-white"
+						class="from-primary-500 to-primary-600 inline-flex size-[26px] shrink-0 items-center justify-center rounded-md bg-linear-to-br text-white"
 					>
 						<UIcon
 							:name="switchingId !== null ? 'i-ph-spinner-gap' : triggerIcon"
@@ -122,7 +122,7 @@ function connect() {
 							<DatabaseSubtitle
 								:text="triggerCaption"
 								:access="triggerAccess"
-								class="text-primary font-mono text-[10px] uppercase tracking-[0.08em]"
+								class="text-primary font-mono text-[10px] tracking-[0.08em] uppercase"
 							/>
 							<span class="flex min-w-0 items-center gap-1.5">
 								<span
@@ -151,7 +151,7 @@ function connect() {
 
 			<template #content>
 				<div class="flex w-72 flex-col gap-1 p-1.5">
-					<p class="text-dimmed px-2 pb-0.5 pt-1 text-[11px]">
+					<p class="text-dimmed px-2 pt-1 pb-0.5 text-[11px]">
 						{{ t(`${KEYS}.menu`) }}
 					</p>
 					<ul

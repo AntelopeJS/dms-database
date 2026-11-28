@@ -152,7 +152,7 @@ function initials(name?: string): string {
 		<div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
 			<template v-if="tab === 'history'">
 				<section v-for="group in historyGroups" :key="group.key" class="mb-2">
-					<DmsEyebrowLabel :label="group.label" class="px-2 pb-1 pt-2" />
+					<DmsEyebrowLabel :label="group.label" class="px-2 pt-2 pb-1" />
 					<div
 						v-for="{ entry, target } in group.items"
 						:key="entry.id"
@@ -175,7 +175,7 @@ function initials(name?: string): string {
 								{{ target }}
 							</span>
 							<span
-								class="text-muted line-clamp-2 break-all font-mono text-[11px]"
+								class="text-muted line-clamp-2 font-mono text-[11px] break-all"
 							>
 								{{ entry.source }}
 							</span>

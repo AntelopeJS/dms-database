@@ -266,7 +266,7 @@ const scopedInstance = computed(() =>
 						</p>
 						<p
 							v-if="field.staged"
-							class="text-warning mt-0.5 break-all font-mono text-[12px] leading-normal"
+							class="text-warning mt-0.5 font-mono text-[12px] leading-normal break-all"
 						>
 							{{
 								t('dms_database.data.row.was', {
@@ -278,7 +278,7 @@ const scopedInstance = computed(() =>
 
 					<p
 						v-if="!field.editable"
-						class="text-muted break-all pt-1.5 font-mono text-[12.5px]"
+						class="text-muted pt-1.5 font-mono text-[12.5px] break-all"
 					>
 						{{ cellLabel(field.value) }}
 						<span v-if="field.key" class="text-dimmed font-sans">

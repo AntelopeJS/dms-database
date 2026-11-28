@@ -21,7 +21,7 @@ const { t } = useI18n()
 <template>
 	<div
 		v-if="preview"
-		class="diagram-float border-primary/40 mt-12 gap-2 py-1.5 pl-3 pr-1.5 text-sm"
+		class="diagram-float border-primary/40 mt-12 gap-2 py-1.5 pr-1.5 pl-3 text-sm"
 	>
 		<UIcon name="i-ph-squares-four" class="text-primary size-4" />
 		<span>{{ t('dms_database.diagram.preview.title') }}</span>
@@ -44,7 +44,7 @@ const { t } = useI18n()
 	</div>
 	<div
 		v-else-if="selectedTable || focusId"
-		class="diagram-float mt-12 gap-1 py-1 pl-3 pr-1 text-sm"
+		class="diagram-float mt-12 gap-1 py-1 pr-1 pl-3 text-sm"
 	>
 		<UIcon name="i-ph-table" class="text-primary size-4" />
 		<span class="font-mono text-[12.5px]">

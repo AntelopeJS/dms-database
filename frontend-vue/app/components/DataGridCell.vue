@@ -81,7 +81,7 @@ function cancel() {
 
 <template>
 	<td
-		class="border-default relative border-b border-r p-0 align-middle"
+		class="border-default relative border-r border-b p-0 align-middle"
 		:class="[
 			invalid
 				? 'ring-error ring-2 ring-inset'
@@ -132,14 +132,14 @@ function cancel() {
 			/>
 			<span
 				v-if="invalid"
-				class="bg-error text-inverted absolute left-0 top-full z-20 mt-1 whitespace-nowrap rounded px-2 py-1 text-[11px] shadow"
+				class="bg-error text-inverted absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 text-[11px] whitespace-nowrap shadow"
 			>
 				{{ invalid }}
 			</span>
 		</template>
 		<div
 			v-else
-			class="flex items-center gap-1.5 overflow-hidden whitespace-nowrap px-2.5 py-1"
+			class="flex items-center gap-1.5 overflow-hidden px-2.5 py-1 whitespace-nowrap"
 			:class="isNumber ? 'justify-end' : ''"
 		>
 			<s v-if="staged" class="text-dimmed font-mono text-[11.5px]">
@@ -165,14 +165,14 @@ function cancel() {
 					{{ sizeTag }}
 				</span>
 				<span
-					class="text-muted overflow-hidden text-ellipsis font-mono text-[12px]"
+					class="text-muted overflow-hidden font-mono text-[12px] text-ellipsis"
 				>
 					{{ cellText(shown) }}
 				</span>
 			</template>
 			<span
 				v-else
-				class="overflow-hidden text-ellipsis font-mono text-[12.5px] tabular-nums"
+				class="overflow-hidden font-mono text-[12.5px] text-ellipsis tabular-nums"
 				:class="[
 					role === 'key'
 						? 'text-muted'
