@@ -298,7 +298,7 @@ async function copyName() {
 			</div>
 			<h3
 				v-if="namedInBody"
-				class="text-highlighted min-w-0 break-all font-mono text-lg font-semibold"
+				class="text-highlighted min-w-0 font-mono text-lg font-semibold break-all"
 			>
 				{{ tableName }}
 			</h3>
@@ -412,13 +412,13 @@ async function copyName() {
 							class="border-default/60 border-b last:border-0"
 						>
 							<td
-								class="text-highlighted break-all py-2 pr-3 font-mono text-[12.5px]"
+								class="text-highlighted py-2 pr-3 font-mono text-[12.5px] break-all"
 							>
 								{{ column.name }}
 							</td>
 							<td class="px-3 py-2">
 								<span
-									class="inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[11.5px]"
+									class="inline-flex items-center gap-1.5 font-mono text-[11.5px] whitespace-nowrap"
 									:class="COLUMN_ROLE_CLASSES[column.role]"
 								>
 									<UIcon :name="column.icon" class="size-3.5 shrink-0" />

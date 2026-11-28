@@ -37,7 +37,7 @@ const fade = computed(() => {
 		ref="scroller"
 		data-drawer-tabs
 		:data-overflows="overflows || undefined"
-		class="min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+		class="min-w-0 [scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden"
 		:style="fade"
 	>
 		<UTabs

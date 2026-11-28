@@ -9,12 +9,7 @@ const regional = await import('#dms-core/app/utils/regional')
 
 /** A value a backend request carries or a backend answers with. */
 export type JsonValue =
-	| string
-	| number
-	| boolean
-	| null
-	| JsonValue[]
-	| { [key: string]: JsonValue }
+	string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
 /** A backend request a render made. */
 export interface BackendRead {

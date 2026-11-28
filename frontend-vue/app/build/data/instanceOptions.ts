@@ -7,9 +7,7 @@ export const PICKER_LIMIT = 100
 
 /** Every instance, the default one, or a named one. */
 export type InstanceChoice =
-	| { kind: 'all' }
-	| { kind: 'default' }
-	| { kind: 'named'; id: string }
+	{ kind: 'all' } | { kind: 'default' } | { kind: 'named'; id: string }
 
 const collator = new Intl.Collator(undefined, { numeric: true })
 

@@ -139,7 +139,7 @@ async function close(tab: BrowserTab) {
 	>
 		<div
 			ref="strip"
-			class="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto px-2 pt-1.5 [scrollbar-width:thin]"
+			class="flex min-w-0 flex-1 [scrollbar-width:thin] items-end gap-1 overflow-x-auto px-2 pt-1.5"
 		>
 			<div
 				v-for="tab in tabs"
@@ -147,7 +147,7 @@ async function close(tab: BrowserTab) {
 				data-tab
 				:data-tab-id="tab.id"
 				draggable="true"
-				class="group flex shrink-0 select-none items-center gap-1.5 rounded-t-md border border-b-0 px-2.5 py-1.5"
+				class="group flex shrink-0 items-center gap-1.5 rounded-t-md border border-b-0 px-2.5 py-1.5 select-none"
 				:class="[
 					tab.id === activeId
 						? 'border-default bg-default'
@@ -219,7 +219,7 @@ async function close(tab: BrowserTab) {
 		</div>
 		<span
 			v-if="hasPreview"
-			class="text-dimmed hidden shrink-0 self-center whitespace-nowrap px-3 pb-1 pt-1.5 text-[11px] lg:inline"
+			class="text-dimmed hidden shrink-0 self-center px-3 pt-1.5 pb-1 text-[11px] whitespace-nowrap lg:inline"
 		>
 			<i18n-t keypath="dms_database.data.tabs.hint" tag="span" scope="global">
 				<template #italic>

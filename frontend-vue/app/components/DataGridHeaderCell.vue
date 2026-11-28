@@ -107,7 +107,7 @@ onBeforeUnmount(() => detachResize?.())
 
 <template>
 	<th
-		class="border-default bg-elevated group relative select-none border-b border-r p-0 text-left font-medium"
+		class="border-default bg-elevated group relative border-r border-b p-0 text-left font-medium select-none"
 		scope="col"
 		:aria-sort="
 			sortIcon
@@ -148,7 +148,7 @@ onBeforeUnmount(() => detachResize?.())
 					:class="
 						filter
 							? 'text-primary opacity-100'
-							: 'text-dimmed opacity-0 focus-visible:opacity-100 group-hover:opacity-100'
+							: 'text-dimmed opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
 					"
 					:aria-label="
 						t('dms_database.data.filters.column_title', { column: column.name })
@@ -194,7 +194,7 @@ onBeforeUnmount(() => detachResize?.())
 			</UPopover>
 		</div>
 		<span
-			class="hover:bg-primary/40 absolute right-0 top-0 z-10 h-full w-1 cursor-col-resize"
+			class="hover:bg-primary/40 absolute top-0 right-0 z-10 h-full w-1 cursor-col-resize"
 			@mousedown="startResize"
 		/>
 	</th>
