@@ -52,6 +52,14 @@ describe('schema explorer over a static source, in the data view', () => {
 		expect(plain.html).not.toContain(RELATION_LINK)
 	})
 
+	it('shows the diagram when the caller binds no view, which a required view leaves undecided', async () => {
+		const tableList = 'aria-label="dms_database.explorer.tables"'
+		expect((await explorer({ view: 'data' })).html).toContain(tableList)
+		const unbound = await explorer({})
+		expect(unbound.html).not.toContain(tableList)
+		expect(unbound.reads).toEqual([])
+	})
+
 	it('reads nothing from the backend in the diagram view either', async () => {
 		const page = await explorer({ view: 'diagram' })
 		expect(page.reads).toEqual([])
