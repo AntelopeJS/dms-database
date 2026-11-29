@@ -17,7 +17,8 @@ const NO_SCHEMAS: SchemaList = { schemas: [] }
  * the rows are those of the connection the source names, whichever one the
  * user browses elsewhere, and the foreign keys of an external database come
  * from its catalog. A source of another kind names no connection: the
- * explorer is mounted again when its source changes kind.
+ * explorer is mounted again when its source reads from another scope
+ * (`explorerScope`).
  */
 export function useConnectionExplorerData(
 	source: () => SchemaExplorerSource,

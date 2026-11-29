@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import SchemaExplorerPanel from '../build/components/SchemaExplorerPanel.vue'
-import type {
-	ExplorerView,
-	SchemaExplorerSource,
+import {
+	type ExplorerView,
+	explorerScope,
+	type SchemaExplorerSource,
 } from '../build/source/explorerSource'
 
 defineProps<{
@@ -17,7 +18,7 @@ const table = defineModel<string | undefined>('table')
 
 <template>
 	<SchemaExplorerPanel
-		:key="source.kind"
+		:key="explorerScope(source)"
 		v-model:view="view"
 		v-model:table="table"
 		:source="source"

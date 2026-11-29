@@ -4,6 +4,7 @@ import type { GridState } from '../app/build/composables/useDataBrowserGrid'
 import type { BrowserTab } from '../app/build/composables/useDataBrowserTabs'
 import {
 	type ExplorerHost,
+	explorerScope,
 	readOnlyDiagramSource,
 	readOnlyGridSource,
 } from '../app/build/source/explorerSource'
@@ -163,5 +164,16 @@ describe('read-only grid source of a static explorer', () => {
 		])
 		const none = grid.read(() => ({ ...TAB, table: 'ghosts' }), gridState())
 		expect(none.list.value).toMatchObject({ results: [], total: 0 })
+	})
+})
+
+describe('explorer scope', () => {
+	it('tells two connections apart, which a scope keyed by the source kind alone would merge', () => {
+		const erp = explorerScope({ kind: 'connection', connection: 'erp' })
+		expect(explorerScope({ kind: 'connection', connection: 'crm' })).not.toBe(
+			erp,
+		)
+		expect(explorerScope({ kind: 'connection', connection: 'erp' })).toBe(erp)
+		expect(explorerScope(FLEET_SOURCE)).not.toBe(erp)
 	})
 })

@@ -6,6 +6,7 @@ import { useConnectionExplorerData } from '../source/connectionSource'
 import {
 	type ExplorerHost,
 	type ExplorerView,
+	explorerScope,
 	readOnlyDiagramSource,
 	readOnlyGridSource,
 	type SchemaExplorerSource,
@@ -27,15 +28,8 @@ const data =
 		: useConnectionExplorerData(() => props.source)
 const { schemas, loading } = data
 
-const scopeKey = computed(() =>
-	props.source.kind === 'static'
-		? 'static'
-		: `connection:${props.source.connection}`,
-)
+const scopeKey = computed(() => explorerScope(props.source))
 const schemaChoice = ref<string | null>(null)
-watch(scopeKey, () => {
-	schemaChoice.value = null
-})
 const schema = computed(
 	() =>
 		schemas.value.find((entry) => entry.id === schemaChoice.value) ??
@@ -154,7 +148,6 @@ const schemaItems = computed(() =>
 		/>
 		<SchemaDiagramBoard
 			v-else-if="view === 'diagram'"
-			:key="scopeKey"
 			:source="diagramSource"
 		/>
 		<div

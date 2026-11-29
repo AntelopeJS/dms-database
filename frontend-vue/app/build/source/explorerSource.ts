@@ -21,6 +21,11 @@ export interface ConnectionExplorerSource {
 export type SchemaExplorerSource =
 	StaticExplorerSource | ConnectionExplorerSource
 
+/** What a source reads from: the explorer starts over, with nothing shown, when its source reads from another. */
+export function explorerScope(source: SchemaExplorerSource): string {
+	return source.kind === 'static' ? 'static' : `connection:${source.connection}`
+}
+
 /** What a schema explorer shows of its source. */
 export type ExplorerView = 'diagram' | 'data'
 

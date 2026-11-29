@@ -481,15 +481,20 @@ function always(run: () => void): () => boolean {
 	}
 }
 
+/** A command a read-only board leaves to the page: the key keeps its default. */
+function unhandled(): boolean {
+	return false
+}
+
 const COMMANDS: Record<DiagramCommand, () => boolean> = {
 	search: always(() => searchBar.value?.focus()),
-	note: always(() => editable.value && addNote()),
+	note: readOnly ? unhandled : always(() => editable.value && addNote()),
 	select: always(() => (panMode.value = false)),
 	pan: always(() => (panMode.value = true)),
 	fit: always(fitAll),
 	resetZoom: always(() => canvas.value?.zoomTo(RESET_ZOOM)),
-	undo: always(undo),
-	redo: always(redo),
+	undo: readOnly ? unhandled : always(undo),
+	redo: readOnly ? unhandled : always(redo),
 	escape,
 }
 

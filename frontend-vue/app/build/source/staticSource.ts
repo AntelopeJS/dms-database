@@ -52,7 +52,7 @@ export function staticRead(
 /**
  * The data of an explorer over a schema and rows given by the caller. A
  * source of another kind reads as an empty schema: the explorer is mounted
- * again when its source changes kind.
+ * again when its source reads from another scope (`explorerScope`).
  */
 export function staticExplorerData(
 	source: () => SchemaExplorerSource,
