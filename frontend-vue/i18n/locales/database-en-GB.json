@@ -157,6 +157,7 @@
 				"refresh": "Refresh (R)",
 				"open_query": "Open in query console",
 				"open_row": "Open row (Space)",
+				"open_related": "Open {table}",
 				"sort_hint": "Sort by this column",
 				"read_only": "Read-only.",
 				"read_only_detail": "You're reading {table} across every instance. Pick one instance to edit.",
@@ -533,6 +534,17 @@
 		"nav": {
 			"explore": "Explore",
 			"work": "Work with data"
+		},
+		"explorer": {
+			"views": "Explorer view",
+			"view": {
+				"diagram": "Diagram",
+				"data": "Data"
+			},
+			"schema": "Schema",
+			"tables": "Tables",
+			"no_table": "This schema has no table.",
+			"no_schema": "No schema to show."
 		},
 		"common": {
 			"retry": "Try again",

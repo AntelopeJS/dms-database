@@ -1,12 +1,17 @@
 <script setup lang="ts">
-defineProps<{
-	preview: boolean
-	movedCount: number
-	selectedTable: string | null
-	focusId: string | null
-	isLarge: boolean
-	tableCount: number
-}>()
+withDefaults(
+	defineProps<{
+		preview: boolean
+		movedCount: number
+		selectedTable: string | null
+		focusId: string | null
+		isLarge: boolean
+		tableCount: number
+		/** Whether the selected table can be opened in the inspector. */
+		canInspect?: boolean
+	}>(),
+	{ canInspect: true },
+)
 
 const emit = defineEmits<{
 	discardLayout: []
@@ -52,7 +57,7 @@ const { t } = useI18n()
 		</span>
 		<span class="diagram-float__sep" />
 		<UButton
-			v-if="selectedTable"
+			v-if="selectedTable && canInspect"
 			size="xs"
 			color="neutral"
 			variant="ghost"

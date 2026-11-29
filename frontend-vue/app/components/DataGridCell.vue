@@ -26,6 +26,8 @@ const props = defineProps<{
 	/** Why the draft was refused, shown under the editor. */
 	invalid?: string
 	focused: boolean
+	/** Names the row a relation cell opens: with it, the relation's value is a link. */
+	linkLabel?: string
 }>()
 
 const emit = defineEmits<{
@@ -33,6 +35,7 @@ const emit = defineEmits<{
 	'start-edit': []
 	commit: [draft: string | boolean, source: 'enter' | 'blur']
 	cancel: []
+	follow: []
 }>()
 
 const readOnlyReason = inject(READ_ONLY_REASON, ref<string | null>(null))
@@ -170,6 +173,15 @@ function cancel() {
 					{{ cellText(shown) }}
 				</span>
 			</template>
+			<button
+				v-else-if="linkLabel && role === 'relation'"
+				type="button"
+				class="text-primary overflow-hidden font-mono text-[12.5px] text-ellipsis tabular-nums hover:underline"
+				:title="linkLabel"
+				@click.stop="emit('follow')"
+			>
+				{{ cellText(shown) }}
+			</button>
 			<span
 				v-else
 				class="overflow-hidden font-mono text-[12.5px] text-ellipsis tabular-nums"

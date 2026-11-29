@@ -1,12 +1,17 @@
 <script setup lang="ts">
 const SEARCH_HINT_ID = 'diagram-search-hint'
 
-defineProps<{
-	schemaId: string | null
-	schemaItems: { label: string; value: string; icon: string }[]
-	searchMissed: boolean
-	searchPosition: string | null
-}>()
+withDefaults(
+	defineProps<{
+		schemaId: string | null
+		schemaItems: { label: string; value: string; icon: string }[]
+		/** Whether the bar offers a choice of schema before the search. */
+		schemaPicker?: boolean
+		searchMissed: boolean
+		searchPosition: string | null
+	}>(),
+	{ schemaPicker: true },
+)
 
 const search = defineModel<string>('search', { required: true })
 
@@ -30,17 +35,19 @@ defineExpose({
 <template>
 	<div class="flex flex-col items-start gap-1.5">
 		<div class="diagram-float">
-			<USelect
-				:model-value="schemaId ?? undefined"
-				:items="schemaItems"
-				icon="i-ph-stack"
-				variant="ghost"
-				size="sm"
-				class="min-w-36 font-mono"
-				:aria-label="t('dms_database.diagram.schema')"
-				@update:model-value="emit('openSchema', String($event))"
-			/>
-			<span class="diagram-float__sep" />
+			<template v-if="schemaPicker">
+				<USelect
+					:model-value="schemaId ?? undefined"
+					:items="schemaItems"
+					icon="i-ph-stack"
+					variant="ghost"
+					size="sm"
+					class="min-w-36 font-mono"
+					:aria-label="t('dms_database.diagram.schema')"
+					@update:model-value="emit('openSchema', String($event))"
+				/>
+				<span class="diagram-float__sep" />
+			</template>
 			<UInput
 				ref="searchInput"
 				v-model="search"

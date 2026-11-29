@@ -56,7 +56,8 @@
         "frontend-vue/app/build/data/gridData.ts",
         "frontend-vue/app/build/data/instanceOptions.ts",
         "frontend-vue/app/build/data/pickerMenus.ts",
-        "frontend-vue/app/build/data/recentTables.ts"
+        "frontend-vue/app/build/data/recentTables.ts",
+        "frontend-vue/app/build/source/gridSource.ts"
       ],
       "docs": [
         "docs/4.usage/4.data-browser.md",
@@ -81,7 +82,8 @@
         "frontend-vue/app/build/components/diagramFloat.css",
         "frontend-vue/app/build/diagram/**",
         "frontend-vue/app/build/composables/useCatalogReferences.ts",
-        "frontend-vue/app/build/composables/useDiagram*.ts"
+        "frontend-vue/app/build/composables/useDiagram*.ts",
+        "frontend-vue/app/build/source/diagramSource.ts"
       ],
       "docs": ["docs/4.usage/3.diagram.md"]
     },
@@ -108,7 +110,13 @@
         "frontend-vue/app/config/shortcuts-registry.ts",
         "src/utils/guards.ts",
         "src/types/**",
-        "src/service/introspect.ts"
+        "src/service/introspect.ts",
+        "frontend-vue/app/components/SchemaExplorer.vue",
+        "frontend-vue/app/build/components/SchemaExplorerPanel.vue",
+        "frontend-vue/app/build/source/explorerSource.ts",
+        "frontend-vue/app/build/source/staticRows.ts",
+        "frontend-vue/app/build/source/staticSource.ts",
+        "frontend-vue/app/build/source/connectionSource.ts"
       ],
       "docs": ["docs/5.extending.md", "docs/6.faq.md"]
     },
