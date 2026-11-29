@@ -60,6 +60,14 @@ describe('schema explorer over a static source, in the data view', () => {
 		expect(unbound.reads).toEqual([])
 	})
 
+	it('draws its own view switch unless the caller hides it, which a host with its own switch needs', async () => {
+		const views = 'aria-label="dms_database.explorer.views"'
+		expect((await explorer({ view: 'data' })).html).toContain(views)
+		const hidden = await explorer({ view: 'data', hideViewSwitch: true })
+		expect(hidden.html).not.toContain(views)
+		expect(hidden.html).toContain('Durand SA')
+	})
+
 	it('reads nothing from the backend in the diagram view either', async () => {
 		const page = await explorer({ view: 'diagram' })
 		expect(page.reads).toEqual([])

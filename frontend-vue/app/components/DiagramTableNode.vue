@@ -73,6 +73,14 @@ const rows = computed(() =>
 			>
 				{{ data.tableName }}
 			</span>
+			<span
+				v-for="badge in data.table.badges ?? []"
+				:key="badge"
+				data-table-badge
+				class="bg-primary/10 text-primary ml-auto shrink-0 rounded px-1.5 text-[10px] font-medium"
+			>
+				{{ badge }}
+			</span>
 		</div>
 
 		<ul class="py-1">

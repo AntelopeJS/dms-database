@@ -36,6 +36,8 @@ interface TableSummary {
 	indexes: Record<string, { fields?: string[]; multi?: boolean }>
 	relations: RelationDeclaration[]
 	modifiers?: Record<string, string[]>
+	/** Labels the diagram draws in the table's header, such as a tenant scope. */
+	badges?: string[]
 }
 
 type SchemaLabelColor =
