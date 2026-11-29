@@ -535,6 +535,17 @@
 			"explore": "Explore",
 			"work": "Work with data"
 		},
+		"explorer": {
+			"views": "Explorer view",
+			"view": {
+				"diagram": "Diagram",
+				"data": "Data"
+			},
+			"schema": "Schema",
+			"tables": "Tables",
+			"no_table": "This schema has no table.",
+			"no_schema": "No schema to show."
+		},
 		"common": {
 			"retry": "Try again",
 			"cancel": "Cancel",

@@ -72,11 +72,11 @@ export interface GridSource {
 export function browseRead(
 	tab: () => BrowserTab,
 	state: GridState,
-	scope: Record<string, string> = {},
+	scope: () => Record<string, string> = () => ({}),
 ): GridRead {
 	const selection = computed(() => ({
 		...browseSelectionQuery(tab()),
-		...scope,
+		...scope(),
 	}))
 	const columns = useApiData<ColumnsResponse>(`${BROWSE_ENDPOINT}/columns`, {
 		query: selection,

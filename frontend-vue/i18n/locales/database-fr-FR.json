@@ -535,6 +535,17 @@
 			"explore": "Explorer",
 			"work": "Travailler les données"
 		},
+		"explorer": {
+			"views": "Vue de l'explorateur",
+			"view": {
+				"diagram": "Diagramme",
+				"data": "Données"
+			},
+			"schema": "Schéma",
+			"tables": "Tables",
+			"no_table": "Ce schéma n'a aucune table.",
+			"no_schema": "Aucun schéma à afficher."
+		},
 		"common": {
 			"retry": "Réessayer",
 			"cancel": "Annuler",
