@@ -98,6 +98,8 @@ describe('schema explorer over a connection', () => {
 		const page = mountConnection({ 'onUpdate:table': update })
 		await page.shown
 		await vi.waitFor(() => expect(page.find(isSchemaSelect)).toBeDefined())
+		expect(update).toHaveBeenCalledExactlyOnceWith('customers')
+		update.mockClear()
 		const pick = page.find(isSchemaSelect)?.['onUpdate:modelValue']
 		expect(pick).toBeTypeOf('function')
 		if (isPropHandler(pick)) pick('billing')
@@ -114,6 +116,8 @@ describe('schema explorer over a connection', () => {
 		const page = mountConnection({ 'onUpdate:table': update })
 		await page.shown
 		await vi.waitFor(() => expect(page.find(isSchemaSelect)).toBeDefined())
+		expect(update).toHaveBeenCalledExactlyOnceWith('customers')
+		update.mockClear()
 		const pick = page.find(isSchemaSelect)?.['onUpdate:modelValue']
 		if (isPropHandler(pick)) pick('billing')
 		await vi.waitFor(() => expect(page.text()).toContain('i1'))
