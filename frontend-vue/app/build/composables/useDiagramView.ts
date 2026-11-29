@@ -1,4 +1,3 @@
-import { isText } from '../utils/values'
 import type { VueFlowStore } from '@vue-flow/core'
 import type { ComputedRef, Ref, ShallowRef, ShallowUnwrapRef } from 'vue'
 import { NODE_WIDTH, tableNodeId } from '../diagram/graph'
@@ -25,9 +24,8 @@ interface ViewContext {
 	viewport: Ref<{ x: number; y: number; zoom: number }>
 	selectedId: Ref<string | null>
 	schema: ComputedRef<SchemaSummary | null>
-	route: ReturnType<typeof useDmsRoute>
-	router: ReturnType<typeof useDmsRouter>
-	warn: (title: string) => void
+	/** The table to centre on first, as the diagram's source asks for it. */
+	startTable: (schema: SchemaSummary) => string | null
 }
 
 /** Where the canvas looks: the first frame, a fit, a table centred. */
@@ -37,11 +35,8 @@ export function useDiagramView({
 	viewport,
 	selectedId,
 	schema,
-	route,
-	router,
-	warn,
+	startTable,
 }: ViewContext) {
-	const { t } = useI18n()
 	let fitPending = true
 
 	function requestFit() {
@@ -51,7 +46,7 @@ export function useDiagramView({
 	function onNodesInitialized() {
 		if (!fitPending) return
 		fitPending = false
-		if (!centerOnQueryTable()) startView()
+		if (!centerOnStartTable()) startView()
 	}
 
 	function fitAll() {
@@ -95,22 +90,10 @@ export function useDiagramView({
 		return true
 	}
 
-	function centerOnQueryTable(): boolean {
-		const table = route.query.table
-		const asked = route.query.schema
-		if (!isText(table) || !schema.value) return false
-		if (isText(asked) && asked !== schema.value.id) return false
-		if (!schema.value.tables.some((entry) => entry.name === table)) {
-			warn(
-				t('dms_database.diagram.not_found.table', {
-					schema: schema.value.id,
-					table,
-				}),
-			)
-			void router.replace({ query: { ...route.query, table: undefined } })
-			return false
-		}
-		return centerOn(tableNodeId(schema.value.id, table))
+	function centerOnStartTable(): boolean {
+		if (!schema.value) return false
+		const table = startTable(schema.value)
+		return table !== null && centerOn(tableNodeId(schema.value.id, table))
 	}
 
 	return {

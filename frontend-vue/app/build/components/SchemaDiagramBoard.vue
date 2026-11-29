@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { useCatalogReferences } from '../composables/useCatalogReferences'
-import { isText } from '../utils/values'
-import { useDatabaseConnections } from '../composables/useDatabaseConnections'
-import { useDatabaseSchemas } from '../composables/useDatabaseSchemas'
+import {
+	type RelationsByTable,
+	withCatalogRelations,
+} from '../composables/useCatalogReferences'
 import { useDiagramDrag } from '../composables/useDiagramDrag'
 import { useDiagramNotes } from '../composables/useDiagramNotes'
 import { RESET_ZOOM, useDiagramView } from '../composables/useDiagramView'
 import { useDiagramSaveStatus } from '../composables/useDiagramSaveStatus'
 import { useDiagramSearch } from '../composables/useDiagramSearch'
-import { useDiagramPersistence } from '../composables/useDiagramPersistence'
+import {
+	type DiagramSource,
+	useLiveDiagramSource,
+} from '../source/diagramSource'
 import type { NodeMouseEvent, VueFlowStore } from '@vue-flow/core'
 import { useEventListener } from '@vueuse/core'
 import type { ShallowUnwrapRef } from 'vue'
@@ -61,14 +64,16 @@ function isTableNodeData(data: unknown): data is { tableName: string } {
 	)
 }
 
+const props = defineProps<{
+	/** Where the board reads and keeps its diagram: the diagram page's when absent. */
+	source?: DiagramSource
+}>()
+
 const { t } = useI18n()
-const route = useDmsRoute()
-const router = useDmsRouter()
 const toast = useToast()
-const { schemas, isLoading: schemasLoading } = useDatabaseSchemas()
-const { selected } = useDatabaseConnections()
-const persistence = useDiagramPersistence(() => selected.value?.id)
-const catalog = useCatalogReferences()
+const diagram = props.source ?? useLiveDiagramSource()
+const { schemas, loading: schemasLoading, schemaId, store } = diagram
+const readOnly = store === null
 const { open: openDrawer } = useDrawer()
 
 const canvas = shallowRef<ShallowUnwrapRef<VueFlowStore> | null>(null)
@@ -104,13 +109,12 @@ const { saveState, savedAt, savedLabel, statusReporter } = useDiagramSaveStatus(
 	() => sync,
 )
 
-const schemaId = computed<string | null>(() => {
-	const asked = route.query.schema
-	if (isText(asked) && schemas.value.some((s) => s.id === asked)) return asked
-	return schemas.value[0]?.id ?? null
-})
+const relations = shallowRef<RelationsByTable | null>(null)
 const schema = computed(() =>
-	catalog.apply(schemas.value.find((s) => s.id === schemaId.value) ?? null),
+	withCatalogRelations(
+		schemas.value.find((s) => s.id === schemaId.value) ?? null,
+		relations.value,
+	),
 )
 const schemaItems = computed(() =>
 	schemas.value.map((s) => ({ label: s.id, value: s.id, icon: 'i-ph-stack' })),
@@ -123,9 +127,7 @@ const { fitAll, startView, centerOn, onNodesInitialized, requestFit } =
 		viewport,
 		selectedId,
 		schema,
-		route,
-		router,
-		warn,
+		startTable: diagram.startTable,
 	})
 const {
 	addNote,
@@ -157,15 +159,13 @@ const { onNodeDragStart, onNodeDragStop } = useDiagramDrag({
 
 function openSchema(id: string) {
 	if (id === schemaId.value) return
-	void router.push({ query: { ...route.query, schema: id, table: undefined } })
+	diagram.openSchema(id)
 }
 
 /** Opens the table a stub stands for (D-10). */
 function openTable(schemaName: string, tableName: string) {
 	if (schemaName !== schemaId.value) {
-		void router.push({
-			query: { ...route.query, schema: schemaName, table: tableName },
-		})
+		diagram.openSchema(schemaName, tableName)
 		return
 	}
 	const id = tableNodeId(schemaName, tableName)
@@ -176,23 +176,6 @@ function openTable(schemaName: string, tableName: string) {
 function warn(title: string) {
 	toast.add({ title, color: 'warning', icon: 'i-ph-warning' })
 }
-
-onMounted(() => {
-	watch(
-		[() => route.query.schema, schemas, schemasLoading],
-		() => {
-			const asked = route.query.schema
-			if (!isText(asked) || schemasLoading.value) return
-			if (!schemas.value.length || schemas.value.some((s) => s.id === asked))
-				return
-			warn(t('dms_database.diagram.not_found.schema', { schema: asked }))
-			void router.replace({
-				query: { ...route.query, schema: undefined, table: undefined },
-			})
-		},
-		{ immediate: true },
-	)
-})
 
 const focusIds = computed(() =>
 	focusId.value && schema.value
@@ -287,7 +270,10 @@ function saveNow() {
 	void autosave?.flush()
 }
 
+let loads = 0
+
 async function load(id: string) {
+	const current = ++loads
 	const leaving = autosave?.flush()
 	autosave = null
 	loadedId.value = null
@@ -299,29 +285,31 @@ async function load(id: string) {
 	focusId.value = null
 	editNoteId.value = null
 	searchIndex.value = -1
-	const owner = new DiagramSync(persistence, id)
+	const owner = store ? new DiagramSync(store, id) : null
 	sync = owner
 	await leaving
-	if (sync !== owner) return
-	const [stored, relations] = await Promise.all([
-		persistence.readDiagram(id).catch(() => null),
-		catalog.read(selected.value, id),
+	if (current !== loads) return
+	const [stored, read] = await Promise.all([
+		store?.readDiagram(id).catch(() => null) ?? null,
+		diagram.readRelations(id),
 	])
-	if (sync !== owner) return
-	if (relations === undefined)
+	if (current !== loads) return
+	if (read === undefined)
 		warn(t('dms_database.diagram.references_failed', { schema: id }))
 	state.positions = stored?.positions ?? {}
 	state.notes = stored?.notes.map(noteFromStored) ?? []
-	catalog.keep(relations)
+	relations.value = read === undefined ? {} : read
 	expanded.value = expandedBySchema.get(id) ?? new Set()
 	layoutBasis.value = currentLayoutBasis()
-	owner.reset(state)
-	autosave = new DiagramAutosave(
-		owner,
-		stateToSave,
-		SAVE_DELAY_MS,
-		statusReporter(owner),
-	)
+	if (owner) {
+		owner.reset(state)
+		autosave = new DiagramAutosave(
+			owner,
+			stateToSave,
+			SAVE_DELAY_MS,
+			statusReporter(owner),
+		)
+	}
 	saveState.value = 'idle'
 	savedAt.value = null
 	requestFit()
@@ -401,6 +389,8 @@ function discardLayout() {
 function onNodeClick({ node }: NodeMouseEvent) {
 	if (node.type === STUB_NODE_TYPE) return
 	selectedId.value = node.type === TABLE_NODE_TYPE ? node.id : null
+	if (node.type === TABLE_NODE_TYPE && isTableNodeData(node.data))
+		diagram.selectTable?.(node.data.tableName)
 }
 
 function onPaneClick() {
@@ -436,11 +426,21 @@ function inspect(tableName: string) {
 }
 
 function onNodeDoubleClick({ node }: NodeMouseEvent) {
+	if (readOnly) return
 	if (node.type !== TABLE_NODE_TYPE || !isTableNodeData(node.data)) return
 	inspect(node.data.tableName)
 }
 
 const selectedTable = computed(() => selectedId.value?.split('::')[1] ?? null)
+
+if (diagram.table)
+	watch(diagram.table, (table) => {
+		const drawn = schema.value
+		if (!table || !loaded.value || !drawn || table === selectedTable.value)
+			return
+		if (drawn.tables.some((entry) => entry.name === table))
+			centerOn(tableNodeId(drawn.id, table))
+	})
 
 function toggleFocus() {
 	focusId.value = focusId.value ? null : selectedId.value
@@ -510,7 +510,7 @@ const edgeTypes = markRaw({ [RELATION_EDGE_TYPE]: DiagramRelationEdge })
 const isEmpty = computed(
 	() => loaded.value && (schema.value?.tables.length ?? 0) === 0,
 )
-const editable = computed(() => loaded.value && !isEmpty.value)
+const editable = computed(() => !readOnly && loaded.value && !isEmpty.value)
 const isLarge = computed(
 	() =>
 		!focusId.value && (schema.value?.tables.length ?? 0) > LARGE_SCHEMA_TABLES,
@@ -540,10 +540,10 @@ const isLarge = computed(
 					:fit-view-on-init="false"
 					:min-zoom="MIN_ZOOM"
 					minimap
-					deletable-nodes
+					:deletable-nodes="!readOnly"
 					:delete-badge="false"
 					:pan-on-drag="panMode"
-					:nodes-draggable="!panMode"
+					:nodes-draggable="!panMode && !readOnly"
 					:select-nodes-on-drag="false"
 					@delete-nodes="onDeleteNodes"
 					@nodes-initialized="onNodesInitialized"
@@ -560,6 +560,7 @@ const isLarge = computed(
 							v-model:search="search"
 							:schema-id="schemaId"
 							:schema-items="schemaItems"
+							:schema-picker="diagram.schemaPicker"
 							:search-missed="searchMissed"
 							:search-position="searchPosition"
 							@open-schema="openSchema"
@@ -568,7 +569,7 @@ const isLarge = computed(
 						/>
 					</template>
 
-					<template #top-right>
+					<template v-if="!readOnly" #top-right>
 						<DiagramToolbar
 							:save-state="saveState"
 							:saved-label="savedLabel"
@@ -590,6 +591,7 @@ const isLarge = computed(
 							:focus-id="focusId"
 							:is-large="isLarge"
 							:table-count="schema?.tables.length ?? 0"
+							:can-inspect="!readOnly"
 							@discard-layout="discardLayout"
 							@keep-layout="keepLayout"
 							@inspect="inspect"
@@ -606,6 +608,7 @@ const isLarge = computed(
 							v-model:pan-mode="panMode"
 							:zoom-percent="zoomPercent"
 							:note-disabled="!editable"
+							:can-add-note="!readOnly"
 							@zoom-out="canvas?.zoomOut()"
 							@reset-zoom="canvas?.zoomTo(RESET_ZOOM)"
 							@zoom-in="canvas?.zoomIn()"

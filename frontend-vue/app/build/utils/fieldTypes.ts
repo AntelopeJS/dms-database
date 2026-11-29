@@ -294,6 +294,19 @@ export function isPrimaryKey(
 	)
 }
 
+/** The first field of the table's primary-key index, when it declares one. */
+export function primaryKeyIndexField(
+	indexes: Record<string, { fields?: string[] }>,
+): string | undefined {
+	for (const name of PRIMARY_KEY_INDEXES) {
+		const field = Object.hasOwn(indexes, name)
+			? indexes[name]?.fields?.[0]
+			: undefined
+		if (field !== undefined) return field
+	}
+	return undefined
+}
+
 /** What a column is for the structure: its colour role in every view. */
 export type ColumnRole = 'key' | 'relation' | 'plain'
 

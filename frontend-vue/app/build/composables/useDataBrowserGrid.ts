@@ -7,7 +7,7 @@ export interface ColumnFilterState {
 	value: string
 }
 
-interface GridState {
+export interface GridState {
 	page: number
 	pageSize: number
 	sortKey: string | null

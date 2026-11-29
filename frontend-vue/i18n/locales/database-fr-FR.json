@@ -157,6 +157,7 @@
 				"refresh": "Actualiser (R)",
 				"open_query": "Ouvrir dans la console",
 				"open_row": "Ouvrir la ligne (Espace)",
+				"open_related": "Ouvrir {table}",
 				"sort_hint": "Trier sur cette colonne",
 				"read_only": "Lecture seule.",
 				"read_only_detail": "Vous lisez {table} dans toutes les instances. Choisissez une instance pour modifier.",

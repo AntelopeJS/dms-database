@@ -33,7 +33,6 @@ export function withCatalogRelations(
  */
 export function useCatalogReferences() {
 	const { $authFetch } = useAuthFetch()
-	const relations = shallowRef<RelationsByTable | null>(null)
 
 	return {
 		/**
@@ -55,12 +54,5 @@ export function useCatalogReferences() {
 				return undefined
 			}
 		},
-		/** Shows what a read answered: no relation at all when the catalog did not answer. */
-		keep(read: RelationsByTable | null | undefined) {
-			relations.value = read === undefined ? {} : read
-		},
-		/** The schema with the kept relations in place of its declared ones. */
-		apply: (schema: SchemaSummary | null) =>
-			withCatalogRelations(schema, relations.value),
 	}
 }

@@ -5,7 +5,7 @@ import type { SchemaSummary } from './useDatabaseSchemas'
 /** What the search reads and writes of the diagram page. */
 interface SearchContext {
 	schema: ComputedRef<SchemaSummary | null>
-	schemaId: ComputedRef<string | null>
+	schemaId: Readonly<Ref<string | null>>
 	focusIds: ComputedRef<Set<string> | null>
 	focusId: Ref<string | null>
 	expanded: ShallowRef<Set<string>>

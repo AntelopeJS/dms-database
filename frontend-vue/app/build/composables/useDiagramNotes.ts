@@ -36,7 +36,7 @@ interface NotesContext {
 	canvas: ShallowRef<ShallowUnwrapRef<VueFlowStore> | null>
 	canvasWrapper: Readonly<ShallowRef<HTMLElement | null>>
 	schema: ComputedRef<SchemaSummary | null>
-	schemaId: ComputedRef<string | null>
+	schemaId: Readonly<Ref<string | null>>
 	viewport: Ref<{ x: number; y: number; zoom: number }>
 	selectedId: Ref<string | null>
 	editNoteId: Ref<string | null>

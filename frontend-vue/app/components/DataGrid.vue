@@ -4,20 +4,17 @@ import {
 	DEFAULT_INSTANCE_VALUE,
 	useDataBrowserTabs,
 } from '../build/composables/useDataBrowserTabs'
-import { useGridAccess } from '../build/composables/useGridAccess'
-import { useDatabaseSchemas } from '../build/composables/useDatabaseSchemas'
-import {
-	browseListQuery,
-	browseSelectionQuery,
-	useDataBrowserGrid,
-} from '../build/composables/useDataBrowserGrid'
+import { useDataBrowserGrid } from '../build/composables/useDataBrowserGrid'
 import { onKeyStroke, useEventListener } from '@vueuse/core'
 import { cellText, isStructured, parseDraft } from '../build/data/cellValues'
 import type { CellRow as GridRow, CellValue } from '../build/utils/values'
 import { useStagedEdits } from '../build/data/stagedEdits'
 import { mayMoveRows, withWrittenRow } from '../build/data/stagedWrites'
-import { type SavedChanges, useStagedSave } from '../build/data/useStagedSave'
-import type { TableSummary } from '../build/composables/useDatabaseSchemas'
+import type { SavedChanges } from '../build/data/useStagedSave'
+import type {
+	RelationDeclaration,
+	TableSummary,
+} from '../build/composables/useDatabaseSchemas'
 import type { BrowserTab } from '../build/composables/useDataBrowserTabs'
 import type {
 	ColumnFilterState,
@@ -29,9 +26,8 @@ import {
 	DEFAULT_PRIMARY_KEY,
 	gridDataOf,
 	moveFocus,
-	type ColumnsResponse,
-	type ListResponse,
 } from '../build/data/gridData'
+import { type GridSource, useLiveGridSource } from '../build/source/gridSource'
 import DataGridEmpty from '../build/components/DataGridEmpty.vue'
 import DataGridFooter from '../build/components/DataGridFooter.vue'
 import DataGridReadOnlyBanner from '../build/components/DataGridReadOnlyBanner.vue'
@@ -43,7 +39,6 @@ import DataGridHeaderCell from './DataGridHeaderCell.vue'
 import JsonCellPanel from './JsonCellPanel.vue'
 import RowDrawer from './RowDrawer.vue'
 
-const BROWSE_ENDPOINT = '/api/database/browse'
 const SYNTHETIC_FIELDS = new Set(['_instance'])
 const DEFAULT_COLUMN_WIDTH = 180
 const SEARCH_DEBOUNCE_MS = 300
@@ -52,6 +47,8 @@ const props = defineProps<{
 	tab: BrowserTab
 	/** The table as introspected: its declared columns and relations. */
 	table?: TableSummary
+	/** Where the grid reads its rows and what it may do with them: the data browser's when absent. */
+	source?: GridSource
 }>()
 
 const { t } = useI18n()
@@ -60,7 +57,8 @@ const grid = useDataBrowserGrid()
 const staged = useStagedEdits()
 const { tabs: browserTabs, pinTab, openTab, replaceTab } = useDataBrowserTabs()
 const { open: openDrawer } = useDrawer()
-const { schemas } = useDatabaseSchemas()
+const gridSource = props.source ?? useLiveGridSource()
+const { schemas, followRelation } = gridSource
 
 const {
 	crossInstance,
@@ -68,27 +66,21 @@ const {
 	showReferences,
 	canOpenQuery,
 	canSearchAllInstances,
-} = useGridAccess(() => props.tab)
+} = gridSource.access(() => props.tab)
 
 const state = grid.getState(props.tab.id)
 
-const selection = computed(() => browseSelectionQuery(props.tab))
-const columnsRead = useApiData<ColumnsResponse>(`${BROWSE_ENDPOINT}/columns`, {
-	query: selection,
-})
-const listRead = useApiData<ListResponse>(`${BROWSE_ENDPOINT}/list`, {
-	query: () => ({ ...selection.value, ...browseListQuery(state) }),
-})
-const loading = computed(() => listRead.pending.value)
+const read = gridSource.read(() => props.tab, state)
+const loading = computed(() => read.loading.value)
 const loadError = computed(() => {
-	const error = listRead.error.value
+	const error = read.error.value
 	if (!error) return null
 	return error instanceof Error ? error.message : String(error)
 })
 
 const data = computed(() => {
-	const list = listRead.data.value
-	return list ? gridDataOf(list, columnsRead.data.value, props.table) : null
+	const list = read.list.value
+	return list ? gridDataOf(list, read.columns.value, props.table) : null
 })
 
 watch(data, (next) => {
@@ -105,8 +97,7 @@ watch(data, (next) => {
 })
 
 function reload() {
-	void columnsRead.refresh()
-	void listRead.refresh()
+	read.refresh()
 }
 
 const columns = computed(() => data.value?.columns ?? [])
@@ -120,12 +111,13 @@ const visibleColumns = computed(() =>
 		: columns.value.filter((column) => column.name !== '_instance'),
 )
 
-const relationFields = computed(
-	() =>
-		new Set(
-			(props.table?.relations ?? []).map((relation) => relation.fromField),
-		),
-)
+const relationByField = computed(() => {
+	const byField = new Map<string, RelationDeclaration>()
+	for (const relation of props.table?.relations ?? [])
+		if (!byField.has(relation.fromField))
+			byField.set(relation.fromField, relation)
+	return byField
+})
 
 function roleOf(column: GridColumn): ColumnRole {
 	if (
@@ -133,7 +125,19 @@ function roleOf(column: GridColumn): ColumnRole {
 		isPrimaryKey(column.name, props.table?.indexes ?? {})
 	)
 		return 'key'
-	return relationFields.value.has(column.name) ? 'relation' : 'plain'
+	return relationByField.value.has(column.name) ? 'relation' : 'plain'
+}
+
+function linkLabelOf(field: string): string | undefined {
+	const relation = relationByField.value.get(field)
+	return followRelation && relation
+		? t('dms_database.data.grid.open_related', { table: relation.toTable })
+		: undefined
+}
+
+function followCell(field: string) {
+	const relation = relationByField.value.get(field)
+	if (relation) followRelation?.(relation)
 }
 
 function rowIdOf(row: GridRow): string | null {
@@ -368,12 +372,12 @@ const changedFields = computed(() => [
 	...new Set(staged.list(props.tab.id).map((change) => change.field)),
 ])
 function showWritten(tab: BrowserTab, row: GridRow) {
-	const list = listRead.data.value
+	const list = read.list.value
 	if (tab.id !== props.tab.id || !list) return
-	listRead.data.value = {
+	read.replaceList({
 		...list,
 		results: withWrittenRow(list.results ?? [], row, rowIdOf),
-	}
+	})
 }
 
 function afterSave({ fields, gone }: SavedChanges) {
@@ -396,7 +400,7 @@ const {
 	review,
 	notice: saveNotice,
 	undo,
-} = useStagedSave({
+} = gridSource.save({
 	tab: () => props.tab,
 	onWritten: showWritten,
 	onSaved: afterSave,
@@ -597,7 +601,9 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 									: undefined
 							"
 							:focused="focused?.r === r && focused?.c === c"
+							:link-label="linkLabelOf(column.name)"
 							@select="focusCell(r, c)"
+							@follow="followCell(column.name)"
 							@start-edit="openEditorAt(r, c)"
 							@commit="commitCell"
 							@cancel="cancelEdit"

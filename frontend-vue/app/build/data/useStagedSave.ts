@@ -35,7 +35,7 @@ export interface SavedChanges {
 	gone: number
 }
 
-interface StagedSaveOptions {
+export interface StagedSaveOptions {
 	tab: () => BrowserTab
 	/** A row written, as the server answered: shown at once in place of the one read. */
 	onWritten: (tab: BrowserTab, row: CellRow) => void

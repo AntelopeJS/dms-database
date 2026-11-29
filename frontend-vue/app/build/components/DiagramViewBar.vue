@@ -1,8 +1,13 @@
 <script setup lang="ts">
-defineProps<{
-	zoomPercent: string
-	noteDisabled: boolean
-}>()
+withDefaults(
+	defineProps<{
+		zoomPercent: string
+		noteDisabled: boolean
+		/** Whether the bar offers to add a note to the diagram. */
+		canAddNote?: boolean
+	}>(),
+	{ canAddNote: true },
+)
 
 const panMode = defineModel<boolean>('panMode', { required: true })
 
@@ -85,18 +90,23 @@ const { t } = useI18n()
 				@click="emit('fit')"
 			/>
 		</UTooltip>
-		<span class="diagram-float__sep" />
-		<UTooltip :text="t('dms_database.diagram.toolbar.note_hint')" :kbds="['n']">
-			<UButton
-				size="sm"
-				color="neutral"
-				variant="ghost"
-				icon="i-ph-note-pencil"
-				:label="t('dms_database.diagram.toolbar.note')"
-				:disabled="noteDisabled"
-				@click="emit('addNote')"
-			/>
-		</UTooltip>
+		<template v-if="canAddNote">
+			<span class="diagram-float__sep" />
+			<UTooltip
+				:text="t('dms_database.diagram.toolbar.note_hint')"
+				:kbds="['n']"
+			>
+				<UButton
+					size="sm"
+					color="neutral"
+					variant="ghost"
+					icon="i-ph-note-pencil"
+					:label="t('dms_database.diagram.toolbar.note')"
+					:disabled="noteDisabled"
+					@click="emit('addNote')"
+				/>
+			</UTooltip>
+		</template>
 	</div>
 </template>
 

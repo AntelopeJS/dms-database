@@ -157,6 +157,7 @@
 				"refresh": "Refresh (R)",
 				"open_query": "Open in query console",
 				"open_row": "Open row (Space)",
+				"open_related": "Open {table}",
 				"sort_hint": "Sort by this column",
 				"read_only": "Read-only.",
 				"read_only_detail": "You're reading {table} across every instance. Pick one instance to edit.",
