@@ -210,6 +210,30 @@ export async function resolveSelectedDatabase(
   return resolveDatabase(await selectedConnection(userId));
 }
 
+function assertKnownConnection(connection: string): void {
+  refuse(
+    connection === OWN_CONNECTION || listExternalIds().includes(connection),
+    REFUSALS.unknownConnection,
+  );
+}
+
+/**
+ * The database a read names, or the one the user browses when it names none.
+ * Naming a connection never changes the user's selection.
+ *
+ * @param userId The user's id
+ * @param connection The connection id the request names, if any
+ * @returns The database to read
+ */
+export async function resolveReadDatabase(
+  userId: string,
+  connection: string | undefined,
+): Promise<Database> {
+  if (connection === undefined) return resolveSelectedDatabase(userId);
+  assertKnownConnection(connection);
+  return resolveDatabase(connection);
+}
+
 /** The connections, the one a user browses, and whether access may change. */
 export async function readConnectionsState(
   userId: string,
@@ -232,10 +256,7 @@ export async function selectConnection(
   userId: string,
   connection: string,
 ): Promise<void> {
-  refuse(
-    connection === OWN_CONNECTION || listExternalIds().includes(connection),
-    REFUSALS.unknownConnection,
-  );
+  assertKnownConnection(connection);
   await GetModel(ConnectionSelectionModel).select(userId, connection);
 }
 

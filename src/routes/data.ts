@@ -22,6 +22,7 @@ import {
 import {
   assertSupported,
   assertWritable,
+  resolveReadDatabase,
   resolveSelectedDatabase,
 } from "../service/connectionState";
 import {
@@ -68,10 +69,14 @@ interface BrowseTableEntry {
 export class DatabaseBrowseController extends Controller(
   "/api/database/browse",
 ) {
+  /**
+   * One page of a table's rows, from the database the user browses or from
+   * the connection the request names with `connection`.
+   */
   @Get("/list")
   async list(@AuthRawUser() user: User, @Context() ctx: RequestContext) {
     return fetchRows(
-      await resolveSelectedDatabase(user._id),
+      await resolveReadDatabase(user._id, readQueryText(ctx, "connection")),
       readBrowseQuery(ctx),
     );
   }
@@ -106,13 +111,17 @@ export class DatabaseBrowseController extends Controller(
     @Parameter("filter_schema", "query") schemaFilter: unknown,
     @Parameter("filter_instance", "query") instanceFilter: unknown,
     @Parameter("filter_table", "query") tableFilter: unknown,
+    @Parameter("connection", "query") connection?: unknown,
   ) {
     const selection = resolveSelection(
       isString(schemaFilter) ? schemaFilter : undefined,
       isString(instanceFilter) ? instanceFilter : undefined,
       isString(tableFilter) ? tableFilter : undefined,
     );
-    const db = await resolveSelectedDatabase(user._id);
+    const db = await resolveReadDatabase(
+      user._id,
+      isNonEmptyString(connection) ? connection : undefined,
+    );
     const meta = await fetchColumns(db, selection);
     return {
       columns: meta.columns,

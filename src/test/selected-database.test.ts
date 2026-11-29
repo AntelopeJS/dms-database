@@ -1,5 +1,4 @@
 import { strict as assert } from "node:assert";
-import { Schema } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import { DiagramLayoutModel, DiagramNoteModel } from "../db";
@@ -17,46 +16,18 @@ import { REFUSALS } from "../service/refusals";
 import { OWN_CONNECTION } from "../types/constants";
 import { keyedRefusal, refusal, refused } from "./refusal";
 import { queryContext } from "./requestContext";
+import {
+  EXTERNAL,
+  EXTERNAL_ROWS,
+  EXTERNAL_USER,
+  IS_CUSTOMERS,
+  IS_ERP,
+  OWN_ROWS,
+  OWN_USER,
+  ownErp,
+  withSelection,
+} from "./selectedDatabase";
 import { encode } from "./stagedWire";
-
-const EXTERNAL = "erp";
-const IS_ERP = "is:erp";
-const IS_CUSTOMERS = "is:customers";
-const EXTERNAL_USER = Object.assign(new User(), {
-  _id: "selected-database-external-user",
-});
-const OWN_USER = Object.assign(new User(), {
-  _id: "selected-database-own-user",
-});
-
-interface OwnCustomer {
-  _id: string;
-  name: string;
-  city: string;
-  vip: boolean;
-}
-
-/**
- * The own database's schema of the external one's id and table: what a cache
- * keyed by schema id alone would mix.
- */
-const ownErp = new Schema<{ customers: OwnCustomer }>(EXTERNAL, {
-  customers: {
-    fields: { _id: "string", name: "string", city: "string" },
-    indexes: {},
-  },
-});
-
-const OWN_ROWS: OwnCustomer[] = [
-  { _id: "o1", name: "Linus", city: "Helsinki", vip: true },
-  { _id: "o2", name: "Margaret", city: "Boston", vip: false },
-  { _id: "o3", name: "Barbara", city: "Boston", vip: false },
-];
-
-const EXTERNAL_ROWS = [
-  { _id: "c1", name: "Ada", segment: "retail" },
-  { _id: "c2", name: "Grace", segment: "wholesale" },
-];
 
 function browseList(user: User, instance?: string) {
   const sorted = {
@@ -83,22 +54,6 @@ async function customerColumns(user: User): Promise<string[]> {
   );
   assert.ok(customers, "the customers table is listed");
   return Object.keys(customers.fields).sort();
-}
-
-function withSelection(): void {
-  before(async () => {
-    const customers = ownErp.instance().table("customers");
-    await customers.delete().run();
-    await customers.insert(OWN_ROWS).run();
-    await GetModel(ConnectionSelectionModel).select(
-      EXTERNAL_USER._id,
-      EXTERNAL,
-    );
-  });
-
-  after(async () => {
-    await ownErp.instance().table("customers").delete().run();
-  });
 }
 
 describe("[integration] every page reads the user's selected database", () => {
