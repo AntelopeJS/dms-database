@@ -15,7 +15,10 @@ import { staticExplorerData } from '../source/staticSource'
 import DataGrid from '../../components/DataGrid.vue'
 import SchemaDiagramBoard from './SchemaDiagramBoard.vue'
 
-const props = defineProps<{ source: SchemaExplorerSource }>()
+const props = defineProps<{
+	source: SchemaExplorerSource
+	hideViewSwitch?: boolean
+}>()
 const view = defineModel<ExplorerView>('view', { required: true })
 const table = defineModel<string | undefined>('table')
 
@@ -55,6 +58,14 @@ function open(schemaName: string, tableName?: string) {
 function pick(tableName: string) {
 	if (schemaId.value !== null) open(schemaId.value, tableName)
 }
+
+watch(
+	shown,
+	(opened) => {
+		if (opened && table.value !== opened.name) table.value = opened.name
+	},
+	{ immediate: true },
+)
 
 const host: ExplorerHost = {
 	schemas,
@@ -121,6 +132,7 @@ const schemaItems = computed(() =>
 	<div class="flex min-h-[32rem] flex-1 flex-col gap-2">
 		<div class="flex flex-wrap items-center gap-2">
 			<UTabs
+				v-if="!hideViewSwitch"
 				:model-value="view"
 				:items="viewItems"
 				:content="false"

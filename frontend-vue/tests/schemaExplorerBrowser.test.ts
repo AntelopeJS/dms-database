@@ -58,10 +58,16 @@ describe('schema explorer over a static source, in a browser', () => {
 		expect(update).toHaveBeenCalledExactlyOnceWith('customers')
 	})
 
-	it('reports no table before the user acts, which an explorer that settles on the first table by itself would', async () => {
+	it('reports the first table it opens, which an explorer that shows it without saying so leaves the host blind to', async () => {
 		const update = vi.fn()
 		const page = await mounted('Durand SA', { 'onUpdate:table': update })
-		expect(update).not.toHaveBeenCalled()
+		expect(update).toHaveBeenCalledExactlyOnceWith('customers')
 		expect(page.reads).toEqual([])
+	})
+
+	it('reports nothing more when the caller already shows the table it opens', async () => {
+		const update = vi.fn()
+		await mounted('1240', { table: 'orders', 'onUpdate:table': update })
+		expect(update).not.toHaveBeenCalled()
 	})
 })
