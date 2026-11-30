@@ -82,8 +82,8 @@ importers:
         specifier: ^12.0.0
         version: 12.0.3
       mongodb:
-        specifier: ^6.21.0
-        version: 6.22.0(socks@2.8.8)
+        specifier: ^7.0.0
+        version: 7.5.0(socks@2.8.8)
       mongodb-memory-server-core:
         specifier: ^11.2.0
         version: 11.4.0(bare-buffer@3.7.3)(socks@2.8.8)
