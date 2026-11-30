@@ -9,7 +9,7 @@
     "frontend:dev": "ajs dms dev"
   },
   "dependencies": {
-    "@antelopejs/dms": ">=0.25.0 <0.26.0",
+    "@antelopejs/dms": ">=0.25.7 <0.26.0",
     "@antelopejs/interface-api": ">=0.3.5 <0.4.0",
     "@antelopejs/interface-api-util": ">=0.3.3 <0.4.0",
     "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
@@ -18,8 +18,8 @@
     "@antelopejs/interface-database-decorators": ">=0.5.4 <0.6.0"
   },
   "devDependencies": {
-    "@antelopejs/core": "~1.24.6",
-    "@antelopejs/dms-frontend": ">=0.11.11 <0.12.0",
+    "@antelopejs/core": "~1.25.0",
+    "@antelopejs/dms-frontend": ">=0.11.16 <0.12.0",
     "@types/node": "^22.20.7",
     "rimraf": "^6.0.1",
     "typescript": "^6.0.3"

@@ -113,7 +113,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/nodemailer",
-        version: "0.0.15",
+        version: "0.0.16",
       },
       config: {
         host: "127.0.0.1",
