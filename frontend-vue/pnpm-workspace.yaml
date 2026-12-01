@@ -1,5 +1,7 @@
 packages:
   - '.'
+ignoredOptionalDependencies:
+  - playwright-core
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
   - '@antelopejs/*'
