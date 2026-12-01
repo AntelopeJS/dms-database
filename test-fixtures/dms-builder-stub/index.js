@@ -61,7 +61,7 @@ function isAccessEntry(entry) {
  * The answers the tests queue for the next calls, read under this key: a builder error to refuse
  * with, or `"absent"` to reject as a call no builder answers.
  *
- * @type {unknown[]}
+ * @type {(import("@antelopejs/interface-dms-builder").BuilderError | "absent")[]}
  */
 const answers = [];
 Reflect.set(
@@ -75,6 +75,7 @@ Reflect.set(
  *
  * @param {string} id The module entry
  * @param {unknown} entry What to merge into it
+ * @returns {Promise<import("@antelopejs/interface-dms-builder").OpResult<import("@antelopejs/interface-dms-builder").ProjectConfigResult>>} The answer
  */
 async function ConfigureModule(id, entry) {
   calls.push({ id, entry });
@@ -110,8 +111,7 @@ function construct() {
   ImplementInterface(require("@antelopejs/interface-dms-builder/project"), {
     ConfigureProject: unsupported,
     AddModule: unsupported,
-    // SAFETY: the tests queue arbitrary builder answers, so the stub answers wider than OpResult.
-    ConfigureModule: /** @type {never} */ (ConfigureModule),
+    ConfigureModule,
     CreateLocalModule: unsupported,
   });
 }
