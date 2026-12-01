@@ -2,7 +2,11 @@
 
 const { ImplementInterface } = require("@antelopejs/interface-core");
 
-/** The calls this stub received, which the tests read under this key. */
+/**
+ * The calls this stub received, which the tests read under this key.
+ *
+ * @type {unknown[]}
+ */
 const calls = [];
 Reflect.set(
   globalThis,
@@ -93,7 +97,11 @@ async function ConfigureModule(id, entry) {
   return { ok: true, data: { files: ["antelope.config.ts"] }, changes: [] };
 }
 
-/** Answers the other project operations as the DMS's writer would refuse them. */
+/**
+ * Answers the other project operations as the DMS's writer would refuse them.
+ *
+ * @returns {Promise<{ ok: false, error: { code: "unsupported", detail: string } }>} The refusal
+ */
 async function unsupported() {
   return { ok: false, error: { code: "unsupported", detail: "stub" } };
 }
@@ -102,7 +110,8 @@ function construct() {
   ImplementInterface(require("@antelopejs/interface-dms-builder/project"), {
     ConfigureProject: unsupported,
     AddModule: unsupported,
-    ConfigureModule,
+    // SAFETY: the tests queue arbitrary builder answers, so the stub answers wider than OpResult.
+    ConfigureModule: /** @type {never} */ (ConfigureModule),
     CreateLocalModule: unsupported,
   });
 }

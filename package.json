@@ -51,7 +51,7 @@
     "generate": "ajs module exports generate",
     "lint:fix": "pnpm --dir frontend-vue lint:fix && oxlint --fix && oxfmt .",
     "lint": "pnpm --dir frontend-vue lint && oxlint && node scripts/check-sources.mts && node node_modules/@antelopejs/dms/frontend-vue/scripts/check-api-error-presentation.mjs frontend-vue/app",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e && tsc --noEmit -p e2e/playground/erp-tables && tsc --noEmit -p playground && tsc --noEmit -p scripts && tsc --noEmit -p test-fixtures",
     "format": "oxfmt . && pnpm --dir frontend-vue format",
     "frontend:dev": "cd playground && pnpm frontend:dev",
     "test": "([ -n \"$DMS_PREBUILT\" ] || pnpm run build) && DMS_PREBUILT=1 ajs module test . --timeout 30000",
