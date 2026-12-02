@@ -118,7 +118,7 @@ function connect() {
 						/>
 					</span>
 					<template v-if="!collapsed">
-						<span class="flex min-w-0 flex-1 flex-col leading-[1.25]">
+						<span class="flex min-w-0 flex-1 flex-col leading-tight">
 							<DatabaseSubtitle
 								:text="triggerCaption"
 								:access="triggerAccess"
