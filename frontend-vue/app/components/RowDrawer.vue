@@ -17,6 +17,7 @@ import {
 	type CellRow as GridRow,
 	type CellValue,
 	isCellValue,
+	ownValue,
 } from '../build/utils/values'
 import { useStagedEdits } from '../build/data/stagedEdits'
 import type { TableSummary } from '../build/composables/useDatabaseSchemas'
@@ -57,7 +58,7 @@ const { t, n } = useI18n()
 const staged = useStagedEdits()
 
 const active = ref<DrawerTab>('fields')
-const drafts = reactive<Record<string, string>>({})
+const drafts = reactive(new Map<string, string>())
 const errors = reactive<Record<string, string>>({})
 
 const relations = computed(
@@ -71,9 +72,9 @@ const relations = computed(
 )
 
 function valueOf(field: string): CellValue {
-	if (!props.rowId) return props.row[field]
+	if (!props.rowId) return ownValue(props.row, field)
 	const cell = staged.get(props.tab.id, props.rowId, field)
-	return cell ? cell.after : props.row[field]
+	return cell ? cell.after : ownValue(props.row, field)
 }
 
 const fields = computed(() =>
@@ -87,7 +88,7 @@ const fields = computed(() =>
 			key: column.isPrimaryKey,
 			relation,
 			structured: isStructured(value),
-			wide: isWideValue(props.row[column.name]),
+			wide: isWideValue(ownValue(props.row, column.name)),
 			type: relation
 				? relation.toTable
 				: describeRuntimeType(column.type, column.name).label,
@@ -121,13 +122,13 @@ const json = computed(() => JSON.stringify(stagedRow.value, null, 2))
 
 function draftOf(field: string, value: CellValue): string {
 	return (
-		drafts[field] ??
+		drafts.get(field) ??
 		(isStructured(value) ? JSON.stringify(value, null, 2) : draftText(value))
 	)
 }
 
 function commit(field: (typeof fields.value)[number]) {
-	const draft = drafts[field.name]
+	const draft = drafts.get(field.name)
 	if (draft === undefined || !props.rowId) return
 	Reflect.deleteProperty(errors, field.name)
 	if (field.structured) {
@@ -146,7 +147,7 @@ function commit(field: (typeof fields.value)[number]) {
 		}
 		if (!result.unchanged) props.onStage(props.rowId, field.name, result.value)
 	}
-	Reflect.deleteProperty(drafts, field.name)
+	drafts.delete(field.name)
 }
 
 function controlId(field: string): string {
@@ -155,7 +156,7 @@ function controlId(field: string): string {
 
 function setNull(field: string) {
 	if (!props.rowId) return
-	Reflect.deleteProperty(drafts, field)
+	drafts.delete(field)
 	props.onStage(props.rowId, field, null)
 }
 
@@ -319,7 +320,7 @@ const scopedInstance = computed(() =>
 												: 'primary'
 									"
 									:highlight="Boolean(field.staged || errors[field.name])"
-									@update:model-value="drafts[field.name] = String($event)"
+									@update:model-value="drafts.set(field.name, String($event))"
 									@blur="commit(field)"
 								/>
 								<DmsInputText
@@ -341,7 +342,7 @@ const scopedInstance = computed(() =>
 												: 'primary'
 									"
 									:highlight="Boolean(field.staged || errors[field.name])"
-									@update:model-value="drafts[field.name] = String($event)"
+									@update:model-value="drafts.set(field.name, String($event))"
 									@blur="commit(field)"
 									@keydown.enter.prevent="commit(field)"
 								/>

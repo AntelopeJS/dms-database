@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { present } from './fixtures/present'
 import { tableView } from './fixtures/diagramNodes'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
+import { ownValue } from '../app/build/utils/values'
 import {
 	buildGraph,
 	expandForSearch,
@@ -116,7 +117,10 @@ const rectOf = (placed: Map<string, Rect>, name: string) =>
 function rects(schema: SchemaSummary, layout: SchemaLayout): Map<string, Rect> {
 	const out = new Map<string, Rect>()
 	for (const t of schema.tables) {
-		const at = present(layout.tables[t.name], `the position of ${t.name}`)
+		const at = present(
+			ownValue(layout.tables, t.name),
+			`the position of ${t.name}`,
+		)
 		out.set(t.name, {
 			...at,
 			width: NODE_WIDTH,

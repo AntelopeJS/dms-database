@@ -63,7 +63,7 @@ export function useDiagramDrag({
 		if (!isTableDragData(node.data)) return
 		const { tableName } = node.data
 		const to = { x: node.position.x, y: node.position.y }
-		state.positions[tableName] = to
+		state.positions = { ...state.positions, [tableName]: to }
 		if (preview.value) return
 		record({ kind: 'tableMove', tableName, from, to })
 	}

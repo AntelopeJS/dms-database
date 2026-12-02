@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core'
-import { isNumber, isObject, isScalar } from '../build/utils/values'
+import { isNumber, isObject, isScalar, ownValue } from '../build/utils/values'
 import { downloadText, resultColumns, toCsv } from '../build/query/csv'
 import {
 	filledColumns,
@@ -188,7 +188,9 @@ const chartDataset = computed(() => {
 			data: chartRows.value.map((row, index) => {
 				const value = row[y]
 				return {
-					x: xColumn.value ? renderCell(row[xColumn.value]) : String(index + 1),
+					x: xColumn.value
+						? renderCell(ownValue(row, xColumn.value))
+						: String(index + 1),
 					y: isNumber(value) ? value : 0,
 				}
 			}),

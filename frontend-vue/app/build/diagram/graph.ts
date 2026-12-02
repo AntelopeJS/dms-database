@@ -4,6 +4,7 @@ import type {
 	TableSummary,
 } from '../composables/useDatabaseSchemas'
 import type { DiagramPosition } from '../composables/useDiagramPersistence'
+import { ownValue } from '../utils/values'
 import { overlaps, type Rect } from './packing'
 import {
 	type BuiltGraph,
@@ -106,7 +107,8 @@ function tablePosition(
 	tableName: string,
 ): DiagramPosition {
 	return (
-		input.positions[tableName] ?? layout.tables[tableName] ?? { x: 0, y: 0 }
+		ownValue(input.positions, tableName) ??
+		ownValue(layout.tables, tableName) ?? { x: 0, y: 0 }
 	)
 }
 
@@ -160,7 +162,7 @@ function stubPosition(
 ): DiagramPosition {
 	if (target.schema === input.schema.id)
 		return tablePosition(input, layout, target.table)
-	return layout.stubs[id] ?? { x: 0, y: 0 }
+	return ownValue(layout.stubs, id) ?? { x: 0, y: 0 }
 }
 
 function stubNodes(
