@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.7.1
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.7.0...v0.7.1)
+
+### 🩹 Fixes
+
+- **lint:** Satisfy antelopejs(no-inherited-key-lookup) ([#286](https://github.com/AntelopeJS/dms-database/pull/286))
+
+### 📦 Build
+
+- **deps:** Move to tooling-configs 0.10.15 and sync runner expressions ([#270](https://github.com/AntelopeJS/dms-database/pull/270))
+- **deps:** Update the AntelopeJS module locks ([#249](https://github.com/AntelopeJS/dms-database/pull/249))
+- **deps:** Update the AntelopeJS module locks ([#272](https://github.com/AntelopeJS/dms-database/pull/272))
+- Typecheck every tsconfig project ([#282](https://github.com/AntelopeJS/dms-database/pull/282))
+- **deps:** Update the AntelopeJS module locks ([#278](https://github.com/AntelopeJS/dms-database/pull/278))
+
+### 🏡 Chore
+
+- **deps:** Update non-major dependencies ([#257](https://github.com/AntelopeJS/dms-database/pull/257))
+- **deps:** Update node.js types ([#276](https://github.com/AntelopeJS/dms-database/pull/276))
+- **deps:** Update antelopejs packages and relock for core 1.25 ([#279](https://github.com/AntelopeJS/dms-database/pull/279))
+- **deps:** Update dependency @antelopejs/api to v1.7.11 ([#280](https://github.com/AntelopeJS/dms-database/pull/280))
+- **deps:** Update dependency mongodb to v7 ([#281](https://github.com/AntelopeJS/dms-database/pull/281))
+- **deps:** Update non-major dependencies ([#283](https://github.com/AntelopeJS/dms-database/pull/283))
+- **deps:** Update antelopejs packages ([#284](https://github.com/AntelopeJS/dms-database/pull/284))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.7.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.6.6...v0.7.0)
