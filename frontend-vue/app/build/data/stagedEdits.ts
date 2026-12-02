@@ -1,4 +1,4 @@
-import type { CellRow, CellValue } from '../utils/values'
+import { type CellRow, type CellValue, ownValue } from '../utils/values'
 
 /** A staged cell: the value it holds in the table, and the one the user set. */
 export interface StagedCell {
@@ -40,7 +40,7 @@ export function useStagedEdits() {
 	)
 
 	function tabEdits(tabId: string): TabEdits {
-		return edits.value[tabId] ?? {}
+		return ownValue(edits.value, tabId) ?? {}
 	}
 
 	function get(
@@ -48,13 +48,14 @@ export function useStagedEdits() {
 		rowId: string,
 		field: string,
 	): StagedCell | undefined {
-		return tabEdits(tabId)[rowId]?.[field]
+		const row = ownValue(tabEdits(tabId), rowId)
+		return row && ownValue(row, field)
 	}
 
 	function stage(tabId: string, change: StagedChange) {
 		const rows = { ...tabEdits(tabId) }
-		const row = { ...rows[change.rowId] }
-		const before = row[change.field]?.before ?? change.before
+		const row = { ...ownValue(rows, change.rowId) }
+		const before = ownValue(row, change.field)?.before ?? change.before
 		if (sameValue(before, change.after))
 			Reflect.deleteProperty(row, change.field)
 		else row[change.field] = { before, after: change.after }
@@ -75,7 +76,7 @@ export function useStagedEdits() {
 	}
 
 	function rowCount(tabId: string, rowId: string): number {
-		return Object.keys(tabEdits(tabId)[rowId] ?? {}).length
+		return Object.keys(ownValue(tabEdits(tabId), rowId) ?? {}).length
 	}
 
 	function discard(tabId: string, rowIds?: string[]) {
@@ -92,10 +93,9 @@ export function useStagedEdits() {
 
 	function rowBody(tabId: string, rowId: string): CellRow {
 		return Object.fromEntries(
-			Object.entries(tabEdits(tabId)[rowId] ?? {}).map(([field, cell]) => [
-				field,
-				cell.after,
-			]),
+			Object.entries(ownValue(tabEdits(tabId), rowId) ?? {}).map(
+				([field, cell]) => [field, cell.after],
+			),
 		)
 	}
 

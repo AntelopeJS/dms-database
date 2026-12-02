@@ -31,6 +31,7 @@ import {
 } from "./declaredFields";
 import type { Database, OWN_CONNECTION } from "./database";
 import type { FieldDescriptor } from "./fieldDescriptor";
+import { ownValue } from "../utils/records";
 import { resolveSchemaLabel } from "./schemaLabels";
 import type {
   RelationDeclaration,
@@ -560,7 +561,7 @@ export function getTablePrimaryKey(
   tableName: string,
 ): string | undefined {
   const tableClasses = getTablesForSchema(schemaId);
-  const TableClass = tableClasses?.[tableName];
+  const TableClass = ownValue(tableClasses, tableName);
   if (!TableClass) return undefined;
   const meta = getMetadata(TableClass, DatumStaticMetadata, true);
   return meta.primary || undefined;

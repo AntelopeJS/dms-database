@@ -13,7 +13,11 @@ import {
 } from '../build/composables/useDataBrowserGrid'
 import { onKeyStroke, useEventListener } from '@vueuse/core'
 import { cellText, isStructured, parseDraft } from '../build/data/cellValues'
-import type { CellRow as GridRow, CellValue } from '../build/utils/values'
+import {
+	type CellRow as GridRow,
+	type CellValue,
+	ownValue,
+} from '../build/utils/values'
 import { useStagedEdits } from '../build/data/stagedEdits'
 import { mayMoveRows, withWrittenRow } from '../build/data/stagedWrites'
 import { type SavedChanges, useStagedSave } from '../build/data/useStagedSave'
@@ -137,7 +141,7 @@ function roleOf(column: GridColumn): ColumnRole {
 }
 
 function rowIdOf(row: GridRow): string | null {
-	const id = row[rowIdKey.value]
+	const id = ownValue(row, rowIdKey.value)
 	return id === null || id === undefined ? null : cellText(id)
 }
 
@@ -203,7 +207,7 @@ function toggleSort(name: string) {
 }
 
 function widthFor(name: string): number {
-	return state.columnWidths[name] ?? DEFAULT_COLUMN_WIDTH
+	return ownValue(state.columnWidths, name) ?? DEFAULT_COLUMN_WIDTH
 }
 
 function resizeColumn(name: string, width: number) {
@@ -288,7 +292,7 @@ function stagedCell(row: GridRow, field: string) {
 
 function currentValue(row: GridRow, field: string): CellValue {
 	const cell = stagedCell(row, field)
-	return cell ? cell.after : row[field]
+	return cell ? cell.after : ownValue(row, field)
 }
 
 function openEditorAt(r: number, c: number) {
@@ -321,7 +325,12 @@ function cancelEdit() {
 function stage(rowId: string, field: string, value: CellValue) {
 	const row = rows.value.find((candidate) => rowIdOf(candidate) === rowId)
 	if (!row) return
-	staged.stage(props.tab.id, { rowId, field, before: row[field], after: value })
+	staged.stage(props.tab.id, {
+		rowId,
+		field,
+		before: ownValue(row, field),
+		after: value,
+	})
 	if (browserTabs.value.includes(props.tab)) pinTab(props.tab.id)
 }
 

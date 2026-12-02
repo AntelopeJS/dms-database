@@ -12,6 +12,7 @@ import type { InstanceChoice } from '../build/data/instanceOptions'
 import { onKeyStroke } from '@vueuse/core'
 import type { SchemaSummary } from '../build/composables/useDatabaseSchemas'
 import { instanceFromUrl } from '../build/utils/databaseLinks'
+import { ownValue } from '../build/utils/values'
 import InstancePicker from './InstancePicker.vue'
 import SchemaPicker from './SchemaPicker.vue'
 
@@ -104,7 +105,7 @@ const tables = computed(() => {
 		.filter((table) => !needle || table.name.toLowerCase().includes(needle))
 		.map((table) => ({
 			name: table.name,
-			count: counts.value[table.name],
+			count: ownValue(counts.value, table.name),
 			open: openIds.value.has(
 				`${schemaId.value}::${instance.value}::${table.name}`,
 			),

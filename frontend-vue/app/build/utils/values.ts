@@ -71,3 +71,11 @@ function isCellValueAt(value: unknown, path: Set<object>): value is CellValue {
 export function isCellValue(value: unknown): value is CellValue {
 	return isCellValueAt(value, new Set())
 }
+
+/** The value `table` holds under `key` as its own property, never one it inherits from `Object.prototype`. */
+export function ownValue<V>(
+	table: Readonly<Record<string, V>>,
+	key: string,
+): V | undefined {
+	return Object.hasOwn(table, key) ? table[key] : undefined
+}
