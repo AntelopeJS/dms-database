@@ -50,12 +50,14 @@ jobs:
   # shared tier rule: tests on a ready pull request that touches more than docs,
   # on a push, in the merge queue and in the nightly, Windows in the nightly only.
   select:
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE) }}
     timeout-minutes: 5
     outputs:
       tier: ${{ steps.tier.outputs.tier }}
       tests: ${{ steps.tier.outputs.tests }}
       exclude-os: ${{ steps.tier.outputs.exclude-os }}
+      runner-linux: ${{ steps.runners.outputs.linux }}
+      runner-windows: ${{ steps.runners.outputs.windows }}
       e2e: ${{ steps.tier.outputs.e2e }}
       shards: ${{ steps.tier.outputs.shards }}
       shard-weights: ${{ steps.tier.outputs.shard-weights }}
@@ -65,6 +67,17 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+      - name: Resolve the runners every job uses
+        id: runners
+        env:
+          LINUX: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE) }}
+          WINDOWS: ${{ vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || vars.RUNNER_CI_PRIVATE_WINDOWS) }}
+        run: |
+          {
+            echo "linux=${LINUX}"
+            echo "windows=${WINDOWS}"
+          } >> "$GITHUB_OUTPUT"
+          echo "Runners: linux \`${LINUX}\`, windows \`${WINDOWS}\`" >> "$GITHUB_STEP_SUMMARY"
       - name: Pick the tier with the shared rule
         id: pick
         uses: AntelopeJS/.github/.github/actions/ci-tier@v2
@@ -91,7 +104,7 @@ jobs:
               ;;
           esac
 
-          exclude_os='[{"os":"blacksmith-4vcpu-windows-2025"}]'
+          exclude_os='[{"os":"windows"}]'
           if [[ "$tier" == nightly ]]; then
             exclude_os='[]'
           fi
@@ -127,9 +140,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-4vcpu-windows-2025]
+        os: [linux, windows]
         exclude: ${{ fromJSON(needs.select.outputs.exclude-os) }}
-    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-4vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404')) }}
+    runs-on: ${{ matrix.os == 'windows' && needs.select.outputs.runner-windows || needs.select.outputs.runner-linux }}
     defaults:
       run:
         shell: bash
@@ -167,9 +180,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-4vcpu-windows-2025]
+        os: [linux, windows]
         exclude: ${{ fromJSON(needs.select.outputs.exclude-os) }}
-    runs-on: ${{ matrix.os == 'blacksmith-4vcpu-windows-2025' && (vars.RUNNER_CI_WINDOWS || (github.event.repository.visibility == 'public' && 'windows-latest' || 'blacksmith-4vcpu-windows-2025')) || (vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404')) }}
+    runs-on: ${{ matrix.os == 'windows' && needs.select.outputs.runner-windows || needs.select.outputs.runner-linux }}
     defaults:
       run:
         shell: bash
@@ -213,7 +226,7 @@ jobs:
   e2e:
     needs: select
     if: needs.select.outputs.e2e != 'none'
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -281,7 +294,7 @@ jobs:
   e2e-report:
     needs: [select, e2e]
     if: always() && !cancelled() && needs.select.outputs.e2e == 'all'
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -318,7 +331,7 @@ jobs:
   ubuntu:
     if: always()
     needs: [select, ci, frontend, formal-table-watch, e2e]
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 5
     steps:
       - if: >-
@@ -362,7 +375,7 @@ jobs:
       - module-locks
       - renovate-sync
     if: ${{ !cancelled() }}
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || 'blacksmith-4vcpu-ubuntu-2404') }}
+    runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 5
     permissions: {}
     steps:
