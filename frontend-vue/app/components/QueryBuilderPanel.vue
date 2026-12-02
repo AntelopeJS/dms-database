@@ -490,7 +490,7 @@ defineExpose({ focus: () => view?.focus() })
 				v-for="snippet in SNIPPETS"
 				:key="snippet.label"
 				type="button"
-				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted rounded border px-1.5 py-0.5 font-mono text-[11px]"
+				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted text-2xs rounded border px-1.5 py-0.5 font-mono"
 				@click="insertSnippet(snippet)"
 			>
 				{{ snippet.label }}

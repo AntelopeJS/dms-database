@@ -274,7 +274,7 @@ onKeyStroke('t', (event) => {
 					</span>
 					<span
 						v-if="table.count !== undefined"
-						class="text-dimmed shrink-0 font-mono text-[10.5px] tabular-nums"
+						class="text-dimmed text-2xs shrink-0 font-mono tabular-nums"
 					>
 						{{ n(table.count) }}
 					</span>

@@ -525,7 +525,7 @@ const suggestion = computed(() => {
 						:aria-label="t('dms_database.query.result.x_axis')"
 					>
 						<template #leading>
-							<span class="text-dimmed text-[11px]">x</span>
+							<span class="text-dimmed text-2xs">x</span>
 						</template>
 					</USelect>
 					<USelect
@@ -536,7 +536,7 @@ const suggestion = computed(() => {
 						:aria-label="t('dms_database.query.result.y_axis')"
 					>
 						<template #leading>
-							<span class="text-dimmed text-[11px]">y</span>
+							<span class="text-dimmed text-2xs">y</span>
 						</template>
 					</USelect>
 					<span v-if="rows.length > CHART_ROWS" class="text-dimmed text-xs">

@@ -1,24 +1,6 @@
 {
-  "app/build/components/DataGridEmpty.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
-  "app/build/components/DataGridSaveStatus.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    }
-  },
   "app/build/components/DatabaseSwitcherRow.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
     "dms/no-raw-control": {
-      "count": 1
-    }
-  },
-  "app/build/components/DiagramSearchBar.vue": {
-    "dms/no-off-scale-text": {
       "count": 1
     }
   },
@@ -28,25 +10,16 @@
     }
   },
   "app/components/DataBrowser.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
     "dms/no-raw-control": {
       "count": 1
     }
   },
   "app/components/DataBrowserSidebar.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
     "dms/no-raw-control": {
       "count": 1
     }
   },
   "app/components/DataBrowserTabBar.vue": {
-    "dms/no-off-scale-text": {
-      "count": 2
-    },
     "dms/no-raw-control": {
       "count": 3
     }
@@ -57,17 +30,11 @@
     }
   },
   "app/components/DataGrid.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
     "dms/no-raw-control": {
       "count": 2
     }
   },
   "app/components/DataGridCell.vue": {
-    "dms/no-off-scale-text": {
-      "count": 3
-    },
     "dms/no-raw-control": {
       "count": 2
     }
@@ -81,9 +48,6 @@
     "dms/no-hard-colour": {
       "count": 1
     },
-    "dms/no-off-scale-text": {
-      "count": 2
-    },
     "dms/no-off-scale-typography": {
       "count": 2
     },
@@ -92,9 +56,6 @@
     }
   },
   "app/components/DiagramNoteNode.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
     "dms/no-off-scale-typography": {
       "count": 1
     },
@@ -108,9 +69,6 @@
     }
   },
   "app/components/DiagramTableNode.vue": {
-    "dms/no-off-scale-text": {
-      "count": 2
-    },
     "dms/no-raw-control": {
       "count": 1
     },
@@ -119,30 +77,16 @@
     }
   },
   "app/components/QueryBuilderPanel.vue": {
-    "dms/no-off-scale-text": {
-      "count": 1
-    },
     "dms/no-raw-control": {
       "count": 1
     }
   },
-  "app/components/QueryLibrary.vue": {
-    "dms/no-off-scale-text": {
-      "count": 4
-    }
-  },
   "app/components/QueryResultPanel.vue": {
-    "dms/no-off-scale-text": {
-      "count": 2
-    },
     "dms/no-raw-control": {
       "count": 1
     }
   },
   "app/components/TableInspector.vue": {
-    "dms/no-off-scale-text": {
-      "count": 3
-    },
     "dms/no-raw-control": {
       "count": 3
     }

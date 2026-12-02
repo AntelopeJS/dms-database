@@ -107,14 +107,14 @@ const rows = computed(() =>
 					class="text-dimmed size-3 shrink-0"
 					:title="modifier.labelKey ? $t(modifier.labelKey) : modifier.id"
 				/>
-				<span class="text-dimmed ml-auto max-w-24 truncate pl-2 text-[10.5px]">
+				<span class="text-dimmed text-2xs ml-auto max-w-24 truncate pl-2">
 					{{ row.type }}
 				</span>
 			</li>
 			<li v-if="data.foldable" class="h-6">
 				<button
 					type="button"
-					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary flex h-full w-full cursor-pointer items-center gap-1.5 pr-2.5 pl-3 font-mono text-[11px] focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary text-2xs flex h-full w-full cursor-pointer items-center gap-1.5 pr-2.5 pl-3 font-mono focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
 					:aria-expanded="data.expanded"
 					@click.stop="data.onToggleColumns(data.tableName)"
 					@dblclick.stop

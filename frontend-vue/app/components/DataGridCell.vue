@@ -132,7 +132,7 @@ function cancel() {
 			/>
 			<span
 				v-if="invalid"
-				class="bg-error text-inverted absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 text-[11px] whitespace-nowrap shadow"
+				class="bg-error text-inverted text-2xs absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 whitespace-nowrap shadow"
 			>
 				{{ invalid }}
 			</span>
@@ -147,7 +147,7 @@ function cancel() {
 			</s>
 			<span
 				v-if="isNull"
-				class="text-dimmed rounded border border-dashed border-current px-1 font-mono text-[10px]"
+				class="text-dimmed text-3xs rounded border border-dashed border-current px-1 font-mono"
 			>
 				null
 			</span>
@@ -160,7 +160,7 @@ function cancel() {
 			</span>
 			<template v-else-if="structured">
 				<span
-					class="bg-elevated text-muted shrink-0 rounded px-1 font-mono text-[10px]"
+					class="bg-elevated text-muted text-3xs shrink-0 rounded px-1 font-mono"
 				>
 					{{ sizeTag }}
 				</span>

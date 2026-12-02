@@ -477,7 +477,7 @@ async function copyName() {
 						<span
 							v-for="field in index.fields"
 							:key="field"
-							class="bg-elevated text-muted rounded px-1.5 py-0.5 font-mono text-[11px]"
+							class="bg-elevated text-muted text-2xs rounded px-1.5 py-0.5 font-mono"
 						>
 							{{ field }}
 						</span>
@@ -510,7 +510,7 @@ async function copyName() {
 						<span class="text-toned truncate">{{ relation.from }}</span>
 						<UIcon name="i-ph-arrow-right" class="text-info size-3.5" />
 						<span class="text-info truncate">{{ relation.to }}</span>
-						<span class="text-dimmed text-[10.5px]">
+						<span class="text-dimmed text-2xs">
 							{{ relation.cardinality }}
 						</span>
 					</button>
@@ -536,7 +536,7 @@ async function copyName() {
 						<span class="text-info truncate">{{ relation.from }}</span>
 						<UIcon name="i-ph-arrow-right" class="text-info size-3.5" />
 						<span class="text-toned truncate">{{ relation.to }}</span>
-						<span class="text-dimmed text-[10.5px]">
+						<span class="text-dimmed text-2xs">
 							{{ relation.cardinality }}
 						</span>
 					</button>

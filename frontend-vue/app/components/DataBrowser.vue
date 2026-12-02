@@ -105,7 +105,7 @@ await connectionsRead
 								</span>
 								<span
 									v-if="instanceLabel(entry.instance)"
-									class="text-primary text-[11px]"
+									class="text-primary text-2xs"
 								>
 									{{ instanceLabel(entry.instance) }}
 								</span>

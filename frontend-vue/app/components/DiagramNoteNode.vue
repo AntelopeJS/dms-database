@@ -75,7 +75,7 @@ onMounted(async () => {
 		>
 			<UIcon name="i-ph-note-pencil" class="size-3.5" />
 			<span
-				class="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase"
+				class="text-3xs font-mono font-semibold tracking-[0.12em] uppercase"
 			>
 				{{ $t('dms_database.diagram.notes.label') }}
 			</span>

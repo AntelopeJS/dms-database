@@ -175,7 +175,7 @@ function initials(name?: string): string {
 								{{ target }}
 							</span>
 							<span
-								class="text-muted line-clamp-2 font-mono text-[11px] break-all"
+								class="text-muted text-2xs line-clamp-2 font-mono break-all"
 							>
 								{{ entry.source }}
 							</span>
@@ -191,7 +191,7 @@ function initials(name?: string): string {
 							@click.stop="emit('save-history', entry)"
 						/>
 						<span
-							class="col-start-2 truncate text-[11px]"
+							class="text-2xs col-start-2 truncate"
 							:class="entry.status === 'error' ? 'text-error' : 'text-dimmed'"
 						>
 							{{ runMeta(entry) }}
@@ -222,7 +222,7 @@ function initials(name?: string): string {
 					@keydown.enter="emit('open-saved', query)"
 				>
 					<div class="flex items-center gap-2">
-						<span class="text-highlighted truncate text-[13px] font-medium">
+						<span class="text-highlighted text-md truncate font-medium">
 							{{ query.name }}
 						</span>
 						<UBadge
@@ -260,7 +260,7 @@ function initials(name?: string): string {
 					<p v-if="query.description" class="text-muted line-clamp-2 text-xs">
 						{{ query.description }}
 					</p>
-					<span class="text-dimmed flex items-center gap-1.5 text-[11px]">
+					<span class="text-dimmed text-2xs flex items-center gap-1.5">
 						<UAvatar
 							v-if="tab === 'team'"
 							:text="initials(query.ownerName)"

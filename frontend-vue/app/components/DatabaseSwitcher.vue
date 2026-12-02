@@ -122,7 +122,7 @@ function connect() {
 							<DatabaseSubtitle
 								:text="triggerCaption"
 								:access="triggerAccess"
-								class="text-primary font-mono text-[10px] tracking-[0.08em] uppercase"
+								class="text-primary text-3xs font-mono tracking-[0.08em] uppercase"
 							/>
 							<span class="flex min-w-0 items-center gap-1.5">
 								<span
@@ -151,7 +151,7 @@ function connect() {
 
 			<template #content>
 				<div class="flex w-72 flex-col gap-1 p-1.5">
-					<p class="text-dimmed px-2 pt-1 pb-0.5 text-[11px]">
+					<p class="text-dimmed text-2xs px-2 pt-1 pb-0.5">
 						{{ t(`${KEYS}.menu`) }}
 					</p>
 					<ul
