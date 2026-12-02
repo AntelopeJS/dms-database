@@ -126,7 +126,7 @@ function connect() {
 							/>
 							<span class="flex min-w-0 items-center gap-1.5">
 								<span
-									class="text-highlighted min-w-0 truncate text-[13.5px] font-semibold tracking-[-0.01em]"
+									class="text-highlighted min-w-0 truncate text-sm font-semibold tracking-[-0.01em]"
 									data-database-trigger-name
 								>
 									{{ triggerLabel }}

@@ -412,13 +412,13 @@ async function copyName() {
 							class="border-default/60 border-b last:border-0"
 						>
 							<td
-								class="text-highlighted py-2 pr-3 font-mono text-[12.5px] break-all"
+								class="text-highlighted py-2 pr-3 font-mono text-xs break-all"
 							>
 								{{ column.name }}
 							</td>
 							<td class="px-3 py-2">
 								<span
-									class="inline-flex items-center gap-1.5 font-mono text-[11.5px] whitespace-nowrap"
+									class="inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap"
 									:class="COLUMN_ROLE_CLASSES[column.role]"
 								>
 									<UIcon :name="column.icon" class="size-3.5 shrink-0" />
@@ -427,7 +427,7 @@ async function copyName() {
 							</td>
 							<td class="px-3 py-2">
 								<span
-									class="font-mono text-[11.5px]"
+									class="font-mono text-xs"
 									:class="column.nullable ? 'text-toned' : 'text-dimmed'"
 								>
 									{{
@@ -470,7 +470,7 @@ async function copyName() {
 								: t('dms_database.inspector.index.single')
 						}}
 					</UBadge>
-					<span class="text-toned min-w-0 truncate font-mono text-[12.5px]">
+					<span class="text-toned min-w-0 truncate font-mono text-xs">
 						{{ index.name }}
 					</span>
 					<span class="ml-auto flex flex-wrap justify-end gap-1">
@@ -504,7 +504,7 @@ async function copyName() {
 						v-for="relation in outgoing"
 						:key="relation.key"
 						type="button"
-						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-[12px]"
+						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs"
 						@click="follow(relation.target)"
 					>
 						<span class="text-toned truncate">{{ relation.from }}</span>
@@ -530,7 +530,7 @@ async function copyName() {
 						v-for="relation in incoming"
 						:key="relation.key"
 						type="button"
-						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-[12px]"
+						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs"
 						@click="follow(relation.target)"
 					>
 						<span class="text-info truncate">{{ relation.from }}</span>

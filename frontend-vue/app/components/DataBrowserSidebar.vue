@@ -289,7 +289,7 @@ onKeyStroke('t', (event) => {
 		</div>
 		<footer
 			v-if="countsFailed || !lacks('instances')"
-			class="border-default text-dimmed flex items-center gap-1.5 border-t px-3 py-2 text-[11.5px]"
+			class="border-default text-dimmed flex items-center gap-1.5 border-t px-3 py-2 text-xs"
 		>
 			<UIcon
 				:name="countsFailed ? 'i-ph-warning' : 'i-ph-info'"

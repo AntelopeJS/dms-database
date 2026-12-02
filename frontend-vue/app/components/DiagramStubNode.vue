@@ -9,7 +9,7 @@ defineProps<{ data: StubNodeData }>()
 <template>
 	<button
 		type="button"
-		class="diagram-stub-node border-accented bg-muted text-muted hover:border-primary hover:text-highlighted relative flex h-7 items-center gap-1.5 rounded-sm border border-dashed px-2.5 font-mono text-[11.5px] transition-colors"
+		class="diagram-stub-node border-accented bg-muted text-muted hover:border-primary hover:text-highlighted relative flex h-7 items-center gap-1.5 rounded-sm border border-dashed px-2.5 font-mono text-xs transition-colors"
 		:title="
 			$t('dms_database.diagram.stub_title', {
 				schema: data.targetSchema,

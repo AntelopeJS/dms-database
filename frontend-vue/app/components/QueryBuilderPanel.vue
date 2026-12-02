@@ -483,7 +483,7 @@ defineExpose({ focus: () => view?.focus() })
 		/>
 
 		<div
-			class="border-default text-dimmed flex flex-wrap items-center gap-2 border-t px-3.5 py-2 text-[11.5px]"
+			class="border-default text-dimmed flex flex-wrap items-center gap-2 border-t px-3.5 py-2 text-xs"
 		>
 			<DmsEyebrowLabel :label="t('dms_database.query.editor.insert')" />
 			<button

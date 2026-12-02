@@ -106,7 +106,7 @@ function cancel() {
 				v-if="typeof shown === 'boolean'"
 				ref="cellInput"
 				v-model="boolDraft"
-				class="bg-default w-full px-2 py-1 font-mono text-[12.5px] outline-none"
+				class="bg-default w-full px-2 py-1 font-mono text-xs outline-none"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				@change="commit('enter')"
 				@keydown.esc.stop="cancel"
@@ -121,7 +121,7 @@ function cancel() {
 				ref="cellInput"
 				v-model="draft"
 				type="text"
-				class="bg-default w-full px-2 py-1 font-mono text-[12.5px] outline-none"
+				class="bg-default w-full px-2 py-1 font-mono text-xs outline-none"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				:title="$t('dms_database.data.grid.null_hint')"
 				:aria-invalid="invalid ? true : undefined"
@@ -142,7 +142,7 @@ function cancel() {
 			class="flex items-center gap-1.5 overflow-hidden px-2.5 py-1 whitespace-nowrap"
 			:class="isNumber ? 'justify-end' : ''"
 		>
-			<s v-if="staged" class="text-dimmed font-mono text-[11.5px]">
+			<s v-if="staged" class="text-dimmed font-mono text-xs">
 				{{ cellLabel(staged.before) }}
 			</s>
 			<span
@@ -153,7 +153,7 @@ function cancel() {
 			</span>
 			<span
 				v-else-if="isEmptyText"
-				class="text-dimmed font-mono text-[12.5px]"
+				class="text-dimmed font-mono text-xs"
 				:title="$t('dms_database.data.grid.empty_text')"
 			>
 				""
@@ -165,14 +165,14 @@ function cancel() {
 					{{ sizeTag }}
 				</span>
 				<span
-					class="text-muted overflow-hidden font-mono text-[12px] text-ellipsis"
+					class="text-muted overflow-hidden font-mono text-xs text-ellipsis"
 				>
 					{{ cellText(shown) }}
 				</span>
 			</template>
 			<span
 				v-else
-				class="overflow-hidden font-mono text-[12.5px] text-ellipsis tabular-nums"
+				class="overflow-hidden font-mono text-xs text-ellipsis tabular-nums"
 				:class="[
 					role === 'key'
 						? 'text-muted'

@@ -170,7 +170,7 @@ function initials(name?: string): string {
 						<span class="min-w-0" :title="entry.source">
 							<span
 								v-if="target"
-								class="text-highlighted block truncate font-mono text-[12px] font-medium"
+								class="text-highlighted block truncate font-mono text-xs font-medium"
 							>
 								{{ target }}
 							</span>
@@ -286,7 +286,7 @@ function initials(name?: string): string {
 
 		<footer
 			v-if="tab === 'history'"
-			class="border-default text-dimmed flex items-center gap-2 border-t px-3 py-2 text-[11.5px]"
+			class="border-default text-dimmed flex items-center gap-2 border-t px-3 py-2 text-xs"
 		>
 			{{
 				t(

@@ -68,9 +68,7 @@ const rows = computed(() =>
 			class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
 		>
 			<UIcon name="i-ph-table" class="text-primary size-[15px] shrink-0" />
-			<span
-				class="text-highlighted truncate font-mono text-[12.5px] font-semibold"
-			>
+			<span class="text-highlighted truncate font-mono text-xs font-semibold">
 				{{ data.tableName }}
 			</span>
 		</div>
