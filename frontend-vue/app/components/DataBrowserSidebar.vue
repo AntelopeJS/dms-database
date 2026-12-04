@@ -274,7 +274,7 @@ onKeyStroke('t', (event) => {
 					</span>
 					<span
 						v-if="table.count !== undefined"
-						class="text-dimmed shrink-0 font-mono text-[10.5px] tabular-nums"
+						class="text-dimmed text-2xs shrink-0 font-mono tabular-nums"
 					>
 						{{ n(table.count) }}
 					</span>
@@ -289,7 +289,7 @@ onKeyStroke('t', (event) => {
 		</div>
 		<footer
 			v-if="countsFailed || !lacks('instances')"
-			class="border-default text-dimmed flex items-center gap-1.5 border-t px-3 py-2 text-[11.5px]"
+			class="border-default text-dimmed flex items-center gap-1.5 border-t px-3 py-2 text-xs"
 		>
 			<UIcon
 				:name="countsFailed ? 'i-ph-warning' : 'i-ph-info'"

@@ -75,7 +75,7 @@ onMounted(async () => {
 		>
 			<UIcon name="i-ph-note-pencil" class="size-3.5" />
 			<span
-				class="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase"
+				class="text-3xs font-mono font-semibold tracking-[0.12em] uppercase"
 			>
 				{{ $t('dms_database.diagram.notes.label') }}
 			</span>
@@ -95,14 +95,14 @@ onMounted(async () => {
 			v-if="editing"
 			ref="textarea"
 			v-model="textBuffer"
-			class="nodrag nowheel w-full flex-1 resize-none bg-transparent px-3 pb-3 text-[12.5px] leading-normal outline-none"
+			class="nodrag nowheel w-full flex-1 resize-none bg-transparent px-3 pb-3 text-xs leading-normal outline-none"
 			:placeholder="$t('dms_database.diagram.notes.placeholder')"
 			@blur="commitText"
 			@keydown.escape.prevent.stop="commitText"
 		/>
 		<div
 			v-else
-			class="w-full flex-1 cursor-text overflow-auto px-3 pb-3 text-[12.5px] leading-normal break-words whitespace-pre-wrap"
+			class="w-full flex-1 cursor-text overflow-auto px-3 pb-3 text-xs leading-normal break-words whitespace-pre-wrap"
 			:class="data.text ? '' : 'text-dimmed'"
 		>
 			{{ data.text || $t('dms_database.diagram.notes.placeholder') }}

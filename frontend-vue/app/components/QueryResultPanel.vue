@@ -389,9 +389,7 @@ const suggestion = computed(() => {
 									})
 						}}
 					</p>
-					<p
-						class="text-toned mt-2 font-mono text-[12.5px] whitespace-pre-wrap"
-					>
+					<p class="text-toned mt-2 font-mono text-xs whitespace-pre-wrap">
 						{{ failure.message }}
 					</p>
 				</div>
@@ -479,7 +477,7 @@ const suggestion = computed(() => {
 							<td
 								v-for="column in tableColumns"
 								:key="column"
-								class="max-w-80 truncate px-3 py-1.5 font-mono text-[12.5px] whitespace-nowrap"
+								class="max-w-80 truncate px-3 py-1.5 font-mono text-xs whitespace-nowrap"
 								:class="[
 									row[column] === null || row[column] === undefined
 										? 'text-dimmed'
@@ -496,7 +494,7 @@ const suggestion = computed(() => {
 									v-if="rowLink(row)"
 									:to="rowLink(row) ?? undefined"
 									raw
-									class="text-default hover:bg-elevated hover:text-highlighted outline-inverted/25 inline-flex size-6 items-center justify-center rounded-[6px] text-xs opacity-0 transition group-hover/result:opacity-100 focus-visible:opacity-100 focus-visible:outline-3 active:scale-[0.98]"
+									class="text-default hover:bg-elevated hover:text-highlighted outline-inverted/25 inline-flex size-6 items-center justify-center rounded-sm text-xs opacity-0 transition group-hover/result:opacity-100 focus-visible:opacity-100 focus-visible:outline-3 active:scale-[0.98]"
 									:aria-label="t('dms_database.query.result.open_row')"
 									:title="t('dms_database.query.result.open_row')"
 								>
@@ -527,7 +525,7 @@ const suggestion = computed(() => {
 						:aria-label="t('dms_database.query.result.x_axis')"
 					>
 						<template #leading>
-							<span class="text-dimmed text-[11px]">x</span>
+							<span class="text-dimmed text-2xs">x</span>
 						</template>
 					</USelect>
 					<USelect
@@ -538,7 +536,7 @@ const suggestion = computed(() => {
 						:aria-label="t('dms_database.query.result.y_axis')"
 					>
 						<template #leading>
-							<span class="text-dimmed text-[11px]">y</span>
+							<span class="text-dimmed text-2xs">y</span>
 						</template>
 					</USelect>
 					<span v-if="rows.length > CHART_ROWS" class="text-dimmed text-xs">

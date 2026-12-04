@@ -575,7 +575,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 				<tbody>
 					<tr v-for="(row, r) in rows" :key="rowKey(row, r)" class="group/row">
 						<td
-							class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
+							class="border-default bg-elevated text-dimmed text-2xs sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono tabular-nums"
 						>
 							<span class="group-hover/row:hidden">
 								{{ state.page * state.pageSize + r + 1 }}

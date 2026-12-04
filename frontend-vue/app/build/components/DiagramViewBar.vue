@@ -58,7 +58,7 @@ const { t } = useI18n()
 		>
 			<button
 				type="button"
-				class="text-muted hover:text-highlighted hover:bg-elevated min-w-12 rounded-md px-2 font-mono text-[11.5px] tabular-nums"
+				class="text-muted hover:text-highlighted hover:bg-elevated min-w-12 rounded-md px-2 font-mono text-xs tabular-nums"
 				:aria-label="t('dms_database.diagram.toolbar.reset_zoom')"
 				@click="emit('resetZoom')"
 			>

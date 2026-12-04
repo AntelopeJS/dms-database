@@ -94,7 +94,7 @@ await connectionsRead
 								v-for="entry in recent"
 								:key="`${entry.schema}.${entry.instance}.${entry.table}`"
 								type="button"
-								class="border-default hover:bg-elevated flex items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-[12.5px]"
+								class="border-default hover:bg-elevated flex items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs"
 								@click="
 									openTab(entry.schema, entry.instance, entry.table, false)
 								"
@@ -105,7 +105,7 @@ await connectionsRead
 								</span>
 								<span
 									v-if="instanceLabel(entry.instance)"
-									class="text-primary text-[11px]"
+									class="text-primary text-2xs"
 								>
 									{{ instanceLabel(entry.instance) }}
 								</span>

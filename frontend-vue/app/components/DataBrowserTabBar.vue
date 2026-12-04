@@ -183,7 +183,7 @@ async function close(tab: BrowserTab) {
 					</span>
 					<span
 						v-if="instanceBadge(tab)"
-						class="text-primary font-mono text-[10.5px]"
+						class="text-primary text-2xs font-mono"
 					>
 						{{ instanceBadge(tab) }}
 					</span>
@@ -219,7 +219,7 @@ async function close(tab: BrowserTab) {
 		</div>
 		<span
 			v-if="hasPreview"
-			class="text-dimmed hidden shrink-0 self-center px-3 pt-1.5 pb-1 text-[11px] whitespace-nowrap lg:inline"
+			class="text-dimmed text-2xs hidden shrink-0 self-center px-3 pt-1.5 pb-1 whitespace-nowrap lg:inline"
 		>
 			<i18n-t keypath="dms_database.data.tabs.hint" tag="span" scope="global">
 				<template #italic>

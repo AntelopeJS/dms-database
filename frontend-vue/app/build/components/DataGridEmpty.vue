@@ -44,7 +44,7 @@ const { t, n } = useI18n()
 			<p class="text-muted text-sm">
 				{{ t('dms_database.data.empty.error_description') }}
 			</p>
-			<p class="text-dimmed mt-1 font-mono text-[11px]">{{ loadError }}</p>
+			<p class="text-dimmed text-2xs mt-1 font-mono">{{ loadError }}</p>
 		</DmsEmptyState>
 	</div>
 	<div

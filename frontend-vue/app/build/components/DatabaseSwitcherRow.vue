@@ -17,7 +17,7 @@ const { t } = useI18n()
 <template>
 	<button
 		type="button"
-		class="hover:bg-elevated focus-visible:ring-primary flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+		class="hover:bg-elevated focus-visible:ring-primary text-md flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
 		:class="[
 			option.current ? 'bg-primary/10' : 'bg-transparent',
 			{ 'cursor-default': option.current || isDisabled },
@@ -54,7 +54,7 @@ const { t } = useI18n()
 			<DatabaseSubtitle
 				:text="option.subtitle"
 				:access="option.access"
-				class="text-muted font-mono text-[11.5px]"
+				class="text-muted font-mono text-xs"
 			/>
 			<span v-if="option.unavailable" class="sr-only">
 				{{ option.unavailable }}

@@ -251,7 +251,7 @@ const scopedInstance = computed(() =>
 					</template>
 					<template #details>
 						<p
-							class="mt-0.5 flex items-center gap-1 font-mono text-[12px] leading-normal"
+							class="mt-0.5 flex items-center gap-1 font-mono text-xs leading-normal"
 							:class="
 								field.key
 									? 'text-warning'
@@ -267,7 +267,7 @@ const scopedInstance = computed(() =>
 						</p>
 						<p
 							v-if="field.staged"
-							class="text-warning mt-0.5 font-mono text-[12px] leading-normal break-all"
+							class="text-warning mt-0.5 font-mono text-xs leading-normal break-all"
 						>
 							{{
 								t('dms_database.data.row.was', {
@@ -279,7 +279,7 @@ const scopedInstance = computed(() =>
 
 					<p
 						v-if="!field.editable"
-						class="text-muted pt-1.5 font-mono text-[12.5px] break-all"
+						class="text-muted pt-1.5 font-mono text-xs break-all"
 					>
 						{{ cellLabel(field.value) }}
 						<span v-if="field.key" class="text-dimmed font-sans">
@@ -433,7 +433,7 @@ const scopedInstance = computed(() =>
 								: undefined,
 						})
 					"
-					class="border-default hover:bg-elevated/50 flex items-center gap-2 rounded-md border px-3 py-2 font-mono text-[12.5px]"
+					class="border-default hover:bg-elevated/50 flex items-center gap-2 rounded-md border px-3 py-2 font-mono text-xs"
 					@click="emit('success')"
 				>
 					<UIcon name="i-ph-table" class="text-primary size-3.5" />

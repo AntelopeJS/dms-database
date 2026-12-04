@@ -106,7 +106,7 @@ function cancel() {
 				v-if="typeof shown === 'boolean'"
 				ref="cellInput"
 				v-model="boolDraft"
-				class="bg-default w-full px-2 py-1 font-mono text-[12.5px] outline-none"
+				class="bg-default w-full px-2 py-1 font-mono text-xs outline-none"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				@change="commit('enter')"
 				@keydown.esc.stop="cancel"
@@ -121,7 +121,7 @@ function cancel() {
 				ref="cellInput"
 				v-model="draft"
 				type="text"
-				class="bg-default w-full px-2 py-1 font-mono text-[12.5px] outline-none"
+				class="bg-default w-full px-2 py-1 font-mono text-xs outline-none"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				:title="$t('dms_database.data.grid.null_hint')"
 				:aria-invalid="invalid ? true : undefined"
@@ -132,7 +132,7 @@ function cancel() {
 			/>
 			<span
 				v-if="invalid"
-				class="bg-error text-inverted absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 text-[11px] whitespace-nowrap shadow"
+				class="bg-error text-inverted text-2xs absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 whitespace-nowrap shadow"
 			>
 				{{ invalid }}
 			</span>
@@ -142,37 +142,37 @@ function cancel() {
 			class="flex items-center gap-1.5 overflow-hidden px-2.5 py-1 whitespace-nowrap"
 			:class="isNumber ? 'justify-end' : ''"
 		>
-			<s v-if="staged" class="text-dimmed font-mono text-[11.5px]">
+			<s v-if="staged" class="text-dimmed font-mono text-xs">
 				{{ cellLabel(staged.before) }}
 			</s>
 			<span
 				v-if="isNull"
-				class="text-dimmed rounded border border-dashed border-current px-1 font-mono text-[10px]"
+				class="text-dimmed text-3xs rounded border border-dashed border-current px-1 font-mono"
 			>
 				null
 			</span>
 			<span
 				v-else-if="isEmptyText"
-				class="text-dimmed font-mono text-[12.5px]"
+				class="text-dimmed font-mono text-xs"
 				:title="$t('dms_database.data.grid.empty_text')"
 			>
 				""
 			</span>
 			<template v-else-if="structured">
 				<span
-					class="bg-elevated text-muted shrink-0 rounded px-1 font-mono text-[10px]"
+					class="bg-elevated text-muted text-3xs shrink-0 rounded px-1 font-mono"
 				>
 					{{ sizeTag }}
 				</span>
 				<span
-					class="text-muted overflow-hidden font-mono text-[12px] text-ellipsis"
+					class="text-muted overflow-hidden font-mono text-xs text-ellipsis"
 				>
 					{{ cellText(shown) }}
 				</span>
 			</template>
 			<span
 				v-else
-				class="overflow-hidden font-mono text-[12.5px] text-ellipsis tabular-nums"
+				class="overflow-hidden font-mono text-xs text-ellipsis tabular-nums"
 				:class="[
 					role === 'key'
 						? 'text-muted'
