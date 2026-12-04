@@ -15,6 +15,7 @@ import { findTableIn, type SchemaSummary } from './useDatabaseSchemas'
 
 const NOTE_WIDTH = 220
 const NOTE_HEIGHT = 140
+const CANVAS_ROOT = '.dms-flow-canvas'
 
 /** Whether node data carries the name and the fold state of the table it draws. */
 function isTableNodeData(
@@ -133,6 +134,12 @@ export function useDiagramNotes({
 		render()
 	}
 
+	function returnFocusToCanvas() {
+		canvasWrapper.value
+			?.querySelector<HTMLElement>(CANVAS_ROOT)
+			?.focus({ preventScroll: true })
+	}
+
 	function deleteNote(noteId: string) {
 		const note = state.notes.find((n) => n.id === noteId)
 		if (!note) return
@@ -140,6 +147,7 @@ export function useDiagramNotes({
 		if (editNoteId.value === noteId) editNoteId.value = null
 		record({ kind: 'noteDelete', snapshot: { ...note } })
 		render()
+		returnFocusToCanvas()
 	}
 
 	function onDeleteNodes(ids: string[]) {

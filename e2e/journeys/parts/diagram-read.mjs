@@ -188,7 +188,7 @@ export const foldRule = {
 /** @type {JourneyDef} */
 export const startView = {
   id: "a-large-schema-opens-at-forty-percent-on-its-top-left-and-fit-view-shows-it-whole",
-  title: "a schema too large to fit at a readable zoom opens at 40 % on its top-left corner with the overview map showing the whole, Fit view and 1 frame it all, and a small schema opens fitted",
+  title: "a schema too large to fit at a readable zoom opens at 40 % on its top-left corner with the overview map showing the whole, Fit view and Shift+1 frame it all, and a small schema opens fitted",
   entryPoint: "/modules/database/diagram?schema=dms-core",
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=dms-core");
@@ -207,19 +207,20 @@ export const startView = {
       check("the diagram runs past the canvas, it is not shrunk to fit", maxRight > (canvas?.width ?? 0) || maxBottom > (canvas?.height ?? 0), [maxRight, maxBottom, canvas]),
       check("the overview map is shown", minimap, minimap),
     ]);
-    await tab.press("1");
+    await tab.page.locator(".dms-flow-canvas").focus();
+    await tab.page.keyboard.press("Shift+Digit1");
     await tab.page.waitForTimeout(800);
     const fitted = await zoomPercent(tab);
-    await tab.page.keyboard.press("0");
+    await tab.page.keyboard.press("Shift+Digit0");
     await tab.page.waitForTimeout(800);
     const reset = await zoomPercent(tab);
     await ctx.verify("Fit view and reset zoom", [
-      check("1 fits the whole diagram, below the start zoom", fitted < 40, fitted),
-      check("0 resets the zoom to 100 %", reset === 100, reset),
+      check("Shift+1 fits the whole diagram, below the start zoom", fitted < 40, fitted),
+      check("Shift+0 resets the zoom to 100 %", reset === 100, reset),
     ]);
-    await tab.click({ role: "button", name: "Fit view" });
+    await tab.click({ role: "button", name: "Fit the view" });
     await tab.page.waitForTimeout(800);
-    await ctx.verify("the Fit view button", [check("it fits like 1", (await zoomPercent(tab)) === fitted, await zoomPercent(tab))]);
+    await ctx.verify("the Fit view button", [check("it fits like Shift+1", (await zoomPercent(tab)) === fitted, await zoomPercent(tab))]);
 
     const small = await openDiagram(ctx, "?schema=shop", tab);
     const zoom = await zoomPercent(small);
