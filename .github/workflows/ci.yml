@@ -377,3 +377,5 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
     with:
       needs: ${{ toJSON(needs) }}
+      required: ${{ format('["ci"{0}{1}{2}]', (needs.select.outputs.tests == 'true') && ',"frontend"' || '', (needs.select.outputs.tests == 'true') && ',"formal-table-watch"' || '', (needs.select.outputs.e2e != 'none') && ',"e2e"' || '') }}
+      draft: ${{ needs.select.outputs.tier == 'draft' }}

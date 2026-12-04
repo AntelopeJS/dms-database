@@ -87,7 +87,7 @@
     "@antelopejs/dms-frontend": "~0.11.18",
     "@antelopejs/interface-data-api": "~0.8.2",
     "@antelopejs/mongodb": "~1.8.13",
-    "@antelopejs/tooling-configs": "~0.10.20",
+    "@antelopejs/tooling-configs": "~0.10.21",
     "@playwright/test": "^1.65.1",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
