@@ -280,18 +280,24 @@ describe('diagram shortcuts (D-5, D-6)', () => {
 		expect(key('f')).toBe('search')
 		expect(key('F')).toBe('search')
 		expect(key('N', { shiftKey: true })).toBe('note')
-		expect(key('V')).toBe('select')
-		expect(key('H')).toBe('pan')
 		expect(key('Escape')).toBe('escape')
 		expect(key('x')).toBeNull()
 		expect(key('f', { altKey: true })).toBeNull()
 	})
 
-	it('undoes with Ctrl+Z and redoes with Ctrl+Shift+Z or Ctrl+Y', () => {
-		expect(key('z', { ctrlKey: true })).toBe('undo')
-		expect(key('Z', { ctrlKey: true, shiftKey: true })).toBe('redo')
-		expect(key('Z', { metaKey: true, shiftKey: true })).toBe('redo')
-		expect(key('y', { ctrlKey: true })).toBe('redo')
+	it('leaves the shared canvas keys to the shared handler', () => {
+		const shared: [string, Partial<KeyboardEvent>][] = [
+			['v', {}],
+			['h', {}],
+			['1', { shiftKey: true }],
+			['0', { shiftKey: true }],
+			['1', {}],
+			['0', {}],
+			['z', { ctrlKey: true }],
+			['Z', { metaKey: true, shiftKey: true }],
+			['y', { ctrlKey: true }],
+		]
+		for (const [k, mods] of shared) expect(key(k, mods)).toBeNull()
 		expect(key('f', { ctrlKey: true })).toBeNull()
 	})
 

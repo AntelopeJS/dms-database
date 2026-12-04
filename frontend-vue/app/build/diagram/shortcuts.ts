@@ -2,12 +2,6 @@
 export type DiagramCommand =
 	| 'search'
 	| 'note'
-	| 'select'
-	| 'pan'
-	| 'fit'
-	| 'resetZoom'
-	| 'undo'
-	| 'redo'
 	| 'escape'
 
 type KeyInput = Pick<
@@ -18,27 +12,18 @@ type KeyInput = Pick<
 const PLAIN_KEYS = new Map<string, DiagramCommand>([
 	['f', 'search'],
 	['n', 'note'],
-	['v', 'select'],
-	['h', 'pan'],
-	['1', 'fit'],
-	['0', 'resetZoom'],
 	['escape', 'escape'],
 ])
 
 /**
- * The diagram's keyboard shortcuts, the ones its toolbar's tooltips name.
- * Letters match whatever their case (Caps Lock, Shift); undo and redo take
- * Ctrl or ⌘, with Shift+Z or Y for redo.
+ * The diagram's own keyboard shortcuts. The tools, fit, zoom and history keys
+ * (V, H, Shift+1, Shift+0, ⌘Z) belong to the shared canvas handler, which
+ * reads them on the canvas, so none of them is a command here. Letters match
+ * whatever their case (Caps Lock, Shift); a Ctrl, ⌘ or Alt chord is not one.
  */
 export function diagramCommand(event: KeyInput): DiagramCommand | null {
-	if (event.altKey) return null
-	const key = event.key.toLowerCase()
-	if (event.ctrlKey || event.metaKey) {
-		if (key === 'z') return event.shiftKey ? 'redo' : 'undo'
-		if (key === 'y' && !event.shiftKey) return 'redo'
-		return null
-	}
-	return PLAIN_KEYS.get(key) ?? null
+	if (event.altKey || event.ctrlKey || event.metaKey) return null
+	return PLAIN_KEYS.get(event.key.toLowerCase()) ?? null
 }
 
 const EDITABLE =

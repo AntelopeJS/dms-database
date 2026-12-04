@@ -27,7 +27,7 @@ async function viewport(tab) {
  */
 async function focusPane(tab) {
   const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
-  await tab.page.mouse.click((canvas?.x ?? 0) + (canvas?.width ?? 0) - 40, (canvas?.y ?? 0) + (canvas?.height ?? 0) - 40);
+  await tab.page.mouse.click((canvas?.x ?? 0) + (canvas?.width ?? 0) - 20, (canvas?.y ?? 0) + (canvas?.height ?? 0) / 2);
   await tab.page.waitForTimeout(300);
 }
 
@@ -153,8 +153,8 @@ export const panTool = {
 /** @type {JourneyDef} */
 export const fitInside = {
   id: "fit-view-keeps-every-table-inside-the-canvas",
-  title: "after zooming in, 1 and the Fit view button bring every table of a large schema back inside the canvas",
-  entryPoint: "/modules/database/diagram 1",
+  title: "after zooming in, Shift+1 and the Fit view button bring every table of a large schema back inside the canvas",
+  entryPoint: "/modules/database/diagram Shift+1",
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=dms-core");
     const inside = async () => {
@@ -166,20 +166,20 @@ export const fitInside = {
       return { total: boxes.length, out: out.map((entry) => entry.name) };
     };
     await focusPane(tab);
-    await tab.page.keyboard.press("0");
+    await tab.page.keyboard.press("Shift+Digit0");
     await tab.page.waitForTimeout(800);
     const zoomed = await inside();
-    await tab.page.keyboard.press("1");
+    await tab.page.keyboard.press("Shift+Digit1");
     await tab.page.waitForTimeout(1000);
     const fitted = await inside();
-    await tab.page.keyboard.press("0");
+    await tab.page.keyboard.press("Shift+Digit0");
     await tab.page.waitForTimeout(800);
-    await tab.page.getByRole("button", { name: "Fit view", exact: true }).click();
+    await tab.page.getByRole("button", { name: "Fit the view", exact: true }).click();
     await tab.page.waitForTimeout(1000);
     const button = await inside();
     await ctx.verify("fit view", [
       check("at 100 % some of the twelve tables are outside the canvas", zoomed.total >= 12 && zoomed.out.length > 0, zoomed),
-      check("1 brings all of them inside", fitted.total === zoomed.total && fitted.out.length === 0, fitted),
+      check("Shift+1 brings all of them inside", fitted.total === zoomed.total && fitted.out.length === 0, fitted),
       check("the button does the same", button.total === zoomed.total && button.out.length === 0, button),
     ]);
   },
@@ -207,8 +207,8 @@ export const shortcutsPage = {
       ["Add a note", "N"],
       ["Select tool", "V"],
       ["Pan tool", "H"],
-      ["Fit the view", "1"],
-      ["Zoom to 100 %", "0"],
+      ["Fit the view", "SHIFT 1"],
+      ["Zoom to 100 %", "SHIFT 0"],
       ["Undo", "CTRL Z"],
       ["Redo", "CTRL SHIFT Z"],
       ["Redo", "CTRL Y"],

@@ -224,7 +224,7 @@ export function byName(all, name) {
  * @returns {Promise<number>} The zoom in percent
  */
 export async function zoomPercent(tab) {
-  const label = await tab.page.getByRole("button", { name: "Reset zoom", exact: true }).innerText();
+  const label = await tab.page.getByRole("button", { name: "Reset the zoom to 100%", exact: true }).innerText();
   return Number.parseInt(label, 10);
 }
 
