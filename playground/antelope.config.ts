@@ -85,7 +85,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/dms",
-        version: "0.25.8",
+        version: "0.25.11-next.1205.g1f06390",
       },
       config: {
         homepage: "/modules/database/overview",
