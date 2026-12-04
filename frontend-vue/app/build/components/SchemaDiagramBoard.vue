@@ -342,11 +342,23 @@ const canRedo = computed(
 	() => historyRevision.value >= 0 && history.canRedo && !preview.value,
 )
 
+/** Gives the canvas the focus a disabling button dropped, so H, V and Ctrl+Z keep working. */
+function restoreCanvasFocus() {
+	void nextTick(() => {
+		if (document.activeElement && document.activeElement !== document.body)
+			return
+		canvasWrapper.value
+			?.querySelector<HTMLElement>('.dms-flow-canvas')
+			?.focus({ preventScroll: true })
+	})
+}
+
 function undo() {
 	if (!canUndo.value || !history.undo(state)) return
 	historyRevision.value++
 	render()
 	scheduleSave()
+	restoreCanvasFocus()
 }
 
 function redo() {
@@ -354,6 +366,7 @@ function redo() {
 	historyRevision.value++
 	render()
 	scheduleSave()
+	restoreCanvasFocus()
 }
 
 const movedCount = computed(() => {
@@ -378,6 +391,7 @@ function startAutoLayout() {
 	routing.clear()
 	render()
 	void nextTick(startView)
+	restoreCanvasFocus()
 }
 
 function keepLayout() {
@@ -518,13 +532,14 @@ const isLarge = computed(
 		<DmsClientOnly v-else>
 			<div
 				ref="canvasWrapper"
-				class="border-default relative min-h-0 flex-1 overflow-hidden rounded-xl border"
+				class="diagram-board border-default relative min-h-0 flex-1 overflow-hidden rounded-xl border"
 			>
 				<DmsFlowCanvas
 					ref="canvas"
 					:node-types="nodeTypes"
 					:edge-types="edgeTypes"
 					:fit-view-on-init="false"
+					:fit="fitAll"
 					:can-undo="canUndo"
 					:can-redo="canRedo"
 					deletable-nodes
@@ -618,3 +633,11 @@ const isLarge = computed(
 		</DmsClientOnly>
 	</div>
 </template>
+
+<style scoped>
+@media (max-width: 1279.98px) {
+	.diagram-board :deep(.vue-flow__minimap) {
+		display: none;
+	}
+}
+</style>

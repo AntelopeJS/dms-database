@@ -153,7 +153,7 @@ export const panTool = {
 /** @type {JourneyDef} */
 export const fitInside = {
   id: "fit-view-keeps-every-table-inside-the-canvas",
-  title: "after zooming in, Shift+1 and the Fit view button bring every table of a large schema back inside the canvas",
+  title: "after zooming in, Shift+1 and the Fit the view button bring every table of a large schema back inside the canvas and clear of the floating bars",
   entryPoint: "/modules/database/diagram Shift+1",
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=dms-core");
@@ -162,7 +162,13 @@ export const fitInside = {
       const drawn = (await nodes(tab)).filter((entry) => entry.kind === "tableNode");
       const boxes = [];
       for (const entry of drawn) boxes.push({ name: entry.name, ...(await box(tab, entry.id)) });
-      const out = boxes.filter((entry) => entry.x < (canvas?.x ?? 0) - 1 || entry.y < (canvas?.y ?? 0) - 1 || entry.x + entry.width > (canvas?.x ?? 0) + (canvas?.width ?? 0) + 1 || entry.y + entry.height > (canvas?.y ?? 0) + (canvas?.height ?? 0) + 1);
+      const bars = [];
+      for (const handle of await tab.page.locator(".diagram-float, .diagram-legend, .dms-canvas-minimap, [role=toolbar]").all()) {
+        const rect = await handle.boundingBox();
+        if (rect && rect.width > 0 && rect.height > 0) bars.push(rect);
+      }
+      const hidden = (entry) => bars.some((bar) => entry.x < bar.x + bar.width && entry.x + entry.width > bar.x && entry.y < bar.y + bar.height && entry.y + entry.height > bar.y);
+      const out = boxes.filter((entry) => entry.x < (canvas?.x ?? 0) - 1 || entry.y < (canvas?.y ?? 0) - 1 || entry.x + entry.width > (canvas?.x ?? 0) + (canvas?.width ?? 0) + 1 || entry.y + entry.height > (canvas?.y ?? 0) + (canvas?.height ?? 0) + 1 || hidden(entry));
       return { total: boxes.length, out: out.map((entry) => entry.name) };
     };
     await focusPane(tab);
@@ -206,7 +212,7 @@ export const shortcutsPage = {
       ["Find a table", "F"],
       ["Add a note", "N"],
       ["Select tool", "V"],
-      ["Pan tool", "H"],
+      ["Hand tool", "H"],
       ["Fit the view", "SHIFT 1"],
       ["Zoom to 100 %", "SHIFT 0"],
       ["Undo", "CTRL Z"],
