@@ -186,8 +186,6 @@ const invalidDrafts = {
 async function openVipBoolean(tab) {
   const cell = await cellOf(tab, "eu_cus_001", "vip");
   await cell.dblclick();
-  const select = tab.page.getByRole("combobox", { name: "Value of vip" });
-  await select.waitFor({ state: "visible" });
   await tab.page.getByRole("option").first().waitFor({ state: "visible" });
   const options = await tab.page.getByRole("option").allInnerTexts();
   await tab.select({ role: "combobox", name: "Value of vip" }, "true");

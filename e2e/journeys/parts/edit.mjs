@@ -65,7 +65,7 @@ export async function cellState(tab, rowId, column) {
   const state = await cell.evaluate((element) => ({
     text: element instanceof HTMLElement ? element.innerText : "",
     struck: element.querySelector("s")?.textContent ?? "",
-    title: element.getAttribute("title") ?? "",
+    title: (element.querySelector("[data-cell]") ?? element).getAttribute("title") ?? "",
   }));
   return { text: state.text.replace(/\s+/g, " ").trim(), struck: state.struck.trim(), title: state.title };
 }

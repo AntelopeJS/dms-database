@@ -198,15 +198,14 @@ export class Tab {
     );
   }
 
-  /** Chooses the option of a select by its label, opening its listbox first when it is closed. */
+  /** Chooses the option of a select by its label, opening its listbox first unless one is open. */
   select(target: Target, label: string): Promise<void> {
     return this.#act(
       `select ${label} in ${describeTarget(target)}`,
       false,
       async () => {
-        const trigger = locate(this.page, target);
-        if ((await trigger.getAttribute("aria-expanded")) !== "true")
-          await trigger.click({ timeout: ACTION_TIMEOUT_MS });
+        if (!(await this.page.getByRole("listbox").isVisible()))
+          await locate(this.page, target).click({ timeout: ACTION_TIMEOUT_MS });
         await this.page
           .getByRole("option", { name: label, exact: true })
           .click({ timeout: ACTION_TIMEOUT_MS });

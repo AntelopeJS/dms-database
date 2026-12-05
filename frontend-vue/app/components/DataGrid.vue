@@ -509,7 +509,7 @@ const gridColumns = computed<TableColumn<GridRow>[]>(() => [
 	...visibleColumns.value.map((column): TableColumn<GridRow> => ({
 		id: column.name,
 		accessorFn: (row) => ownValue(row, column.name),
-		enableSorting: true,
+		enableSorting: state.sortKey === column.name,
 		meta: {
 			class: { th: 'bg-elevated group select-none' },
 			style: { th: { width: `${widthFor(column.name)}px` } },
