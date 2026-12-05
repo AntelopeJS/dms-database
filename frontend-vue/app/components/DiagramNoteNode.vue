@@ -86,7 +86,7 @@ onMounted(async () => {
 				size="xs"
 				icon="i-ph-trash"
 				:ui="{ leadingIcon: 'size-3.5' }"
-				class="nodrag hover:bg-warning/20 ml-auto rounded p-0.5"
+				class="nodrag hover:bg-warning/20 ml-auto h-auto w-auto rounded p-0.5 active:scale-100"
 				:aria-label="$t('dms_database.diagram.notes.delete')"
 				:title="$t('dms_database.diagram.notes.delete')"
 				@pointerdown.stop
@@ -100,7 +100,7 @@ onMounted(async () => {
 			variant="none"
 			class="nodrag nowheel flex w-full flex-1 items-stretch"
 			:ui="{
-				base: 'text-toned h-full resize-none rounded-none px-3 pt-0 pb-3 text-xs leading-normal',
+				base: 'text-toned h-full resize-none rounded-none px-3 pt-0 pb-3 text-xs leading-normal md:text-xs md:leading-normal',
 			}"
 			:placeholder="$t('dms_database.diagram.notes.placeholder')"
 			@blur="commitText"

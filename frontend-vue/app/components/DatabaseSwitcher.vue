@@ -102,9 +102,11 @@ function connect() {
 				<UButton
 					color="neutral"
 					variant="ghost"
-					class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated focus-visible:ring-primary relative gap-2.5 rounded-md border text-left font-normal duration-150 focus-visible:ring-2"
+					class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated focus-visible:ring-primary relative gap-2.5 rounded-md border text-left font-normal duration-150 focus-visible:ring-2 active:scale-100"
 					:class="
-						collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-2.25'
+						collapsed
+							? 'size-9 justify-center p-1'
+							: 'h-auto w-full px-2.5 py-2.25'
 					"
 					:aria-label="`${t(`${KEYS}.label`)}: ${selectedName}`"
 					:aria-busy="switchingId !== null || undefined"

@@ -95,7 +95,7 @@ await connectionsRead
 								:key="`${entry.schema}.${entry.instance}.${entry.table}`"
 								color="neutral"
 								variant="ghost"
-								class="border-default w-full justify-start gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs font-normal"
+								class="border-default h-auto w-full justify-start gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs font-normal active:scale-100"
 								@click="
 									openTab(entry.schema, entry.instance, entry.table, false)
 								"

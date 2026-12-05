@@ -115,7 +115,7 @@ const rows = computed(() =>
 				<UButton
 					color="neutral"
 					variant="ghost"
-					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary text-2xs h-full w-full justify-start gap-1.5 rounded-none py-0 pr-2.5 pl-3 font-mono font-normal focus-visible:ring-2 focus-visible:ring-inset"
+					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary text-2xs h-full w-full justify-start gap-1.5 rounded-none py-0 pr-2.5 pl-3 font-mono font-normal focus-visible:ring-2 focus-visible:ring-inset active:scale-100"
 					:aria-expanded="data.expanded"
 					@click.stop="data.onToggleColumns(data.tableName)"
 					@dblclick.stop

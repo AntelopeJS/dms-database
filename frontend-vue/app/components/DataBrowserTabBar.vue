@@ -20,9 +20,9 @@ const staged = useStagedEdits()
 const { confirm } = useConfirm()
 
 const closeButtonClass =
-	'rounded p-0.5 text-dimmed opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-elevated hover:text-default'
+	'h-auto w-auto rounded p-0.5 text-dimmed opacity-0 active:scale-100 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-elevated hover:text-default'
 const pinButtonClass =
-	'rounded p-0.5 text-muted hover:bg-elevated hover:text-highlighted'
+	'h-auto w-auto rounded p-0.5 text-muted active:scale-100 hover:bg-elevated hover:text-highlighted'
 const tabButtonUi = { leadingIcon: 'size-3' }
 const hasPreview = computed(() => tabs.value.some((tab) => tab.preview))
 
@@ -164,7 +164,7 @@ async function close(tab: BrowserTab) {
 				<UButton
 					color="neutral"
 					variant="link"
-					class="gap-1.5 rounded-none p-0 font-normal"
+					class="h-auto gap-1.5 rounded-none p-0 font-normal active:scale-100"
 					:aria-label="tabAriaLabel(tab)"
 					@click="activateTab(tab.id)"
 					@dblclick="pinTab(tab.id)"

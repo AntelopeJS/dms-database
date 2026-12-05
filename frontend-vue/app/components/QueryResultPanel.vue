@@ -169,7 +169,7 @@ const resultTable = computed<TableColumn<ResultRow>[]>(() => [
 		? [
 				{
 					id: RESULT_LINK_COLUMN,
-					meta: { class: { th: 'w-8', td: 'px-1 last:pe-1' } },
+					meta: { class: { th: 'w-8', td: 'px-1 py-0 last:pe-1' } },
 				},
 			]
 		: []),

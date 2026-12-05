@@ -101,7 +101,7 @@ function add() {
 				size="xs"
 				icon="i-ph-x"
 				:ui="{ leadingIcon: 'size-3' }"
-				class="text-dimmed hover:text-highlighted hover:bg-default border-default h-full rounded-none border-l px-1.5 py-0"
+				class="text-dimmed hover:text-highlighted hover:bg-default border-default h-full w-auto rounded-none border-l px-1.5 py-0 active:scale-100"
 				:aria-label="
 					t('dms_database.data.filters.remove_chip', { column: chip.field })
 				"

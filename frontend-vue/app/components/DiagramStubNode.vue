@@ -10,7 +10,7 @@ defineProps<{ data: StubNodeData }>()
 	<UButton
 		color="neutral"
 		variant="ghost"
-		class="diagram-stub-node border-accented bg-muted text-muted hover:border-primary hover:text-highlighted hover:bg-muted relative h-7 gap-1.5 rounded-sm border border-dashed px-2.5 py-0 font-mono text-xs font-normal"
+		class="diagram-stub-node border-accented bg-muted text-muted hover:border-primary hover:text-highlighted hover:bg-muted relative h-7 gap-1.5 rounded-sm border border-dashed px-2.5 py-0 font-mono text-xs font-normal active:scale-100"
 		:title="
 			$t('dms_database.diagram.stub_title', {
 				schema: data.targetSchema,

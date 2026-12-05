@@ -113,7 +113,7 @@ function cancel() {
 				:items="BOOLEAN_ITEMS"
 				default-open
 				variant="none"
-				class="bg-default text-default w-full rounded-none px-2 py-1 font-mono text-xs"
+				class="bg-default text-default h-auto w-full rounded-none px-2 py-1 font-mono text-xs md:text-xs"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				@change="commit('enter')"
 				@keydown.esc.stop="cancel"
@@ -128,7 +128,7 @@ function cancel() {
 				variant="none"
 				class="w-full"
 				:ui="{
-					base: 'bg-default text-default rounded-none px-2 py-1 font-mono text-xs',
+					base: 'bg-default text-default rounded-none px-2 py-1 font-mono text-xs md:text-xs',
 				}"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				:title="$t('dms_database.data.grid.null_hint')"

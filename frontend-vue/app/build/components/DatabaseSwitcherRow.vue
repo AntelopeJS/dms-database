@@ -18,7 +18,7 @@ const { t } = useI18n()
 	<UButton
 		color="neutral"
 		variant="ghost"
-		class="hover:bg-elevated focus-visible:ring-primary text-md w-full justify-start gap-2.5 rounded-md px-2 py-1.5 text-left font-normal focus-visible:ring-2 disabled:opacity-60"
+		class="hover:bg-elevated focus-visible:ring-primary text-md h-auto w-full justify-start gap-2.5 rounded-md px-2 py-1.5 text-left font-normal focus-visible:ring-2 active:scale-100 disabled:opacity-60"
 		:class="[
 			option.current ? 'bg-primary/10' : 'bg-transparent',
 			{ 'cursor-default': option.current || isDisabled },
