@@ -83,22 +83,22 @@ export async function selectionOf(
   return { ...base, instance: target.instance };
 }
 
+/** The modifiers that store a hash or a ciphertext, by the id a field's modifier entry names, the same in every copy of the package. */
+const LOCKING_MODIFIERS: ReadonlySet<string> = new Set([
+  HashModifier.name,
+  EncryptionModifier.name,
+]);
+
 /**
  * The fields of a table whose stored value is a hash or a ciphertext. An
  * external database's tables declare no modifiers.
  */
 function lockedFields(db: Database, schema: string, table: string): string[] {
-  const TableClass = db.tableClasses(schema)?.[table];
-  if (!TableClass) return [];
-  const meta = getMetadata(TableClass, ModifiersStaticMetadata, true);
+  const classes = db.tableClasses(schema);
+  if (!classes || !Object.hasOwn(classes, table)) return [];
+  const meta = getMetadata(classes[table], ModifiersStaticMetadata, true);
   return Object.entries(meta.fields ?? {}).flatMap(([field, modifiers]) =>
-    modifiers.some(
-      ({ modifier }) =>
-        modifier instanceof HashModifier ||
-        modifier instanceof EncryptionModifier,
-    )
-      ? [field]
-      : [],
+    modifiers.some(({ id }) => LOCKING_MODIFIERS.has(id)) ? [field] : [],
   );
 }
 

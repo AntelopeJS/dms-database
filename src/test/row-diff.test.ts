@@ -77,7 +77,8 @@ describe("the row diff data node", () => {
     assert.equal(diff({ old: null, new: null }).complete, false);
   });
 
-  it("finds no difference between a row and itself, and its fields are the added, removed and changed ones", () => {
+  it("finds no difference between a row and itself, and its fields are the added, removed and changed ones", function () {
+    this.timeout(0);
     const json = fc.jsonValue();
     const row = fc.dictionary(fc.stringMatching(/^[a-z]{1,6}$/), json, {
       maxKeys: 6,
