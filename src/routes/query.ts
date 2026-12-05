@@ -285,17 +285,11 @@ async function runQuery(
 
 function parseExecuteBody(body: ExecuteBody): ExecuteBodyParsed {
   const query = body?.query;
-  if (!isJsonObject(query)) {
-    throw queryDiagnostic("Expected query to be an object");
-  }
+  refuse(isJsonObject(query), REFUSALS.queryBody);
   const source = body?.source;
-  if (!isNonEmptyString(source)) {
-    throw queryDiagnostic("Expected the query's source text");
-  }
+  refuse(isNonEmptyString(source), REFUSALS.querySource);
   const language = body?.language;
-  if (!isQueryLanguage(language)) {
-    throw queryDiagnostic("Unsupported query language");
-  }
+  refuse(isQueryLanguage(language), REFUSALS.unsupportedLanguage);
   return { query, source, language, root: decodeRunnable(query) };
 }
 
@@ -391,9 +385,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
   ): Promise<DryRunResult> {
     await assertQueryConsoleAvailable(user);
     const query = body?.query;
-    if (!isJsonObject(query)) {
-      throw queryDiagnostic("Expected query to be an object");
-    }
+    refuse(isJsonObject(query), REFUSALS.queryBody);
     const root = decodeRunnable(query);
     const unknownTarget = await describeUnknownQueryTarget(
       readQueryTarget(root),
