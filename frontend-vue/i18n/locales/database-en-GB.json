@@ -316,6 +316,8 @@
 			"note_not_found": "This note no longer exists.",
 			"saved_query_body": "The saved query must send its query as an object.",
 			"saved_query_not_runnable": "The saved query does not decode to a query the console can run.",
+			"query_body": "The query console needs the query as an object.",
+			"query_source": "The query console needs the query's source text.",
 			"unsupported_language": "The query console does not run this query language.",
 			"saved_query_not_found": "This saved query no longer exists.",
 			"history_entry_not_found": "This history entry no longer exists.",

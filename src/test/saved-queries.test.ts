@@ -305,3 +305,34 @@ describe("[integration] query history routes", () => {
     );
   });
 });
+
+describe("[integration] query console body refusals", () => {
+  it("answers a malformed run or dry-run body with a translation key, never an English sentence", async () => {
+    const controller = new DatabaseQueryController();
+    const run = (body: Parameters<DatabaseQueryController["execute"]>[1]) =>
+      refusal(controller.execute(OWNER, body));
+    const noQuery = refused(REFUSALS.queryBody);
+    assert.deepEqual(
+      await run({ query: undefined, source: "items", language: "aql" }),
+      noQuery,
+    );
+    assert.deepEqual(
+      await run({ query: QUERY, source: "", language: "aql" }),
+      refused(REFUSALS.querySource),
+    );
+    assert.deepEqual(
+      await run({ query: QUERY, source: "items", language: "sql" }),
+      refused(REFUSALS.unsupportedLanguage),
+    );
+    assert.deepEqual(
+      await refusal(
+        controller.dryRun(OWNER, {
+          query: undefined,
+          source: "items",
+          language: "aql",
+        }),
+      ),
+      noQuery,
+    );
+  });
+});
