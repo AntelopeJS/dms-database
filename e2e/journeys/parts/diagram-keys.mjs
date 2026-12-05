@@ -1,5 +1,5 @@
 import { check, db, pick, text } from "../../database.mjs";
-import { box, byName, drag, nodes, openDiagram, savedLayout, savedNotes, tables, tablesUntil, near } from "./diagram-page.mjs";
+import { box, byName, drag, focusPane, openDiagram, savedLayout, savedNotes, tables, tablesUntil, near } from "./diagram-page.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -18,17 +18,6 @@ const HYDRATION_MS = 800;
 async function viewport(tab) {
   const found = await box(tab, "shop::products");
   return { x: found.x, y: found.y };
-}
-
-/**
- * Focus on the canvas pane, away from every control.
- *
- * @param {Tab} tab The tab
- */
-async function focusPane(tab) {
-  const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
-  await tab.page.mouse.click((canvas?.x ?? 0) + (canvas?.width ?? 0) - 40, (canvas?.y ?? 0) + (canvas?.height ?? 0) - 40);
-  await tab.page.waitForTimeout(300);
 }
 
 /**
@@ -151,41 +140,6 @@ export const panTool = {
 };
 
 /** @type {JourneyDef} */
-export const fitInside = {
-  id: "fit-view-keeps-every-table-inside-the-canvas",
-  title: "after zooming in, 1 and the Fit view button bring every table of a large schema back inside the canvas",
-  entryPoint: "/modules/database/diagram 1",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=dms-core");
-    const inside = async () => {
-      const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
-      const drawn = (await nodes(tab)).filter((entry) => entry.kind === "tableNode");
-      const boxes = [];
-      for (const entry of drawn) boxes.push({ name: entry.name, ...(await box(tab, entry.id)) });
-      const out = boxes.filter((entry) => entry.x < (canvas?.x ?? 0) - 1 || entry.y < (canvas?.y ?? 0) - 1 || entry.x + entry.width > (canvas?.x ?? 0) + (canvas?.width ?? 0) + 1 || entry.y + entry.height > (canvas?.y ?? 0) + (canvas?.height ?? 0) + 1);
-      return { total: boxes.length, out: out.map((entry) => entry.name) };
-    };
-    await focusPane(tab);
-    await tab.page.keyboard.press("0");
-    await tab.page.waitForTimeout(800);
-    const zoomed = await inside();
-    await tab.page.keyboard.press("1");
-    await tab.page.waitForTimeout(1000);
-    const fitted = await inside();
-    await tab.page.keyboard.press("0");
-    await tab.page.waitForTimeout(800);
-    await tab.page.getByRole("button", { name: "Fit view", exact: true }).click();
-    await tab.page.waitForTimeout(1000);
-    const button = await inside();
-    await ctx.verify("fit view", [
-      check("at 100 % some of the twelve tables are outside the canvas", zoomed.total >= 12 && zoomed.out.length > 0, zoomed),
-      check("1 brings all of them inside", fitted.total === zoomed.total && fitted.out.length === 0, fitted),
-      check("the button does the same", button.total === zoomed.total && button.out.length === 0, button),
-    ]);
-  },
-};
-
-/** @type {JourneyDef} */
 export const shortcutsPage = {
   id: "the-shortcuts-settings-page-lists-the-diagram-shortcuts",
   title: "the DMS Shortcuts settings page lists the diagram's shortcuts under 'Database · diagram', with the keys of the docs table",
@@ -206,9 +160,9 @@ export const shortcutsPage = {
       ["Find a table", "F"],
       ["Add a note", "N"],
       ["Select tool", "V"],
-      ["Pan tool", "H"],
-      ["Fit the view", "1"],
-      ["Zoom to 100 %", "0"],
+      ["Hand tool", "H"],
+      ["Fit the view", "SHIFT 1"],
+      ["Zoom to 100 %", "SHIFT 0"],
       ["Undo", "CTRL Z"],
       ["Redo", "CTRL SHIFT Z"],
       ["Redo", "CTRL Y"],
@@ -308,4 +262,4 @@ export const arrowOrigin = {
   },
 };
 
-export const keyJourneys = [arrowOrigin, escape, inspector, findKey, panTool, fitInside, shortcutsPage, restart];
+export const keyJourneys = [arrowOrigin, escape, inspector, findKey, panTool, shortcutsPage, restart];

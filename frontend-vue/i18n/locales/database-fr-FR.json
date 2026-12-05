@@ -334,16 +334,8 @@
 			"title": "Diagramme",
 			"description": "Les tables d'un schéma et leurs relations. Déplacez les tables pour les arranger ; la disposition est enregistrée pour toute l'équipe.",
 			"toolbar": {
-				"undo": "Annuler",
-				"redo": "Rétablir",
 				"auto_layout": "Disposition auto",
 				"auto_layout_hint": "Réorganise toutes les tables ; vous voyez le résultat avant de le garder",
-				"select": "Sélection",
-				"pan": "Déplacement",
-				"zoom_out": "Dézoomer",
-				"zoom_in": "Zoomer",
-				"reset_zoom": "Zoom à 100 %",
-				"fit": "Tout afficher",
 				"note": "Note",
 				"note_hint": "Ajouter une note"
 			},
