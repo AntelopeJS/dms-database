@@ -155,7 +155,7 @@ function getRowTests(): void {
   it("fails with the service's message, not [object Object], on an unknown table or connection", async () => {
     await assert.rejects(
       getRowAction.execute({ schema: SCHEMA, table: "nope", id: "o1" }, CTX),
-      { message: "Unknown table: nope" },
+      { message: "The table nope does not exist." },
     );
     await assert.rejects(
       getRowAction.execute(
@@ -200,7 +200,7 @@ function countRowsTests(): void {
 
   it("refuses an unknown column, an unknown mode and a filter on a date column", async () => {
     await assert.rejects(count({ filters: { colour: "is:red" } }), {
-      message: "Unknown column: colour",
+      message: "The table has no column colour.",
     });
     await assert.rejects(count({ filters: { status: "near:paid" } }), {
       message:
