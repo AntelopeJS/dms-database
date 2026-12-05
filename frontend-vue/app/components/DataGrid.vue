@@ -13,7 +13,11 @@ import {
 } from '../build/composables/useDataBrowserGrid'
 import { onKeyStroke, useEventListener } from '@vueuse/core'
 import { cellText, isStructured, parseDraft } from '../build/data/cellValues'
-import type { CellRow as GridRow, CellValue } from '../build/utils/values'
+import {
+	type CellRow as GridRow,
+	type CellValue,
+	ownValue,
+} from '../build/utils/values'
 import { useStagedEdits } from '../build/data/stagedEdits'
 import { mayMoveRows, withWrittenRow } from '../build/data/stagedWrites'
 import { type SavedChanges, useStagedSave } from '../build/data/useStagedSave'
@@ -137,7 +141,7 @@ function roleOf(column: GridColumn): ColumnRole {
 }
 
 function rowIdOf(row: GridRow): string | null {
-	const id = row[rowIdKey.value]
+	const id = ownValue(row, rowIdKey.value)
 	return id === null || id === undefined ? null : cellText(id)
 }
 
@@ -203,7 +207,7 @@ function toggleSort(name: string) {
 }
 
 function widthFor(name: string): number {
-	return state.columnWidths[name] ?? DEFAULT_COLUMN_WIDTH
+	return ownValue(state.columnWidths, name) ?? DEFAULT_COLUMN_WIDTH
 }
 
 function resizeColumn(name: string, width: number) {
@@ -288,7 +292,7 @@ function stagedCell(row: GridRow, field: string) {
 
 function currentValue(row: GridRow, field: string): CellValue {
 	const cell = stagedCell(row, field)
-	return cell ? cell.after : row[field]
+	return cell ? cell.after : ownValue(row, field)
 }
 
 function openEditorAt(r: number, c: number) {
@@ -321,7 +325,12 @@ function cancelEdit() {
 function stage(rowId: string, field: string, value: CellValue) {
 	const row = rows.value.find((candidate) => rowIdOf(candidate) === rowId)
 	if (!row) return
-	staged.stage(props.tab.id, { rowId, field, before: row[field], after: value })
+	staged.stage(props.tab.id, {
+		rowId,
+		field,
+		before: ownValue(row, field),
+		after: value,
+	})
 	if (browserTabs.value.includes(props.tab)) pinTab(props.tab.id)
 }
 
@@ -525,7 +534,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 
 		<div
 			ref="scroller"
-			class="relative min-h-80 flex-1 scroll-pl-14 scroll-pt-9 overflow-auto outline-none md:min-h-0"
+			class="relative min-h-80 flex-1 scroll-pt-9 scroll-pl-14 overflow-auto outline-none md:min-h-0"
 			tabindex="0"
 			@keydown="onKeydown"
 		>
@@ -545,7 +554,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 				<thead class="sticky top-0 z-10">
 					<tr>
 						<th
-							class="border-default bg-elevated sticky left-0 z-20 border-b border-r"
+							class="border-default bg-elevated sticky left-0 z-20 border-r border-b"
 							scope="col"
 						/>
 						<DataGridHeaderCell
@@ -566,7 +575,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 				<tbody>
 					<tr v-for="(row, r) in rows" :key="rowKey(row, r)" class="group/row">
 						<td
-							class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-b border-r px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
+							class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
 						>
 							<span class="group-hover/row:hidden">
 								{{ state.page * state.pageSize + r + 1 }}

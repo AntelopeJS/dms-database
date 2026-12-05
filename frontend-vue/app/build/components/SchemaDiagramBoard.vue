@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCatalogReferences } from '../composables/useCatalogReferences'
-import { isText } from '../utils/values'
+import { isText, ownValue } from '../utils/values'
 import { useDatabaseConnections } from '../composables/useDatabaseConnections'
 import { useDatabaseSchemas } from '../composables/useDatabaseSchemas'
 import { useDiagramDrag } from '../composables/useDiagramDrag'
@@ -362,8 +362,8 @@ function redo() {
 const movedCount = computed(() => {
 	if (!preview.value || !schema.value) return 0
 	return schema.value.tables.filter((table) => {
-		const before = preview.value?.from[table.name]
-		const after = state.positions[table.name]
+		const before = preview.value && ownValue(preview.value.from, table.name)
+		const after = ownValue(state.positions, table.name)
 		return Boolean(
 			before && after && (before.x !== after.x || before.y !== after.y),
 		)

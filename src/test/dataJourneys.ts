@@ -10,6 +10,7 @@ import {
 } from "@antelopejs/interface-database-decorators";
 import type { JsonObject, JsonValue } from "../types/json";
 import { isString } from "../utils/guards";
+import { ownValue } from "../utils/records";
 import { callDatabase, type HttpAnswer } from "./helpers/http";
 import { objectsAt, pick } from "./helpers/pick";
 import { createOwnerSession, type OwnerSession } from "./ownerSession";
@@ -323,7 +324,7 @@ export function rowsOf(answer: HttpAnswer): JsonObject[] {
 
 /** One cell of each row a list route answered, `null` where the row has none. */
 export function column(answer: HttpAnswer, name: string): JsonValue[] {
-  return rowsOf(answer).map((row) => row[name] ?? null);
+  return rowsOf(answer).map((row) => ownValue(row, name) ?? null);
 }
 
 /** The message of a refusal: its text body, or the `message` of its JSON body. */

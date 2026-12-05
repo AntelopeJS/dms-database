@@ -74,8 +74,12 @@ function removeNote(state: DiagramState, noteId: string) {
 
 const HANDLERS: OperationHandlers = {
 	tableMove: {
-		forward: (state, op) => (state.positions[op.tableName] = { ...op.to }),
-		reverse: (state, op) => (state.positions[op.tableName] = { ...op.from }),
+		forward: (state, op) => {
+			state.positions = { ...state.positions, [op.tableName]: { ...op.to } }
+		},
+		reverse: (state, op) => {
+			state.positions = { ...state.positions, [op.tableName]: { ...op.from } }
+		},
 	},
 	noteMove: {
 		forward: (state, op) => moveNote(state, op.noteId, op.to),

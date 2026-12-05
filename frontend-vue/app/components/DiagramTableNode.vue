@@ -49,7 +49,7 @@ const rows = computed(() =>
 		class="diagram-table-node bg-default w-[232px] cursor-grab rounded-md border text-xs shadow-sm transition-[opacity,border-color,box-shadow]"
 		:class="[
 			data.selected
-				? 'border-primary shadow-[0_0_0_3px_var(--ui-color-primary-500)]/20 ring-primary/30 ring-2'
+				? 'border-primary ring-primary/30 shadow-[0_0_0_3px_var(--ui-color-primary-500)]/20 ring-2'
 				: 'border-accented',
 			data.dimmed ? 'opacity-45' : '',
 		]"
@@ -65,7 +65,7 @@ const rows = computed(() =>
 		</template>
 
 		<div
-			class="border-default flex h-9 items-center gap-2 border-b pl-3 pr-2.5"
+			class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
 		>
 			<UIcon name="i-ph-table" class="text-primary size-[15px] shrink-0" />
 			<span
@@ -79,7 +79,7 @@ const rows = computed(() =>
 			<li
 				v-for="row in rows"
 				:key="row.name"
-				class="relative flex h-6 items-center gap-1.5 pl-3 pr-2.5 font-mono"
+				class="relative flex h-6 items-center gap-1.5 pr-2.5 pl-3 font-mono"
 				:class="[
 					row.role === 'relation' ? 'text-primary' : 'text-toned',
 					row.highlighted ? 'bg-primary/10' : '',
@@ -116,7 +116,7 @@ const rows = computed(() =>
 			<li v-if="data.foldable" class="h-6">
 				<button
 					type="button"
-					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary flex h-full w-full cursor-pointer items-center gap-1.5 pl-3 pr-2.5 font-mono text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary flex h-full w-full cursor-pointer items-center gap-1.5 pr-2.5 pl-3 font-mono text-[11px] focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
 					:aria-expanded="data.expanded"
 					@click.stop="data.onToggleColumns(data.tableName)"
 					@dblclick.stop

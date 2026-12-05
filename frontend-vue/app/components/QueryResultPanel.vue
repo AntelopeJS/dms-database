@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core'
-import { isNumber, isObject, isScalar } from '../build/utils/values'
+import { isNumber, isObject, isScalar, ownValue } from '../build/utils/values'
 import { downloadText, resultColumns, toCsv } from '../build/query/csv'
 import {
 	filledColumns,
@@ -188,7 +188,9 @@ const chartDataset = computed(() => {
 			data: chartRows.value.map((row, index) => {
 				const value = row[y]
 				return {
-					x: xColumn.value ? renderCell(row[xColumn.value]) : String(index + 1),
+					x: xColumn.value
+						? renderCell(ownValue(row, xColumn.value))
+						: String(index + 1),
 					y: isNumber(value) ? value : 0,
 				}
 			}),
@@ -388,7 +390,7 @@ const suggestion = computed(() => {
 						}}
 					</p>
 					<p
-						class="text-toned mt-2 whitespace-pre-wrap font-mono text-[12.5px]"
+						class="text-toned mt-2 font-mono text-[12.5px] whitespace-pre-wrap"
 					>
 						{{ failure.message }}
 					</p>
@@ -460,7 +462,7 @@ const suggestion = computed(() => {
 							<th
 								v-for="column in tableColumns"
 								:key="column"
-								class="text-dimmed whitespace-nowrap px-3 py-2 font-mono text-xs font-semibold"
+								class="text-dimmed px-3 py-2 font-mono text-xs font-semibold whitespace-nowrap"
 								:class="rightAligned.has(column) ? 'text-right' : ''"
 							>
 								{{ column }}
@@ -477,7 +479,7 @@ const suggestion = computed(() => {
 							<td
 								v-for="column in tableColumns"
 								:key="column"
-								class="max-w-80 truncate whitespace-nowrap px-3 py-1.5 font-mono text-[12.5px]"
+								class="max-w-80 truncate px-3 py-1.5 font-mono text-[12.5px] whitespace-nowrap"
 								:class="[
 									row[column] === null || row[column] === undefined
 										? 'text-dimmed'
@@ -494,7 +496,7 @@ const suggestion = computed(() => {
 									v-if="rowLink(row)"
 									:to="rowLink(row) ?? undefined"
 									raw
-									class="text-default hover:bg-elevated hover:text-highlighted outline-inverted/25 focus-visible:outline-3 inline-flex size-6 items-center justify-center rounded-[6px] text-xs opacity-0 transition focus-visible:opacity-100 active:scale-[0.98] group-hover/result:opacity-100"
+									class="text-default hover:bg-elevated hover:text-highlighted outline-inverted/25 inline-flex size-6 items-center justify-center rounded-[6px] text-xs opacity-0 transition group-hover/result:opacity-100 focus-visible:opacity-100 focus-visible:outline-3 active:scale-[0.98]"
 									:aria-label="t('dms_database.query.result.open_row')"
 									:title="t('dms_database.query.result.open_row')"
 								>
@@ -511,9 +513,8 @@ const suggestion = computed(() => {
 
 			<pre
 				v-else-if="mode === 'json'"
-				class="text-toned max-h-[28rem] overflow-auto whitespace-pre p-4 font-mono text-xs"
-				>{{ JSON.stringify(rows, null, 2) }}</pre
-			>
+				class="text-toned max-h-[28rem] overflow-auto p-4 font-mono text-xs whitespace-pre"
+				>{{ JSON.stringify(rows, null, 2) }}</pre>
 
 			<div v-else class="grid gap-3 p-4">
 				<div class="flex flex-wrap items-center gap-2">

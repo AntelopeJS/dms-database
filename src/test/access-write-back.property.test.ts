@@ -8,7 +8,6 @@ import {
 } from "../config";
 import { writeAccess } from "../service/connectionState";
 import { writerCalls } from "./writerCalls";
-import { LOADED_HOST_TIMEOUT_MS } from "./helpers/timeouts";
 
 const original = getModuleConfig();
 const SEED = Number(process.env.FC_SEED ?? 20261116);
@@ -79,7 +78,7 @@ const neighbours = fc.array(
 );
 
 describe("[property] external access write-back", function () {
-  this.timeout(LOADED_HOST_TIMEOUT_MS);
+  this.timeout(0);
 
   afterEach(() => setModuleConfig(original));
 

@@ -1,4 +1,4 @@
-import type { CellValue } from '../utils/values'
+import { type CellValue, ownValue } from '../utils/values'
 import { DEFAULT_INSTANCE_VALUE } from './browserInstance'
 import type { BrowserTab } from './useDataBrowserTabs'
 
@@ -60,8 +60,10 @@ export function useDataBrowserGrid() {
 	)
 
 	function getState(tabId: string): GridState {
-		if (!states.value[tabId]) states.value[tabId] = defaultGridState()
-		return states.value[tabId]
+		const existing = ownValue(states.value, tabId)
+		if (existing) return existing
+		states.value[tabId] = defaultGridState()
+		return getState(tabId)
 	}
 
 	function drop(tabId: string) {
@@ -69,7 +71,7 @@ export function useDataBrowserGrid() {
 	}
 
 	function carry(fromId: string, toId: string) {
-		const from = states.value[fromId]
+		const from = ownValue(states.value, fromId)
 		if (!from) return
 		states.value[toId] = {
 			...from,

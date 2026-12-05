@@ -2,11 +2,7 @@ import { ref } from 'vue'
 
 /** What the module's shared states start as: a count, a name or none, an empty list or an empty record. */
 export type InitialState =
-	| string
-	| number
-	| null
-	| never[]
-	| Record<string, never>
+	string | number | null | never[] | Record<string, never>
 
 /** `useDmsState` as the renderer gives it: a new ref made from `init` on every call. */
 export const freshState = (_key: string, init: () => InitialState) =>

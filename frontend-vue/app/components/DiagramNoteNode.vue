@@ -75,7 +75,7 @@ onMounted(async () => {
 		>
 			<UIcon name="i-ph-note-pencil" class="size-3.5" />
 			<span
-				class="font-mono text-[10px] font-semibold uppercase tracking-[0.12em]"
+				class="font-mono text-[10px] font-semibold tracking-[0.12em] uppercase"
 			>
 				{{ $t('dms_database.diagram.notes.label') }}
 			</span>
@@ -102,7 +102,7 @@ onMounted(async () => {
 		/>
 		<div
 			v-else
-			class="w-full flex-1 cursor-text overflow-auto whitespace-pre-wrap break-words px-3 pb-3 text-[12.5px] leading-normal"
+			class="w-full flex-1 cursor-text overflow-auto px-3 pb-3 text-[12.5px] leading-normal break-words whitespace-pre-wrap"
 			:class="data.text ? '' : 'text-dimmed'"
 		>
 			{{ data.text || $t('dms_database.diagram.notes.placeholder') }}

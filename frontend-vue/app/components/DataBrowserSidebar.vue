@@ -12,6 +12,7 @@ import type { InstanceChoice } from '../build/data/instanceOptions'
 import { onKeyStroke } from '@vueuse/core'
 import type { SchemaSummary } from '../build/composables/useDatabaseSchemas'
 import { instanceFromUrl } from '../build/utils/databaseLinks'
+import { ownValue } from '../build/utils/values'
 import InstancePicker from './InstancePicker.vue'
 import SchemaPicker from './SchemaPicker.vue'
 
@@ -104,7 +105,7 @@ const tables = computed(() => {
 		.filter((table) => !needle || table.name.toLowerCase().includes(needle))
 		.map((table) => ({
 			name: table.name,
-			count: counts.value[table.name],
+			count: ownValue(counts.value, table.name),
 			open: openIds.value.has(
 				`${schemaId.value}::${instance.value}::${table.name}`,
 			),
@@ -146,7 +147,7 @@ onKeyStroke('t', (event) => {
 
 <template>
 	<aside
-		class="border-default bg-default flex max-h-[40vh] w-full shrink-0 flex-col border-b md:h-full md:max-h-none md:w-[264px] md:border-b-0 md:border-r"
+		class="border-default bg-default flex max-h-[40vh] w-full shrink-0 flex-col border-b md:h-full md:max-h-none md:w-[264px] md:border-r md:border-b-0"
 	>
 		<div class="border-default grid gap-2 border-b p-3">
 			<DmsEyebrowLabel :label="t('dms_database.data.scope.schema')" />
@@ -243,7 +244,7 @@ onKeyStroke('t', (event) => {
 					v-for="table in tables"
 					:key="table.name"
 					type="button"
-					class="flex w-full select-none items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors"
+					class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors select-none"
 					:class="
 						table.active
 							? 'bg-primary/10 text-primary'

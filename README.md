@@ -41,7 +41,7 @@ The module works without configuration. To show the database name on the Overvie
 ```ts fragment
 // antelope.config.ts
 "dms-database": {
-  source: { type: "package", package: "@antelopejs/dms-database", version: ">=0.6.0 <0.7.0" },
+  source: { type: "package", package: "@antelopejs/dms-database", version: ">=0.7.0 <0.8.0" },
   config: {
     driverLabel: "MongoDB 8.0",
     schemaLabels: {
@@ -57,21 +57,21 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported          | Tested with |
-| ------------------------------------------- | ------------------ | ----------- |
-| `@antelopejs/interface-api`                 | `>=0.3.3 <0.4.0`   | `0.3.4`     |
-| `@antelopejs/interface-api-util`            | `>=0.3.2 <0.4.0`   | `0.3.3`     |
-| `@antelopejs/interface-core`                | `>=0.5.2 <0.6.0`   | `0.5.2`     |
-| `@antelopejs/interface-database`            | `>=0.4.0 <0.5.0`   | `0.4.3`     |
-| `@antelopejs/interface-database-catalog`    | `>=0.1.1 <0.2.0`   | `0.1.1`     |
-| `@antelopejs/interface-database-decorators` | `>=0.5.2 <0.6.0`   | `0.5.4`     |
-| `@antelopejs/interface-dms`                 | `>=0.16.0 <0.17.0` | `0.16.0`    |
-| `@antelopejs/interface-dms-automation`      | `>=0.7.3 <0.8.0`   | `0.7.3`     |
-| `@antelopejs/interface-dms-builder`         | `>=0.6.0 <0.7.0`   | `0.6.0`     |
+| Package                                     | Supported | Tested with |
+| ------------------------------------------- | --------- | ----------- |
+| `@antelopejs/interface-api`                 | `~0.3.5`  | `0.3.5`     |
+| `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`     |
+| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
+| `@antelopejs/interface-database`            | `~0.4.5`  | `0.4.5`     |
+| `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`     |
+| `@antelopejs/interface-database-decorators` | `~0.5.4`  | `0.5.4`     |
+| `@antelopejs/interface-dms`                 | `~0.17.5` | `0.17.7`    |
+| `@antelopejs/interface-dms-automation`      | `~0.7.3`  | `0.7.4`     |
+| `@antelopejs/interface-dms-builder`         | `~0.6.5`  | `0.6.6`     |
 
 <!-- antelopejs-docs-compat:end -->
 
-The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range above, and DMS 0.21 or later, the first release that provides `@antelopejs/interface-dms-builder` 0.6, and the `@antelopejs/dms-frontend` renderer in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`; the `ajs dms` CLI refuses to build it with a renderer outside that range, and an `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
+The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range above, and DMS 0.25 or later, the first release that implements `@antelopejs/interface-dms` 0.17.3 and provides `@antelopejs/interface-dms-builder` 0.6.4, and the `@antelopejs/dms-frontend` renderer 0.11.11 or later, the first release with the Vite build-lock fix, in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`; the `ajs dms` CLI refuses to build it with a renderer outside that range, and an `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
 
 ## Documentation
 
@@ -115,18 +115,19 @@ This module installs into [AntelopeJS DMS](https://github.com/AntelopeJS/dms), t
 
 <!-- antelopejs-dms-modules:start -->
 
-| Module                                                           | What it adds                                                                             |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [`dms-assistant`](https://github.com/AntelopeJS/dms-assistant)   | An assistant chat in the dashboard and its onboarding, on your own Claude Code or Codex  |
-| [`dms-database`](https://github.com/AntelopeJS/dms-database)     | Schemas, relation diagrams, a data browser and a query console                           |
-| [`dms-api`](https://github.com/AntelopeJS/dms-api)               | API health, request logs, per-route statistics and a request tester                      |
-| [`dms-automation`](https://github.com/AntelopeJS/dms-automation) | Node-graph automations on schedules, webhooks and DMS events, with a trace for every run |
-| [`dms-mailing`](https://github.com/AntelopeJS/dms-mailing)       | E-mail templates in a block editor, versions, a send log and delivery metrics            |
-| [`dms-lang`](https://github.com/AntelopeJS/dms-lang)             | Translation coverage, a translation matrix and a translation queue                       |
-| [`dms-media`](https://github.com/AntelopeJS/dms-media)           | A media library with folders, per-folder permissions, image sizes and light editing      |
-| [`dms-saas`](https://github.com/AntelopeJS/dms-saas)             | Self-service sign-up, plans that gate features, and Stripe billing                       |
-| [`dms-marketing`](https://github.com/AntelopeJS/dms-marketing)   | Traffic, conversion funnels with A/B splits and click heatmaps, without cookies          |
-| [`dms-frontend`](https://github.com/AntelopeJS/dms-frontend)     | The `ajs dms` CLI, the Vue renderer and the SDK every frontend module builds on          |
+| Module                                                                   | What it adds                                                                             |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| [`dms-assistant`](https://github.com/AntelopeJS/dms-assistant)           | An assistant chat in the dashboard and its onboarding, on your own Claude Code or Codex  |
+| [`dms-database`](https://github.com/AntelopeJS/dms-database)             | Schemas, relation diagrams, a data browser and a query console                           |
+| [`dms-api`](https://github.com/AntelopeJS/dms-api)                       | API health, request logs, per-route statistics and a request tester                      |
+| [`dms-automation`](https://github.com/AntelopeJS/dms-automation)         | Node-graph automations on schedules, webhooks and DMS events, with a trace for every run |
+| [`dms-mailing`](https://github.com/AntelopeJS/dms-mailing)               | E-mail templates in a block editor, versions, a send log and delivery metrics            |
+| [`dms-lang`](https://github.com/AntelopeJS/dms-lang)                     | Translation coverage, a translation matrix and a translation queue                       |
+| [`dms-media`](https://github.com/AntelopeJS/dms-media)                   | A media library with folders, per-folder permissions, image sizes and light editing      |
+| [`dms-saas`](https://github.com/AntelopeJS/dms-saas)                     | Self-service sign-up, plans that gate features, and Stripe billing                       |
+| [`dms-marketing`](https://github.com/AntelopeJS/dms-marketing)           | Traffic, conversion funnels with A/B splits and click heatmaps, without cookies          |
+| [`dms-antelope-cloud`](https://github.com/AntelopeJS/dms-antelope-cloud) | Publishes a project to Antelope Cloud                                                    |
+| [`dms-frontend`](https://github.com/AntelopeJS/dms-frontend)             | The `ajs dms` CLI, the Vue renderer and the SDK every frontend module builds on          |
 
 <!-- antelopejs-dms-modules:end -->
 

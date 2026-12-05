@@ -2,7 +2,11 @@
 
 const { ImplementInterface } = require("@antelopejs/interface-core");
 
-/** The calls this stub received, which the tests read under this key. */
+/**
+ * The calls this stub received, which the tests read under this key.
+ *
+ * @type {unknown[]}
+ */
 const calls = [];
 Reflect.set(
   globalThis,
@@ -57,7 +61,7 @@ function isAccessEntry(entry) {
  * The answers the tests queue for the next calls, read under this key: a builder error to refuse
  * with, or `"absent"` to reject as a call no builder answers.
  *
- * @type {unknown[]}
+ * @type {(import("@antelopejs/interface-dms-builder").BuilderError | "absent")[]}
  */
 const answers = [];
 Reflect.set(
@@ -71,6 +75,7 @@ Reflect.set(
  *
  * @param {string} id The module entry
  * @param {unknown} entry What to merge into it
+ * @returns {Promise<import("@antelopejs/interface-dms-builder").OpResult<import("@antelopejs/interface-dms-builder").ProjectConfigResult>>} The answer
  */
 async function ConfigureModule(id, entry) {
   calls.push({ id, entry });
@@ -93,7 +98,11 @@ async function ConfigureModule(id, entry) {
   return { ok: true, data: { files: ["antelope.config.ts"] }, changes: [] };
 }
 
-/** Answers the other project operations as the DMS's writer would refuse them. */
+/**
+ * Answers the other project operations as the DMS's writer would refuse them.
+ *
+ * @returns {Promise<{ ok: false, error: { code: "unsupported", detail: string } }>} The refusal
+ */
 async function unsupported() {
   return { ok: false, error: { code: "unsupported", detail: "stub" } };
 }

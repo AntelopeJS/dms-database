@@ -6,7 +6,8 @@
     "frontend-vue/.*",
     "frontend-vue/eslint.config.mjs",
     "frontend-vue/vitest.config.ts",
-    "frontend-vue/pnpm-lock.yaml"
+    "frontend-vue/pnpm-lock.yaml",
+    "frontend-vue/pnpm-workspace.yaml"
   ],
   "features": {
     "access": {
@@ -97,6 +98,8 @@
         "frontend-vue/app/build/data/useStagedSave.ts",
         "frontend-vue/app/build/data/cellValues.ts",
         "frontend-vue/app/build/utils/stagedSerialization.ts",
+        "frontend-vue/app/build/utils/values.ts",
+        "frontend-vue/app/build/composables/browserInstance.ts",
         "frontend-vue/app/build/components/DataGridSaveStatus.vue"
       ],
       "docs": ["docs/4.usage/4.data-browser.md", "docs/6.faq.md", "README.md"]
@@ -108,6 +111,7 @@
         "src/service/rows.ts",
         "frontend-vue/app/config/shortcuts-registry.ts",
         "src/utils/guards.ts",
+        "src/utils/records.ts",
         "src/types/**",
         "src/service/introspect.ts"
       ],
@@ -122,7 +126,7 @@
         "src/service/catalog.ts",
         "src/service/catalogReferences.ts",
         "src/service/catalogSchemas.ts",
-        "src/service/connectionRefusals.ts",
+        "src/service/refusals.ts",
         "src/service/connectionState.ts",
         "src/service/connections.ts",
         "src/service/database.ts",
@@ -239,6 +243,7 @@
         "src/service/types.ts",
         "src/types/**",
         "src/utils/guards.ts",
+        "src/utils/records.ts",
         "frontend-vue/app/components/SchemasFilterBar.vue",
         "frontend-vue/app/components/SchemaPicker.vue",
         "frontend-vue/app/components/InstancePicker.vue",

@@ -1,7 +1,7 @@
-import { HTTPResult } from "@antelopejs/interface-api";
-import { Query, Stream } from "@antelopejs/interface-database";
+import { IsQuery, IsStream, type Query } from "@antelopejs/interface-database";
 import type { JsonObject } from "../types/json";
 import { isBoolean, isNumber, isObject, isString } from "../utils/guards";
+import { queryDiagnostic } from "./refusals";
 import {
   type Decoded,
   decodeStaged,
@@ -10,14 +10,22 @@ import {
 import type { ExecuteResult } from "./types";
 
 /**
- * A failed run answers what failed and how long it took.
+ * Decodes a saved or sent query to the query it runs.
  *
- * @param message What failed
- * @param durationMs How long the run took
- * @returns The refusal to throw
+ * @param query The query's wire form
+ * @returns The query, or what keeps it from running
  */
-export function runFailure(message: string, durationMs: number): HTTPResult {
-  return new HTTPResult(400, { message, durationMs });
+export function decodeQuery(query: JsonObject): Query<unknown> | string {
+  let root: Decoded;
+  try {
+    root = decodeStaged(query);
+  } catch (error) {
+    if (error instanceof StagedDecodeError) return error.message;
+    throw error;
+  }
+  return IsQuery(root)
+    ? root
+    : "Query must resolve to a runnable expression (Table/Selection/Stream/Datum/Query)";
 }
 
 /**
@@ -29,19 +37,8 @@ export function runFailure(message: string, durationMs: number): HTTPResult {
  * @returns The query
  */
 export function decodeRunnable(query: JsonObject): Query<unknown> {
-  let root: Decoded;
-  try {
-    root = decodeStaged(query);
-  } catch (error) {
-    if (error instanceof StagedDecodeError) throw runFailure(error.message, 0);
-    throw error;
-  }
-  if (!(root instanceof Query)) {
-    throw runFailure(
-      "Query must resolve to a runnable expression (Table/Selection/Stream/Datum/Query)",
-      0,
-    );
-  }
+  const root = decodeQuery(query);
+  if (isString(root)) throw queryDiagnostic(root, 0);
   return root;
 }
 
@@ -111,7 +108,7 @@ export async function runQuery(
   mutation: boolean,
   maxRows: number,
 ): Promise<RunAnswer> {
-  if (mutation || !(root instanceof Stream)) return { raw: await root.run() };
+  if (mutation || !IsStream(root)) return { raw: await root.run() };
   const raw: QueryAnswer[] = [];
   for await (const row of root.cursor()) {
     raw.push(row);
