@@ -188,7 +188,8 @@ async function openVipBoolean(tab) {
   await cell.dblclick();
   const select = tab.page.getByRole("combobox", { name: "Value of vip" });
   await select.waitFor({ state: "visible" });
-  const options = await select.allInnerTexts();
+  await tab.page.getByRole("option").first().waitFor({ state: "visible" });
+  const options = await tab.page.getByRole("option").allInnerTexts();
   await tab.select({ role: "combobox", name: "Value of vip" }, "true");
   const staged = await settle(() => cellState(tab, "eu_cus_001", "vip"), (state) => state.struck !== "");
   await tab.click({ role: "button", name: "Discard", exact: true });

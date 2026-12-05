@@ -198,16 +198,18 @@ export class Tab {
     );
   }
 
-  /** Chooses the option of a native select by its label. */
+  /** Chooses the option of a select by its label, opening its listbox first when it is closed. */
   select(target: Target, label: string): Promise<void> {
     return this.#act(
       `select ${label} in ${describeTarget(target)}`,
       false,
       async () => {
-        await locate(this.page, target).selectOption(
-          { label },
-          { timeout: ACTION_TIMEOUT_MS },
-        );
+        const trigger = locate(this.page, target);
+        if ((await trigger.getAttribute("aria-expanded")) !== "true")
+          await trigger.click({ timeout: ACTION_TIMEOUT_MS });
+        await this.page
+          .getByRole("option", { name: label, exact: true })
+          .click({ timeout: ACTION_TIMEOUT_MS });
       },
     );
   }

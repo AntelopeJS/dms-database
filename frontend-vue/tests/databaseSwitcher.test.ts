@@ -150,7 +150,7 @@ describe('database switcher menu', () => {
 		)
 		const external = 'UBadge" label="dms_database.connections.external"'
 		expect(page.text().split(external)).toHaveLength(3)
-		expect(page.text()).not.toContain('color="neutral"')
+		expect(page.text()).not.toMatch(/data-stub="UBadge"[^>]*color="neutral"/)
 		const own = await mountSwitcher()
 		expect(own.page.text().split(external)).toHaveLength(2)
 	})

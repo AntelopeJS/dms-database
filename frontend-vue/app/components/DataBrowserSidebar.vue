@@ -240,15 +240,16 @@ onKeyStroke('t', (event) => {
 						},
 					]"
 				/>
-				<button
+				<UButton
 					v-for="table in tables"
 					:key="table.name"
-					type="button"
-					class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors select-none"
+					color="neutral"
+					variant="ghost"
+					class="w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal select-none"
 					:class="
 						table.active
-							? 'bg-primary/10 text-primary'
-							: 'text-toned hover:bg-elevated'
+							? 'bg-primary/10 text-primary hover:bg-primary/10'
+							: 'text-toned'
 					"
 					:title="t('dms_database.data.scope.open_hint')"
 					@click="open(table.name, $event)"
@@ -278,7 +279,7 @@ onKeyStroke('t', (event) => {
 					>
 						{{ n(table.count) }}
 					</span>
-				</button>
+				</UButton>
 				<p
 					v-if="schemaId && tables.length === 0"
 					class="text-muted px-2 py-4 text-center text-xs"

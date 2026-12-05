@@ -106,17 +106,7 @@ onBeforeUnmount(() => detachResize?.())
 </script>
 
 <template>
-	<th
-		class="border-default bg-elevated group relative border-r border-b p-0 text-left font-medium select-none"
-		scope="col"
-		:aria-sort="
-			sortIcon
-				? sortDirection === 'asc'
-					? 'ascending'
-					: 'descending'
-				: undefined
-		"
-	>
+	<div class="relative">
 		<div class="flex items-center gap-1.5 px-2.5 py-1.5">
 			<UIcon
 				:name="icon"
@@ -124,15 +114,15 @@ onBeforeUnmount(() => detachResize?.())
 				:class="role === 'plain' ? 'text-dimmed' : COLUMN_ROLE_CLASSES[role]"
 				:title="type.label"
 			/>
-			<button
-				type="button"
-				class="hover:text-highlighted min-w-0 flex-1 truncate text-left font-mono text-xs"
+			<UButton
+				color="neutral"
+				variant="link"
+				class="hover:text-highlighted min-w-0 flex-1 rounded-none p-0 text-left font-mono text-xs font-normal"
 				:class="role === 'relation' ? 'text-primary' : 'text-toned'"
+				:label="column.name"
 				:title="t('dms_database.data.grid.sort_hint')"
 				@click="emit('sort')"
-			>
-				{{ column.name }}
-			</button>
+			/>
 			<UIcon
 				v-if="sortIcon"
 				:name="sortIcon"
@@ -142,8 +132,12 @@ onBeforeUnmount(() => detachResize?.())
 				v-if="!isReservedFilterField(column.name)"
 				v-model:open="filterOpen"
 			>
-				<button
-					type="button"
+				<UButton
+					color="neutral"
+					variant="link"
+					size="xs"
+					icon="i-ph-funnel"
+					:ui="{ leadingIcon: 'size-3' }"
 					class="rounded p-0.5 transition-opacity"
 					:class="
 						filter
@@ -156,9 +150,7 @@ onBeforeUnmount(() => detachResize?.())
 					:title="
 						t('dms_database.data.filters.column_title', { column: column.name })
 					"
-				>
-					<UIcon name="i-ph-funnel" class="size-3" />
-				</button>
+				/>
 				<template #content>
 					<div class="w-60 space-y-2 p-3">
 						<p class="text-muted font-mono text-xs">{{ column.name }}</p>
@@ -197,5 +189,5 @@ onBeforeUnmount(() => detachResize?.())
 			class="hover:bg-primary/40 absolute top-0 right-0 z-10 h-full w-1 cursor-col-resize"
 			@mousedown="startResize"
 		/>
-	</th>
+	</div>
 </template>

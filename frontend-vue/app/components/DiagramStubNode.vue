@@ -7,9 +7,10 @@ defineProps<{ data: StubNodeData }>()
 </script>
 
 <template>
-	<button
-		type="button"
-		class="diagram-stub-node border-accented bg-muted text-muted hover:border-primary hover:text-highlighted relative flex h-7 items-center gap-1.5 rounded-sm border border-dashed px-2.5 font-mono text-xs transition-colors"
+	<UButton
+		color="neutral"
+		variant="ghost"
+		class="diagram-stub-node border-accented bg-muted text-muted hover:border-primary hover:text-highlighted hover:bg-muted relative h-7 gap-1.5 rounded-sm border border-dashed px-2.5 py-0 font-mono text-xs font-normal"
 		:title="
 			$t('dms_database.diagram.stub_title', {
 				schema: data.targetSchema,
@@ -22,7 +23,7 @@ defineProps<{ data: StubNodeData }>()
 		<Handle id="stub::right::target" type="target" :position="Position.Right" />
 		<UIcon name="i-ph-arrow-square-out" class="text-dimmed size-3.5" />
 		<span>{{ data.targetSchema }}.{{ data.targetTable }}</span>
-	</button>
+	</UButton>
 </template>
 
 <style scoped>

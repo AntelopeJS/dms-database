@@ -56,14 +56,15 @@ const { t } = useI18n()
 			:text="t('dms_database.diagram.toolbar.reset_zoom')"
 			:kbds="['0']"
 		>
-			<button
-				type="button"
-				class="text-muted hover:text-highlighted hover:bg-elevated min-w-12 rounded-md px-2 font-mono text-xs tabular-nums"
+			<UButton
+				size="sm"
+				color="neutral"
+				variant="ghost"
+				class="text-muted hover:text-highlighted min-w-12 justify-center px-2 py-0 font-mono text-xs font-normal tabular-nums"
+				:label="zoomPercent"
 				:aria-label="t('dms_database.diagram.toolbar.reset_zoom')"
 				@click="emit('resetZoom')"
-			>
-				{{ zoomPercent }}
-			</button>
+			/>
 		</UTooltip>
 		<UTooltip :text="t('dms_database.diagram.toolbar.zoom_in')">
 			<UButton

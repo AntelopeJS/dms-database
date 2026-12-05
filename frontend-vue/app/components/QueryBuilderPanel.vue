@@ -486,15 +486,15 @@ defineExpose({ focus: () => view?.focus() })
 			class="border-default text-dimmed flex flex-wrap items-center gap-2 border-t px-3.5 py-2 text-xs"
 		>
 			<DmsEyebrowLabel :label="t('dms_database.query.editor.insert')" />
-			<button
+			<UButton
 				v-for="snippet in SNIPPETS"
 				:key="snippet.label"
-				type="button"
-				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted text-2xs rounded border px-1.5 py-0.5 font-mono"
+				color="neutral"
+				variant="ghost"
+				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted hover:bg-elevated text-2xs rounded border px-1.5 py-0.5 font-mono font-normal"
+				:label="snippet.label"
 				@click="insertSnippet(snippet)"
-			>
-				{{ snippet.label }}
-			</button>
+			/>
 			<span class="ml-auto flex items-center gap-1">
 				<DmsClientOnly>
 					<UKbd value="ctrl" size="sm" />

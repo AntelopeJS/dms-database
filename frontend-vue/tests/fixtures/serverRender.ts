@@ -3,6 +3,7 @@ import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { vi } from 'vitest'
 import type { DmsPayload } from '#dms/frontend-module'
+import { cellText } from '../../app/build/data/cellValues'
 
 const engine = await import('#dms/frontend-module')
 const regional = await import('#dms-core/app/utils/regional')
@@ -264,18 +265,84 @@ const UI_COMPONENTS = [
 	'USeparator',
 	'USkeleton',
 	'USlideover',
+	'UTable',
 	'UTabs',
 	'UTooltip',
 ]
 
+type StubRow = Readonly<Record<string, JsonValue>>
+
+/** The fields of a Nuxt UI table column the table stub reads. */
+interface StubColumn {
+	id?: string
+	accessorKey?: string
+	header?: string
+	accessorFn?: (row: StubRow) => JsonValue | undefined
+	cell?: (context: { row: { original: StubRow; index: number } }) => string
+}
+
+const columnId = (column: StubColumn): string =>
+	column.id ?? column.accessorKey ?? ''
+
+function stubCellText(
+	column: StubColumn,
+	original: StubRow,
+	index: number,
+): string {
+	if (column.cell) return column.cell({ row: { original, index } })
+	if (column.accessorFn) return cellText(column.accessorFn(original) ?? null)
+	const key = column.accessorKey
+	if (key === undefined || !Object.hasOwn(original, key)) return ''
+	return cellText(original[key])
+}
+
+/** A table that renders the header and cell slots of `UTable`, or each column's header and value. */
+const tableStub = vue.defineComponent(
+	(
+		props: { data: StubRow[]; columns: StubColumn[]; ui?: { base?: string } },
+		{ slots },
+	) =>
+		() =>
+			h('table', { 'data-stub': 'UTable', class: props.ui?.base }, [
+				h(
+					'thead',
+					h(
+						'tr',
+						props.columns.map((column) =>
+							h('th', slots[`${columnId(column)}-header`]?.() ?? column.header),
+						),
+					),
+				),
+				h(
+					'tbody',
+					props.data.map((original, index) =>
+						h(
+							'tr',
+							props.columns.map((column) =>
+								h(
+									'td',
+									slots[`${columnId(column)}-cell`]?.({
+										row: { original, index },
+									}) ?? stubCellText(column, original, index),
+								),
+							),
+						),
+					),
+				),
+			]),
+	{ name: 'UTable', props: ['data', 'columns', 'ui'] },
+)
+
 const uiStub = (name: string): Component =>
-	vue.defineComponent({
-		name,
-		setup:
-			(_, { slots }) =>
-			() =>
-				h('div', { 'data-stub': name }, slots.default?.()),
-	})
+	name === 'UTable'
+		? tableStub
+		: vue.defineComponent({
+				name,
+				setup:
+					(_, { slots }) =>
+					() =>
+						h('div', { 'data-stub': name }, slots.default?.()),
+			})
 
 /** A node of the browser mount's tree: an element, a text or a comment. */
 interface MountNode {

@@ -10,7 +10,9 @@ const props = defineProps<{
 }>()
 
 const root = useTemplateRef<HTMLElement>('root')
-const textarea = useTemplateRef<HTMLTextAreaElement>('textarea')
+const textarea = useTemplateRef<{ textareaRef: HTMLTextAreaElement | null }>(
+	'textarea',
+)
 const editing = ref(false)
 const textBuffer = ref(props.data.text)
 
@@ -24,7 +26,7 @@ watch(
 let focusPending = false
 
 function focusField() {
-	const field = textarea.value
+	const field = textarea.value?.textareaRef
 	if (!focusPending || !field || !editing.value) return
 	field.focus()
 	if (document.activeElement !== field) return
@@ -74,28 +76,32 @@ onMounted(async () => {
 			class="text-warning flex h-7 shrink-0 cursor-grab items-center gap-1.5 px-3"
 		>
 			<UIcon name="i-ph-note-pencil" class="size-3.5" />
-			<span
-				class="text-3xs font-mono font-semibold tracking-[0.12em] uppercase"
-			>
+			<span class="text-3xs font-mono font-semibold tracking-widest uppercase">
 				{{ $t('dms_database.diagram.notes.label') }}
 			</span>
-			<button
+			<UButton
 				v-if="selected || editing"
-				type="button"
+				color="warning"
+				variant="ghost"
+				size="xs"
+				icon="i-ph-trash"
+				:ui="{ leadingIcon: 'size-3.5' }"
 				class="nodrag hover:bg-warning/20 ml-auto rounded p-0.5"
 				:aria-label="$t('dms_database.diagram.notes.delete')"
 				:title="$t('dms_database.diagram.notes.delete')"
 				@pointerdown.stop
 				@click.stop="data.onDelete(data.noteId)"
-			>
-				<UIcon name="i-ph-trash" class="size-3.5" />
-			</button>
+			/>
 		</div>
-		<textarea
+		<UTextarea
 			v-if="editing"
 			ref="textarea"
 			v-model="textBuffer"
-			class="nodrag nowheel w-full flex-1 resize-none bg-transparent px-3 pb-3 text-xs leading-normal outline-none"
+			variant="none"
+			class="nodrag nowheel flex w-full flex-1 items-stretch"
+			:ui="{
+				base: 'text-toned h-full resize-none rounded-none px-3 pt-0 pb-3 text-xs leading-normal',
+			}"
 			:placeholder="$t('dms_database.diagram.notes.placeholder')"
 			@blur="commitText"
 			@keydown.escape.prevent.stop="commitText"
