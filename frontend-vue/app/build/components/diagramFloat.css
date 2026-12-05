@@ -4,16 +4,16 @@
 	width: max-content;
 	max-width: calc(100vw - 4rem);
 	align-items: center;
-	gap: 2px;
-	padding: 4px;
+	gap: calc(var(--spacing) * 0.5);
+	padding: calc(var(--spacing) * 1);
 	border: 1px solid var(--ui-border-accented);
 	border-radius: var(--ui-radius);
 	background: var(--ui-bg-elevated);
-	box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+	box-shadow: var(--dms-shadow-pop);
 }
 .diagram-float__sep {
 	width: 1px;
 	height: 18px;
-	margin: 0 4px;
+	margin: 0 calc(var(--spacing) * 1);
 	background: var(--ui-border);
 }

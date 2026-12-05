@@ -47,7 +47,7 @@ const { t } = useI18n()
 		class="diagram-float mt-12 gap-1 py-1 pr-1 pl-3 text-sm"
 	>
 		<UIcon name="i-ph-table" class="text-primary size-4" />
-		<span class="font-mono text-[12.5px]">
+		<span class="font-mono text-xs">
 			{{ selectedTable ?? focusId?.split('::')[1] }}
 		</span>
 		<span class="diagram-float__sep" />

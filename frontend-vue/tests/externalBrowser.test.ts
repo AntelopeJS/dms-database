@@ -196,9 +196,7 @@ describe('a read-only external database in the data grid', () => {
 		await new Promise((resolve) => setTimeout(resolve, 0))
 		const cell = page.find(
 			(props) =>
-				props.class !== undefined &&
-				'title' in props &&
-				propText(props.class).includes('align-middle'),
+				props.class !== undefined && 'title' in props && 'data-cell' in props,
 		)
 		return { title: cell?.title, cursor: propText(cell?.class) }
 	}

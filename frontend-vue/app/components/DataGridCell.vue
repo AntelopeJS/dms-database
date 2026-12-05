@@ -50,9 +50,13 @@ const sizeTag = computed(() => {
 
 const draft = ref('')
 const boolDraft = ref(false)
-const cellInput = useTemplateRef<HTMLInputElement | HTMLSelectElement>(
-	'cellInput',
+const textInput = useTemplateRef<{ inputRef: HTMLInputElement | null }>(
+	'textInput',
 )
+const BOOLEAN_ITEMS = [
+	{ label: 'true', value: true },
+	{ label: 'false', value: false },
+]
 const cancelling = ref(false)
 
 watch(
@@ -63,8 +67,9 @@ watch(
 		if (isBoolean(shown.value)) boolDraft.value = shown.value
 		else draft.value = draftText(shown.value)
 		await nextTick()
-		cellInput.value?.focus()
-		if (cellInput.value instanceof HTMLInputElement) cellInput.value.select()
+		const field = textInput.value?.inputRef
+		field?.focus()
+		field?.select()
 	},
 )
 
@@ -80,8 +85,8 @@ function cancel() {
 </script>
 
 <template>
-	<td
-		class="border-default relative border-r border-b p-0 align-middle"
+	<div
+		class="relative"
 		:class="[
 			invalid
 				? 'ring-error ring-2 ring-inset'
@@ -102,26 +107,28 @@ function cancel() {
 		@dblclick="editable && emit('start-edit')"
 	>
 		<template v-if="editing">
-			<select
+			<USelect
 				v-if="typeof shown === 'boolean'"
-				ref="cellInput"
 				v-model="boolDraft"
-				class="bg-default w-full px-2 py-1 font-mono text-[12.5px] outline-none"
+				:items="BOOLEAN_ITEMS"
+				default-open
+				variant="none"
+				class="bg-default text-default h-auto w-full rounded-none px-2 py-1 font-mono text-xs md:text-xs"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				@change="commit('enter')"
-				@keydown.esc.stop="cancel"
 				@keydown.stop
 				@blur="commit('blur')"
-			>
-				<option :value="true">true</option>
-				<option :value="false">false</option>
-			</select>
-			<input
+			/>
+			<UInput
 				v-else
-				ref="cellInput"
+				ref="textInput"
 				v-model="draft"
 				type="text"
-				class="bg-default w-full px-2 py-1 font-mono text-[12.5px] outline-none"
+				variant="none"
+				class="w-full"
+				:ui="{
+					base: 'bg-default text-default rounded-none px-2 py-1 font-mono text-xs md:text-xs',
+				}"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				:title="$t('dms_database.data.grid.null_hint')"
 				:aria-invalid="invalid ? true : undefined"
@@ -132,7 +139,7 @@ function cancel() {
 			/>
 			<span
 				v-if="invalid"
-				class="bg-error text-inverted absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 text-[11px] whitespace-nowrap shadow"
+				class="bg-error text-inverted text-2xs absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 whitespace-nowrap shadow"
 			>
 				{{ invalid }}
 			</span>
@@ -142,37 +149,37 @@ function cancel() {
 			class="flex items-center gap-1.5 overflow-hidden px-2.5 py-1 whitespace-nowrap"
 			:class="isNumber ? 'justify-end' : ''"
 		>
-			<s v-if="staged" class="text-dimmed font-mono text-[11.5px]">
+			<s v-if="staged" class="text-dimmed font-mono text-xs">
 				{{ cellLabel(staged.before) }}
 			</s>
 			<span
 				v-if="isNull"
-				class="text-dimmed rounded border border-dashed border-current px-1 font-mono text-[10px]"
+				class="text-dimmed text-3xs rounded border border-dashed border-current px-1 font-mono"
 			>
 				null
 			</span>
 			<span
 				v-else-if="isEmptyText"
-				class="text-dimmed font-mono text-[12.5px]"
+				class="text-dimmed font-mono text-xs"
 				:title="$t('dms_database.data.grid.empty_text')"
 			>
 				""
 			</span>
 			<template v-else-if="structured">
 				<span
-					class="bg-elevated text-muted shrink-0 rounded px-1 font-mono text-[10px]"
+					class="bg-elevated text-muted text-3xs shrink-0 rounded px-1 font-mono"
 				>
 					{{ sizeTag }}
 				</span>
 				<span
-					class="text-muted overflow-hidden font-mono text-[12px] text-ellipsis"
+					class="text-muted overflow-hidden font-mono text-xs text-ellipsis"
 				>
 					{{ cellText(shown) }}
 				</span>
 			</template>
 			<span
 				v-else
-				class="overflow-hidden font-mono text-[12.5px] text-ellipsis tabular-nums"
+				class="overflow-hidden font-mono text-xs text-ellipsis tabular-nums"
 				:class="[
 					role === 'key'
 						? 'text-muted'
@@ -190,5 +197,5 @@ function cancel() {
 				class="text-primary size-3 shrink-0"
 			/>
 		</div>
-	</td>
+	</div>
 </template>
