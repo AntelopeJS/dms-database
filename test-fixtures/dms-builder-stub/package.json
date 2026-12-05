@@ -5,7 +5,7 @@
   "description": "Stands in for the DMS configuration writer in the backend tests: it accepts only the entry dms-database writes and records each call.",
   "main": "index.js",
   "dependencies": {
-    "@antelopejs/interface-core": ">=0.5.2 <0.6.0",
+    "@antelopejs/interface-core": "~0.5.2",
     "@antelopejs/interface-dms-builder": "0.6.7-next.1213.g7569f59"
   },
   "antelopeJs": {

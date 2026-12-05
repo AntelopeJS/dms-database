@@ -188,6 +188,16 @@ export const REFUSALS = {
     key: "$dms_database.refusals.saved_query_not_runnable",
     params: [],
   },
+  queryBody: {
+    status: 400,
+    key: "$dms_database.refusals.query_body",
+    params: [],
+  },
+  querySource: {
+    status: 400,
+    key: "$dms_database.refusals.query_source",
+    params: [],
+  },
   unsupportedLanguage: {
     status: 400,
     key: "$dms_database.refusals.unsupported_language",
