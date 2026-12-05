@@ -503,12 +503,10 @@ async function copyName() {
 							})
 						"
 					/>
-					<UButton
+					<DmsRowButton
 						v-for="relation in outgoing"
 						:key="relation.key"
-						color="neutral"
-						variant="ghost"
-						class="border-default hover:bg-elevated/50 grid h-auto w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs font-normal active:scale-100"
+						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 font-mono text-xs"
 						@click="follow(relation.target)"
 					>
 						<span class="text-toned truncate">{{ relation.from }}</span>
@@ -517,7 +515,7 @@ async function copyName() {
 						<span class="text-dimmed text-2xs">
 							{{ relation.cardinality }}
 						</span>
-					</UButton>
+					</DmsRowButton>
 					<p v-if="outgoing.length === 0" class="text-dimmed text-sm">
 						{{ t('dms_database.inspector.relations.none_out') }}
 					</p>
@@ -530,12 +528,10 @@ async function copyName() {
 							})
 						"
 					/>
-					<UButton
+					<DmsRowButton
 						v-for="relation in incoming"
 						:key="relation.key"
-						color="neutral"
-						variant="ghost"
-						class="border-default hover:bg-elevated/50 grid h-auto w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs font-normal active:scale-100"
+						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 font-mono text-xs"
 						@click="follow(relation.target)"
 					>
 						<span class="text-info truncate">{{ relation.from }}</span>
@@ -544,7 +540,7 @@ async function copyName() {
 						<span class="text-dimmed text-2xs">
 							{{ relation.cardinality }}
 						</span>
-					</UButton>
+					</DmsRowButton>
 					<p v-if="incoming.length === 0" class="text-dimmed text-sm">
 						{{ t('dms_database.inspector.relations.none_in') }}
 					</p>
