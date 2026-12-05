@@ -31,7 +31,8 @@ const { t } = useI18n()
 	border: 1px solid var(--ui-border);
 	border-radius: calc(var(--ui-radius) * 0.75);
 	background: color-mix(in srgb, var(--ui-bg-elevated) 88%, transparent);
-	font: 500 11px var(--font-mono, ui-monospace, monospace);
+	font: var(--font-weight-medium) var(--text-2xs)
+		var(--font-mono, ui-monospace, monospace);
 	color: var(--ui-text-muted);
 }
 .diagram-legend span {

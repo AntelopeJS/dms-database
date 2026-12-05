@@ -15,10 +15,8 @@ const { t } = useI18n()
 </script>
 
 <template>
-	<UButton
-		color="neutral"
-		variant="ghost"
-		class="hover:bg-elevated focus-visible:ring-primary text-md h-auto w-full justify-start gap-2.5 rounded-md px-2 py-1.5 text-left font-normal focus-visible:ring-2 active:scale-100 disabled:opacity-60"
+	<DmsRowButton
+		class="text-md gap-2.5 rounded-md px-2 py-1.5 disabled:opacity-60"
 		:class="[
 			option.current ? 'bg-primary/10' : 'bg-transparent',
 			{ 'cursor-default': option.current || isDisabled },
@@ -73,5 +71,5 @@ const { t } = useI18n()
 			class="text-primary size-4 shrink-0"
 			:aria-label="t(`${KEYS}.switcher.current`)"
 		/>
-	</UButton>
+	</DmsRowButton>
 </template>

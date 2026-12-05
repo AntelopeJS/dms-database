@@ -83,7 +83,8 @@ const computedPath = computed<[string, number, number]>(() => {
 	stroke-width: 4px;
 	stroke-linejoin: round;
 	paint-order: stroke;
-	font: 500 10.5px var(--font-mono, ui-monospace, monospace);
+	font: var(--font-weight-medium) var(--text-2xs)
+		var(--font-mono, ui-monospace, monospace);
 	pointer-events: none;
 	user-select: none;
 }

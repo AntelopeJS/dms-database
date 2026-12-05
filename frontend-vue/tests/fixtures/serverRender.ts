@@ -242,6 +242,7 @@ const UI_COMPONENTS = [
 	'DmsInputCode',
 	'DmsInputText',
 	'DmsNavCardGridBlock',
+	'DmsRowButton',
 	'DmsSaveBar',
 	'DmsSegmentedControl',
 	'DmsStatusSummary',

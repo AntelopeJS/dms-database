@@ -240,12 +240,10 @@ onKeyStroke('t', (event) => {
 						},
 					]"
 				/>
-				<UButton
+				<DmsRowButton
 					v-for="table in tables"
 					:key="table.name"
-					color="neutral"
-					variant="ghost"
-					class="h-auto w-full justify-start gap-2 rounded-md px-2 py-1.5 text-left font-normal select-none active:scale-100"
+					class="gap-2 rounded-md px-2 py-1.5 select-none"
 					:class="
 						table.active
 							? 'bg-primary/10 text-primary hover:bg-primary/10'
@@ -279,7 +277,7 @@ onKeyStroke('t', (event) => {
 					>
 						{{ n(table.count) }}
 					</span>
-				</UButton>
+				</DmsRowButton>
 				<p
 					v-if="schemaId && tables.length === 0"
 					class="text-muted px-2 py-4 text-center text-xs"

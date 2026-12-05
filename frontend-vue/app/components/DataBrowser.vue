@@ -90,12 +90,10 @@ await connectionsRead
 					<template v-if="recent.length" #actions>
 						<div class="grid w-full max-w-sm gap-1.5">
 							<DmsEyebrowLabel :label="t('dms_database.data.empty.recent')" />
-							<UButton
+							<DmsRowButton
 								v-for="entry in recent"
 								:key="`${entry.schema}.${entry.instance}.${entry.table}`"
-								color="neutral"
-								variant="ghost"
-								class="border-default h-auto w-full justify-start gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs font-normal active:scale-100"
+								class="border-default gap-2 rounded-md border px-3 py-2 font-mono text-xs"
 								@click="
 									openTab(entry.schema, entry.instance, entry.table, false)
 								"
@@ -113,7 +111,7 @@ await connectionsRead
 								<span class="text-dimmed ml-auto font-sans text-xs">
 									{{ formatDatabaseRelativeTime(entry.openedAt, locale) }}
 								</span>
-							</UButton>
+							</DmsRowButton>
 						</div>
 					</template>
 				</DmsEmptyState>
