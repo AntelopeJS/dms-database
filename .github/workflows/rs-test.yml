@@ -1,0 +1,11 @@
+name: rs-test
+on:
+  pull_request:
+jobs:
+  renovate-sync:
+    permissions:
+      contents: write
+    uses: AntelopeJS/.github/.github/workflows/ci-renovate-sync.yml@e4bc75a734a27e66341b7b3caedd54fc61d5c9ee
+    secrets:
+      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
