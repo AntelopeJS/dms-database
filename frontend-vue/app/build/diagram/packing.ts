@@ -228,33 +228,61 @@ export function linkedGroups(
 	return [...groups.values()]
 }
 
-/**
- * The zoom Vue Flow's `fitView` gives `bounds` in a canvas of `size` with
- * `padding` (a share of the canvas), before its own zoom limits.
- */
-export function fitZoom(bounds: Size, size: Size, padding: number): number {
-	const room = 1 + padding
-	return Math.min(
-		size.width / room / Math.max(bounds.width, 1),
-		size.height / room / Math.max(bounds.height, 1),
-	)
+/** The room the floating bars take on each side of a canvas, in pixels. */
+export interface Insets {
+	top: number
+	right: number
+	bottom: number
+	left: number
+}
+
+/** Where a canvas looks from: world origin drawn at (x, y), one world pixel `zoom` pixels wide. */
+export interface View {
+	x: number
+	y: number
+	zoom: number
 }
 
 /**
- * The view that starts the diagram: the whole layout when it fits at
- * `minZoom` or closer, else `minZoom` framed on its top-left corner.
- * `fitZoom` is the zoom that fits it all.
+ * The view that frames `bounds` whole, centred in the part of a canvas of
+ * `size` that `insets` leave free, at most `maxZoom`.
+ */
+export function fitViewport(
+	bounds: Rect,
+	size: Size,
+	insets: Insets,
+	maxZoom: number,
+): View {
+	const free = {
+		width: Math.max(size.width - insets.left - insets.right, 1),
+		height: Math.max(size.height - insets.top - insets.bottom, 1),
+	}
+	const zoom = Math.min(
+		free.width / Math.max(bounds.width, 1),
+		free.height / Math.max(bounds.height, 1),
+		maxZoom,
+	)
+	return {
+		zoom,
+		x: insets.left + (free.width - bounds.width * zoom) / 2 - bounds.x * zoom,
+		y: insets.top + (free.height - bounds.height * zoom) / 2 - bounds.y * zoom,
+	}
+}
+
+/**
+ * The view that starts the diagram: `fit` when it reads at `minZoom` or
+ * closer, else `minZoom` framed on the top-left corner of the free area.
  */
 export function startViewport(
 	bounds: Rect,
-	fitZoom: number,
+	fit: View,
 	minZoom: number,
-	inset: { x: number; y: number },
-): { x: number; y: number; zoom: number } | null {
-	if (fitZoom >= minZoom) return null
+	insets: Insets,
+): View {
+	if (fit.zoom >= minZoom) return fit
 	return {
-		x: inset.x - bounds.x * minZoom,
-		y: inset.y - bounds.y * minZoom,
+		x: insets.left - bounds.x * minZoom,
+		y: insets.top - bounds.y * minZoom,
 		zoom: minZoom,
 	}
 }

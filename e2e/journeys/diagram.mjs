@@ -4,7 +4,8 @@ import { editing, notes, sharedNotes, undoing } from "./parts/diagram-notes.mjs"
 import { arrangement, preview, whileLoading } from "./parts/diagram-auto.mjs";
 import { dragging, placement } from "./parts/diagram-layout.mjs";
 import { keyJourneys } from "./parts/diagram-keys.mjs";
+import { fitJourneys } from "./parts/diagram-fit.mjs";
 import { escapeJourneys } from "./parts/diagram-escape.mjs";
 
 /** The Diagram page: its tables, folds, layout, notes, shortcuts and the routes behind them. */
-export const journeys = [reading, modifierIcons, folding, foldRule, notSaved, finding, startView, stubs, crossSchema, deepLinks, emptySchema, dragging, placement, preview, whileLoading, arrangement, notes, editing, sharedNotes, undoing, ...keyJourneys, ...escapeJourneys];
+export const journeys = [reading, modifierIcons, folding, foldRule, notSaved, finding, startView, stubs, crossSchema, deepLinks, emptySchema, dragging, placement, preview, whileLoading, arrangement, notes, editing, sharedNotes, undoing, ...keyJourneys, ...fitJourneys, ...escapeJourneys];
