@@ -19,6 +19,15 @@ import {
   isString,
 } from "../utils/guards";
 import { clamp } from "../utils/query";
+import {
+  fieldHint,
+  fieldTitle,
+  nodeText,
+  outputHint,
+  type NodeTexts,
+} from "./i18n";
+
+const CONNECTION_STATUS: NodeTexts = "triggers.connectionStatus";
 
 type Transition = "down" | "up";
 
@@ -205,32 +214,31 @@ const CONFIG_SCHEMA: JsonSchema = {
   properties: {
     connection: {
       type: "string",
-      title: "Connection",
-      description: "`own` or an external connection id",
+      title: fieldTitle("connection"),
+      description: fieldHint(CONNECTION_STATUS, "connection"),
       default: OWN_CONNECTION,
       maxLength: MAX_CONNECTION_LENGTH,
     },
     intervalSeconds: {
       type: "integer",
-      title: "Interval (seconds)",
-      description: "Time between probes, 30 to 3600",
+      title: fieldTitle("intervalSeconds"),
+      description: fieldHint(CONNECTION_STATUS, "intervalSeconds"),
       default: DEFAULT_INTERVAL_SECONDS,
       minimum: MIN_INTERVAL_SECONDS,
       maximum: MAX_INTERVAL_SECONDS,
     },
     failuresBeforeDown: {
       type: "integer",
-      title: "Failures before down",
-      description:
-        "Failed probes in a row before the connection counts as down",
+      title: fieldTitle("failuresBeforeDown"),
+      description: fieldHint(CONNECTION_STATUS, "failuresBeforeDown"),
       default: DEFAULT_FAILURES_BEFORE_DOWN,
       minimum: 1,
       maximum: MAX_FAILURES_BEFORE_DOWN,
     },
     fireOn: {
       type: "array",
-      title: "Fire on",
-      description: "Transitions to fire on",
+      title: fieldTitle("fireOn"),
+      description: fieldHint(CONNECTION_STATUS, "fireOn"),
       items: { type: "string", enum: [...TRANSITIONS] },
       default: [...TRANSITIONS],
       uniqueItems: true,
@@ -248,18 +256,18 @@ const OUTPUT_SCHEMA: JsonSchema = {
     previousStatus: {
       type: "string",
       enum: ["ok", "down", "unknown"],
-      description: "`unknown` when the first status seen is down",
+      description: outputHint(CONNECTION_STATUS, "previousStatus"),
     },
     latencyMs: { type: ["number", "null"] },
     error: {
       type: ["string", "null"],
-      description: "Why the connection is down; null when it is up",
+      description: outputHint(CONNECTION_STATUS, "error"),
     },
     since: { type: "string", format: "date-time" },
     checkedAt: { type: "string", format: "date-time" },
     deliveryId: {
       type: "string",
-      description: "Same for one transition seen twice; dedupe on it",
+      description: outputHint(CONNECTION_STATUS, "deliveryId"),
     },
   },
   required: [
@@ -309,8 +317,8 @@ export function createConnectionStatusTrigger(
 
   return {
     id: "database.connection-status",
-    name: "Connection status",
-    description: "Fires when a database connection goes down or comes back up",
+    name: nodeText(CONNECTION_STATUS, "name"),
+    description: nodeText(CONNECTION_STATUS, "description"),
     icon: "i-ph-plugs",
     cluster: "singleton",
     configSchema: CONFIG_SCHEMA,

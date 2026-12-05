@@ -9,6 +9,16 @@ import {
   type JsonValue,
 } from "../types/json";
 import { isString } from "../utils/guards";
+import {
+  fieldHint,
+  fieldTitle,
+  nodeText,
+  outputHint,
+  type NodeTexts,
+} from "./i18n";
+
+const ROW_DIFF: NodeTexts = "data.rowDiff";
+const FIELD_CHANGED: NodeTexts = "data.fieldChanged";
 
 /** A value a port resolves to; undefined when nothing is wired. */
 type NodeValue = PortValue | undefined;
@@ -174,45 +184,43 @@ function ignoredFields(raw: NodeValue): string[] {
     .filter(Boolean);
 }
 
-const ROW_PORTS = {
-  old: {
-    type: ["object", "null"],
-    title: "Old row",
-    description: "Row before the change (wire Table watch `old`)",
-    default: null,
-  },
-  new: {
-    type: ["object", "null"],
-    title: "New row",
-    description: "Row after the change (wire Table watch `new`)",
-    default: null,
-  },
-};
+function rowPorts(node: NodeTexts) {
+  return {
+    old: {
+      type: ["object", "null"],
+      title: fieldTitle("old"),
+      description: fieldHint(node, "old"),
+      default: null,
+    },
+    new: {
+      type: ["object", "null"],
+      title: fieldTitle("new"),
+      description: fieldHint(node, "new"),
+      default: null,
+    },
+  };
+}
 
-const COMPLETE_PORT = {
-  type: "boolean",
-  description:
-    "False when both rows are missing or the old row holds only its key (MongoDB without a pre-image); nothing is then reported as changed",
-};
+function completePort(node: NodeTexts) {
+  return { type: "boolean", description: outputHint(node, "complete") };
+}
 
 type RowDiffInput = { old?: NodeValue; new?: NodeValue; ignore?: NodeValue };
 
 export const rowDiffNode: DataNodeType<RowDiffInput, RowDiff & JsonObject> = {
   id: "database.row-diff",
   category: "database",
-  name: "Row diff",
-  description:
-    "Lists the fields that differ between the old and new rows of a Table watch event",
+  name: nodeText(ROW_DIFF, "name"),
+  description: nodeText(ROW_DIFF, "description"),
   icon: "i-ph-git-diff",
   inputSchema: {
     type: "object",
     properties: {
-      ...ROW_PORTS,
+      ...rowPorts(ROW_DIFF),
       ignore: {
         type: "string",
-        title: "Ignore",
-        description:
-          "Comma-separated top-level fields left out of the comparison, e.g. `updatedAt`",
+        title: fieldTitle("ignore"),
+        description: fieldHint(ROW_DIFF, "ignore"),
         default: "",
         maxLength: MAX_IGNORE_LENGTH,
       },
@@ -221,31 +229,34 @@ export const rowDiffNode: DataNodeType<RowDiffInput, RowDiff & JsonObject> = {
   outputSchema: {
     type: "object",
     properties: {
-      changed: { type: "boolean", description: "At least one field differs" },
+      changed: {
+        type: "boolean",
+        description: outputHint(ROW_DIFF, "changed"),
+      },
       fields: {
         type: "array",
         items: { type: "string" },
-        description: "Fields that differ (added, removed or changed), sorted",
+        description: outputHint(ROW_DIFF, "fields"),
       },
       added: {
         type: "array",
         items: { type: "string" },
-        description: "Fields only in the new row",
+        description: outputHint(ROW_DIFF, "added"),
       },
       removed: {
         type: "array",
         items: { type: "string" },
-        description: "Fields only in the old row",
+        description: outputHint(ROW_DIFF, "removed"),
       },
       before: {
         type: "object",
-        description: "Old values of the fields that differ (absent as null)",
+        description: outputHint(ROW_DIFF, "before"),
       },
       after: {
         type: "object",
-        description: "New values of the fields that differ (absent as null)",
+        description: outputHint(ROW_DIFF, "after"),
       },
-      complete: COMPLETE_PORT,
+      complete: completePort(ROW_DIFF),
     },
     required: [
       "changed",
@@ -287,18 +298,17 @@ export const fieldChangedNode: DataNodeType<
 > = {
   id: "database.field-changed",
   category: "database",
-  name: "Field changed",
-  description:
-    "Tells whether one field differs between the old and new rows, with both values",
+  name: nodeText(FIELD_CHANGED, "name"),
+  description: nodeText(FIELD_CHANGED, "description"),
   icon: "i-ph-arrows-left-right",
   inputSchema: {
     type: "object",
     properties: {
-      ...ROW_PORTS,
+      ...rowPorts(FIELD_CHANGED),
       field: {
         type: "string",
-        title: "Field",
-        description: "Field to compare; a dotted path reads a nested field",
+        title: fieldTitle("field"),
+        description: fieldHint(FIELD_CHANGED, "field"),
         minLength: 1,
         maxLength: MAX_FIELD_LENGTH,
       },
@@ -308,10 +318,13 @@ export const fieldChangedNode: DataNodeType<
   outputSchema: {
     type: "object",
     properties: {
-      changed: { type: "boolean", description: "The values differ" },
-      before: { description: "Value in the old row (null when absent)" },
-      after: { description: "Value in the new row (null when absent)" },
-      complete: COMPLETE_PORT,
+      changed: {
+        type: "boolean",
+        description: outputHint(FIELD_CHANGED, "changed"),
+      },
+      before: { description: outputHint(FIELD_CHANGED, "before") },
+      after: { description: outputHint(FIELD_CHANGED, "after") },
+      complete: completePort(FIELD_CHANGED),
     },
     required: ["changed", "before", "after", "complete"],
   },

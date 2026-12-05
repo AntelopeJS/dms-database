@@ -19,6 +19,15 @@ import {
   isRecord,
   isString,
 } from "../utils/guards";
+import {
+  fieldHint,
+  fieldTitle,
+  nodeText,
+  outputHint,
+  type NodeTexts,
+} from "./i18n";
+
+const TABLE_WATCH: NodeTexts = "triggers.tableWatch";
 
 type WatchEventType = "insert" | "update" | "delete";
 
@@ -349,9 +358,8 @@ export const tableWatchTrigger: TriggerType<
   TableWatchOutput
 > = {
   id: "database.table-watch",
-  name: "Table watch",
-  description:
-    "Fires on inserts, updates and deletes in a database table, in one instance or in every instance",
+  name: nodeText(TABLE_WATCH, "name"),
+  description: nodeText(TABLE_WATCH, "description"),
   icon: "i-ph-database",
   /**
    * The feed must be consumed exactly once cluster-wide; the automation
@@ -363,44 +371,41 @@ export const tableWatchTrigger: TriggerType<
     properties: {
       schema: {
         type: "string",
-        title: "Schema",
-        description: "Registered schema id, e.g. `dms`",
+        title: fieldTitle("schema"),
+        description: fieldHint(TABLE_WATCH, "schema"),
         maxLength: MAX_NAME_LENGTH,
       },
       table: {
         type: "string",
-        title: "Table",
-        description: "Table name inside the schema",
+        title: fieldTitle("table"),
+        description: fieldHint(TABLE_WATCH, "table"),
         maxLength: MAX_NAME_LENGTH,
       },
       eventTypes: {
         type: "array",
-        title: "Event types",
-        description: "Change types to fire on; omit for all",
+        title: fieldTitle("eventTypes"),
+        description: fieldHint(TABLE_WATCH, "eventTypes"),
         items: { type: "string", enum: [...EVENT_TYPES] },
         uniqueItems: true,
         minItems: 1,
       },
       instance: {
         type: "string",
-        title: "Instance",
-        description:
-          "Instance to watch, e.g. a tenant id; empty for the default instance",
+        title: fieldTitle("instance"),
+        description: fieldHint(TABLE_WATCH, "instance"),
         default: "",
         maxLength: 128,
       },
       allInstances: {
         type: "boolean",
-        title: "All instances",
-        description:
-          "Watch every instance through one feed; leave Instance empty",
+        title: fieldTitle("allInstances"),
+        description: fieldHint(TABLE_WATCH, "allInstances"),
         default: false,
       },
       includeAutomationWrites: {
         type: "boolean",
-        title: "Include automation writes",
-        description:
-          "Also fire on changes a procedure makes with Run saved query",
+        title: fieldTitle("includeAutomationWrites"),
+        description: fieldHint(TABLE_WATCH, "includeAutomationWrites"),
         default: false,
       },
     },
@@ -413,29 +418,26 @@ export const tableWatchTrigger: TriggerType<
       type: { type: "string", enum: [...EVENT_TYPES] },
       old: {
         type: ["object", "null"],
-        description:
-          "Row before the change (null on insert; may hold only the primary key when the store has no pre-image)",
+        description: outputHint(TABLE_WATCH, "old"),
       },
       new: {
         type: ["object", "null"],
-        description: "Row after the change (null on delete)",
+        description: outputHint(TABLE_WATCH, "new"),
       },
       schema: { type: "string" },
       table: { type: "string" },
       instance: {
         type: "string",
-        description: "Instance of the changed row; empty for the default",
+        description: outputHint(TABLE_WATCH, "instance"),
       },
       at: { type: "string", format: "date-time" },
       originProcedureId: {
         type: "string",
-        description:
-          "Procedure whose write made the change; only with Include automation writes",
+        description: outputHint(TABLE_WATCH, "originProcedureId"),
       },
       originRunId: {
         type: "string",
-        description:
-          "Run whose write made the change; only with Include automation writes",
+        description: outputHint(TABLE_WATCH, "originRunId"),
       },
     },
     required: ["type", "old", "new", "schema", "table", "instance", "at"],

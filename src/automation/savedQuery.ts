@@ -31,6 +31,15 @@ import {
   type NodeInput,
 } from "./inputs";
 import { runAsProcedureWrite } from "./origin";
+import {
+  fieldHint,
+  fieldTitle,
+  nodeText,
+  outputHint,
+  type NodeTexts,
+} from "./i18n";
+
+const RUN_SAVED_QUERY: NodeTexts = "actions.runSavedQuery";
 
 const MAX_QUERY_ID_LENGTH = 64;
 const DEFAULT_MAX_ROWS = 100;
@@ -146,31 +155,29 @@ async function run(
 
 export const runSavedQueryAction: ActionType<NodeInput, SavedQueryOutput> = {
   id: "database.run-saved-query",
-  name: "Run saved query",
-  description:
-    "Runs a query saved in the database console on the project's database. A query that writes runs only when allowed; a test run measures a write without making it",
+  name: nodeText(RUN_SAVED_QUERY, "name"),
+  description: nodeText(RUN_SAVED_QUERY, "description"),
   icon: "i-ph-play-circle",
   inputSchema: {
     type: "object",
     properties: {
       queryId: {
         type: "string",
-        title: "Saved query",
-        description: "Id of a query saved in the database console",
+        title: fieldTitle("queryId"),
+        description: fieldHint(RUN_SAVED_QUERY, "queryId"),
         minLength: 1,
         maxLength: MAX_QUERY_ID_LENGTH,
       },
       allowWrite: {
         type: "boolean",
-        title: "Allow write",
-        description:
-          "Lets a query that inserts, updates, replaces or deletes run; without it such a query fails the step",
+        title: fieldTitle("allowWrite"),
+        description: fieldHint(RUN_SAVED_QUERY, "allowWrite"),
         default: false,
       },
       maxRows: {
         type: "integer",
-        title: "Max rows",
-        description: "Rows returned at most, 1 to 1000",
+        title: fieldTitle("maxRows"),
+        description: fieldHint(RUN_SAVED_QUERY, "maxRows"),
         default: DEFAULT_MAX_ROWS,
         minimum: 1,
         maximum: MAX_ROWS,
@@ -186,23 +193,27 @@ export const runSavedQueryAction: ActionType<NodeInput, SavedQueryOutput> = {
         type: "string",
         enum: ["read", "insert", "update", "replace", "delete"],
       },
-      mutation: { type: "boolean", description: "Whether the query writes" },
+      mutation: {
+        type: "boolean",
+        description: outputHint(RUN_SAVED_QUERY, "mutation"),
+      },
       simulated: {
         type: "boolean",
-        description:
-          "True when a test run measured a write instead of running it",
+        description: outputHint(RUN_SAVED_QUERY, "simulated"),
       },
       rows: {
         type: "array",
         items: { type: "object" },
-        description: "Answered rows as JSON; empty when simulated",
+        description: outputHint(RUN_SAVED_QUERY, "rows"),
       },
       rowCount: {
         type: ["number", "null"],
-        description:
-          "Rows read, or rows changed; when simulated, rows the write would touch (null when unmeasurable)",
+        description: outputHint(RUN_SAVED_QUERY, "rowCount"),
       },
-      truncated: { type: "boolean", description: "More rows than Max rows" },
+      truncated: {
+        type: "boolean",
+        description: outputHint(RUN_SAVED_QUERY, "truncated"),
+      },
       durationMs: { type: "number" },
     },
     required: [

@@ -20,6 +20,15 @@ import {
   stringInput,
   type NodeInput,
 } from "./inputs";
+import {
+  fieldHint,
+  fieldTitle,
+  nodeText,
+  outputHint,
+  type NodeTexts,
+} from "./i18n";
+
+const HEALTH: NodeTexts = "actions.health";
 
 const NAME_LENGTH = 128;
 const DEFAULT_LARGEST_TABLES = 10;
@@ -47,22 +56,21 @@ const INPUT_SCHEMA: JsonSchema = {
   properties: {
     connection: {
       type: "string",
-      title: "Connection",
-      description: "`own` or an external connection id",
+      title: fieldTitle("connection"),
+      description: fieldHint(HEALTH, "connection"),
       default: OWN_CONNECTION,
       maxLength: NAME_LENGTH,
     },
     includeStats: {
       type: "boolean",
-      title: "Include stats",
-      description:
-        "Also count schemas, tables and rows when the connection is up (one count per table, cached 30 s; a failed count reads as 0)",
+      title: fieldTitle("includeStats"),
+      description: fieldHint(HEALTH, "includeStats"),
       default: true,
     },
     largestTables: {
       type: "integer",
-      title: "Largest tables",
-      description: "Tables listed by row count, 0 to 50",
+      title: fieldTitle("largestTables"),
+      description: fieldHint(HEALTH, "largestTables"),
       default: DEFAULT_LARGEST_TABLES,
       minimum: 0,
       maximum: MAX_LARGEST_TABLES,
@@ -78,12 +86,11 @@ const OUTPUT_SCHEMA: JsonSchema = {
     latencyMs: COUNT_OR_NULL,
     error: {
       type: ["string", "null"],
-      description: "Why the probe failed; null when ok",
+      description: outputHint(HEALTH, "error"),
     },
     driver: {
       type: ["string", "null"],
-      description:
-        "Configured label (own) or catalog engine and version (external)",
+      description: outputHint(HEALTH, "driver"),
     },
     checkedAt: { type: "string", format: "date-time" },
     schemaCount: COUNT_OR_NULL,
@@ -92,7 +99,7 @@ const OUTPUT_SCHEMA: JsonSchema = {
     indexCount: COUNT_OR_NULL,
     totalRows: {
       type: ["number", "null"],
-      description: "Rows of every table in its default instance",
+      description: outputHint(HEALTH, "totalRows"),
     },
     largestTables: {
       type: "array",
@@ -104,7 +111,7 @@ const OUTPUT_SCHEMA: JsonSchema = {
           rows: { type: "number" },
         },
       },
-      description: "Row counts, largest first; empty without stats",
+      description: outputHint(HEALTH, "largestTables"),
     },
   },
   required: [
@@ -137,9 +144,8 @@ export function createHealthAction(
 ): ActionType<NodeInput, HealthOutput> {
   return {
     id: "database.health",
-    name: "Database health",
-    description:
-      "Probes a database connection and reports its status, latency and size in tables and rows",
+    name: nodeText(HEALTH, "name"),
+    description: nodeText(HEALTH, "description"),
     icon: "i-ph-heartbeat",
     sideEffects: false,
     inputSchema: INPUT_SCHEMA,

@@ -70,7 +70,8 @@ function parseRefusalBody(body: string): RefusalBody | undefined {
 /**
  * A refusal's message as a run shows it: a `$dms_database.` translation key
  * becomes its English sentence, with each `{param}` filled from the
- * refusal's params; any other message stays as is.
+ * refusal's params and each literal such as `{'@'}` unescaped; any other
+ * message stays as is.
  */
 function readable(
   message: string,
@@ -79,10 +80,12 @@ function readable(
   if (!message.startsWith("$dms_database.")) return message;
   const sentence = englishSentence(message);
   if (sentence === undefined) return message;
-  return sentence.replaceAll(
-    /\{(\w+)\}/g,
-    (placeholder, name: string) => params.get(name) ?? placeholder,
-  );
+  return sentence
+    .replaceAll(
+      /\{(\w+)\}/g,
+      (placeholder, name: string) => params.get(name) ?? placeholder,
+    )
+    .replaceAll(/\{'([^']*)'\}/g, "$1");
 }
 
 function refusalMessage(refusal: HTTPResult): string {

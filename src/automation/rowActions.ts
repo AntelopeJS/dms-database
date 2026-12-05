@@ -17,41 +17,52 @@ import {
   stringInput,
   type NodeInput,
 } from "./inputs";
+import {
+  fieldHint,
+  fieldTitle,
+  nodeText,
+  outputHint,
+  type NodeTexts,
+} from "./i18n";
+
+const GET_ROW: NodeTexts = "actions.getRow";
+const COUNT_ROWS: NodeTexts = "actions.countRows";
 
 const NAME_LENGTH = 128;
 const MAX_ID_LENGTH = 512;
 const MAX_FILTERS = 20;
 const MAX_FILTER_LENGTH = 200;
 
-const TABLE_PORTS = {
-  connection: {
-    type: "string",
-    title: "Connection",
-    description: "`own` or an external connection id",
-    default: OWN_CONNECTION,
-    maxLength: NAME_LENGTH,
-  },
-  schema: {
-    type: "string",
-    title: "Schema",
-    description: "Registered schema id",
-    maxLength: NAME_LENGTH,
-  },
-  instance: {
-    type: "string",
-    title: "Instance",
-    description:
-      "Instance id, e.g. a tenant id; empty for the default instance",
-    default: "",
-    maxLength: NAME_LENGTH,
-  },
-  table: {
-    type: "string",
-    title: "Table",
-    description: "Table name in the schema",
-    maxLength: NAME_LENGTH,
-  },
-} satisfies Record<string, JsonSchema>;
+function tablePorts(node: NodeTexts) {
+  return {
+    connection: {
+      type: "string",
+      title: fieldTitle("connection"),
+      description: fieldHint(node, "connection"),
+      default: OWN_CONNECTION,
+      maxLength: NAME_LENGTH,
+    },
+    schema: {
+      type: "string",
+      title: fieldTitle("schema"),
+      description: fieldHint(node, "schema"),
+      maxLength: NAME_LENGTH,
+    },
+    instance: {
+      type: "string",
+      title: fieldTitle("instance"),
+      description: fieldHint(node, "instance"),
+      default: "",
+      maxLength: NAME_LENGTH,
+    },
+    table: {
+      type: "string",
+      title: fieldTitle("table"),
+      description: fieldHint(node, "table"),
+      maxLength: NAME_LENGTH,
+    },
+  } satisfies Record<string, JsonSchema>;
+}
 
 interface TableInput {
   connection: string;
@@ -80,19 +91,18 @@ type GetRowOutput = {
 
 export const getRowAction: ActionType<NodeInput, GetRowOutput> = {
   id: "database.get-row",
-  name: "Get row",
-  description:
-    "Reads one row of a table by its key. Reads storage directly: DMS hooks and field modifiers are not applied, and hashed or encrypted fields are left out",
+  name: nodeText(GET_ROW, "name"),
+  description: nodeText(GET_ROW, "description"),
   icon: "i-ph-magnifying-glass",
   sideEffects: false,
   inputSchema: {
     type: "object",
     properties: {
-      ...TABLE_PORTS,
+      ...tablePorts(GET_ROW),
       id: {
         type: "string",
-        title: "Id",
-        description: "Primary key value",
+        title: fieldTitle("id"),
+        description: fieldHint(GET_ROW, "id"),
         minLength: 1,
         maxLength: MAX_ID_LENGTH,
       },
@@ -102,15 +112,14 @@ export const getRowAction: ActionType<NodeInput, GetRowOutput> = {
   outputSchema: {
     type: "object",
     properties: {
-      found: { type: "boolean", description: "Whether the row exists" },
+      found: { type: "boolean", description: outputHint(GET_ROW, "found") },
       row: {
         type: ["object", "null"],
-        description:
-          "The row as JSON, dates as ISO strings, without hashed or encrypted fields; null when not found",
+        description: outputHint(GET_ROW, "row"),
       },
       primaryKey: {
         type: ["string", "null"],
-        description: "Key column; null when the table declares none",
+        description: outputHint(GET_ROW, "primaryKey"),
       },
     },
     required: ["found", "row", "primaryKey"],
@@ -165,36 +174,32 @@ type CountRowsOutput = { count: number };
 
 export const countRowsAction: ActionType<NodeInput, CountRowsOutput> = {
   id: "database.count-rows",
-  name: "Count rows",
-  description:
-    "Counts the rows of a table, optionally filtered, in one instance or in every instance",
+  name: nodeText(COUNT_ROWS, "name"),
+  description: nodeText(COUNT_ROWS, "description"),
   icon: "i-ph-hash",
   sideEffects: false,
   inputSchema: {
     type: "object",
     properties: {
-      ...TABLE_PORTS,
+      ...tablePorts(COUNT_ROWS),
       allInstances: {
         type: "boolean",
-        title: "All instances",
-        description:
-          "Count across every instance (own database only); leave Instance empty",
+        title: fieldTitle("allInstances"),
+        description: fieldHint(COUNT_ROWS, "allInstances"),
         default: false,
       },
       filters: {
         type: "object",
-        title: "Filters",
-        description:
-          'Column filters, all required: `{ "status": "is:paid", "name": "contains:ada" }`',
+        title: fieldTitle("filters"),
+        description: fieldHint(COUNT_ROWS, "filters"),
         default: {},
         maxProperties: MAX_FILTERS,
         additionalProperties: { type: "string", maxLength: MAX_FILTER_LENGTH },
       },
       search: {
         type: "string",
-        title: "Search",
-        description:
-          "Case-insensitive text found in any text, number or boolean column",
+        title: fieldTitle("search"),
+        description: fieldHint(COUNT_ROWS, "search"),
         default: "",
         maxLength: MAX_FILTER_LENGTH,
       },
@@ -204,7 +209,7 @@ export const countRowsAction: ActionType<NodeInput, CountRowsOutput> = {
   outputSchema: {
     type: "object",
     properties: {
-      count: { type: "number", description: "Rows that match" },
+      count: { type: "number", description: outputHint(COUNT_ROWS, "count") },
     },
     required: ["count"],
   },
