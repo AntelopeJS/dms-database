@@ -13,7 +13,7 @@
 		"build": "pnpm --dir ../playground exec ajs dms build",
 		"typecheck": "pnpm --dir \"${DMS_FRONTEND_WORKSPACE:?Set DMS_FRONTEND_WORKSPACE to the generated Inertia workspace}\" typecheck",
 		"format": "prettier --write .",
-		"lint": "pnpm -s run types && eslint . && node --input-type=module -e \"import { assertDmsComponents } from '@antelopejs/dms/checks/dms-components'; await assertDmsComponents({ layer: '.', sources: ['../src'] });\"",
+		"lint": "pnpm -s run types && eslint . && dms-no-suppressions && node --input-type=module -e \"import { assertDmsComponents } from '@antelopejs/dms/checks/dms-components'; await assertDmsComponents({ layer: '.', sources: ['../src'] });\"",
 		"lint:design": "pnpm -s run types && eslint .",
 		"lint:fix": "pnpm -s run types && eslint . --fix",
 		"types": "pnpm --dir .. exec ajs dms prepare-types -q --module frontend-vue --out frontend-vue/.dms-types",
