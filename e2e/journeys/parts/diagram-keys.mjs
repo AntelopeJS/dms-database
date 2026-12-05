@@ -1,5 +1,5 @@
 import { check, db, pick, text } from "../../database.mjs";
-import { box, byName, drag, nodes, openDiagram, savedLayout, savedNotes, tables, tablesUntil, near } from "./diagram-page.mjs";
+import { box, byName, drag, focusPane, openDiagram, savedLayout, savedNotes, tables, tablesUntil, near } from "./diagram-page.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -18,17 +18,6 @@ const HYDRATION_MS = 800;
 async function viewport(tab) {
   const found = await box(tab, "shop::products");
   return { x: found.x, y: found.y };
-}
-
-/**
- * Focus on the canvas pane, away from every control.
- *
- * @param {Tab} tab The tab
- */
-async function focusPane(tab) {
-  const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
-  await tab.page.mouse.click((canvas?.x ?? 0) + (canvas?.width ?? 0) - 20, (canvas?.y ?? 0) + (canvas?.height ?? 0) / 2);
-  await tab.page.waitForTimeout(300);
 }
 
 /**
@@ -146,47 +135,6 @@ export const panTool = {
     await ctx.verify("the arrow again", [
       check("the dragged table moved", (byName(moved, "orders")?.x ?? 0) > (byName(afterPan, "orders")?.x ?? 0) + 40, [byName(afterPan, "orders")?.x, byName(moved, "orders")?.x]),
       check("the view stayed", Math.abs(viewEnd.x - viewAfterV.x) <= 2 && Math.abs(viewEnd.y - viewAfterV.y) <= 2, [viewAfterV, viewEnd]),
-    ]);
-  },
-};
-
-/** @type {JourneyDef} */
-export const fitInside = {
-  id: "fit-view-keeps-every-table-inside-the-canvas",
-  title: "after zooming in, Shift+1 and the Fit the view button bring every table of a large schema back inside the canvas and clear of the floating bars",
-  entryPoint: "/modules/database/diagram Shift+1",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=dms-core");
-    const inside = async () => {
-      const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
-      const drawn = (await nodes(tab)).filter((entry) => entry.kind === "tableNode");
-      const boxes = [];
-      for (const entry of drawn) boxes.push({ name: entry.name, ...(await box(tab, entry.id)) });
-      const bars = [];
-      for (const handle of await tab.page.locator(".diagram-float, .diagram-legend, .dms-canvas-minimap, [role=toolbar]").all()) {
-        const rect = await handle.boundingBox();
-        if (rect && rect.width > 0 && rect.height > 0) bars.push(rect);
-      }
-      const hidden = (entry) => bars.some((bar) => entry.x < bar.x + bar.width && entry.x + entry.width > bar.x && entry.y < bar.y + bar.height && entry.y + entry.height > bar.y);
-      const out = boxes.filter((entry) => entry.x < (canvas?.x ?? 0) - 1 || entry.y < (canvas?.y ?? 0) - 1 || entry.x + entry.width > (canvas?.x ?? 0) + (canvas?.width ?? 0) + 1 || entry.y + entry.height > (canvas?.y ?? 0) + (canvas?.height ?? 0) + 1 || hidden(entry));
-      return { total: boxes.length, out: out.map((entry) => entry.name) };
-    };
-    await focusPane(tab);
-    await tab.page.keyboard.press("Shift+Digit0");
-    await tab.page.waitForTimeout(800);
-    const zoomed = await inside();
-    await tab.page.keyboard.press("Shift+Digit1");
-    await tab.page.waitForTimeout(1000);
-    const fitted = await inside();
-    await tab.page.keyboard.press("Shift+Digit0");
-    await tab.page.waitForTimeout(800);
-    await tab.page.getByRole("button", { name: "Fit the view", exact: true }).click();
-    await tab.page.waitForTimeout(1000);
-    const button = await inside();
-    await ctx.verify("fit view", [
-      check("at 100 % some of the twelve tables are outside the canvas", zoomed.total >= 12 && zoomed.out.length > 0, zoomed),
-      check("Shift+1 brings all of them inside", fitted.total === zoomed.total && fitted.out.length === 0, fitted),
-      check("the button does the same", button.total === zoomed.total && button.out.length === 0, button),
     ]);
   },
 };
@@ -314,4 +262,4 @@ export const arrowOrigin = {
   },
 };
 
-export const keyJourneys = [arrowOrigin, escape, inspector, findKey, panTool, fitInside, shortcutsPage, restart];
+export const keyJourneys = [arrowOrigin, escape, inspector, findKey, panTool, shortcutsPage, restart];

@@ -20,7 +20,7 @@ import {
 import {
 	boundsOf,
 	DEFAULT_ASPECT,
-	fitZoom,
+	fitViewport,
 	linkedGroups,
 	overlaps,
 	PACK_GAP,
@@ -400,26 +400,46 @@ describe('folded tables', () => {
 
 describe('start view', () => {
 	const size = { width: 1600, height: 900 }
+	const insets = { top: 80, right: 24, bottom: 150, left: 24 }
 
-	it('fits the diagram when it reads at 40% or closer', () => {
-		const bounds = { x: 0, y: 0, width: 2000, height: 1000 }
-		expect(fitZoom(bounds, size, 0.25)).toBeCloseTo(0.64)
-		expect(startViewport(bounds, 0.64, 0.4, { x: 32, y: 80 })).toBeNull()
+	it('fits the diagram in the room the bars leave', () => {
+		const bounds = { x: 100, y: 50, width: 2000, height: 1000 }
+		const view = fitViewport(bounds, size, insets, 1)
+		expect(view.zoom).toBeCloseTo(0.67)
+		expect(view.y + bounds.y * view.zoom).toBeGreaterThanOrEqual(insets.top)
+		expect(view.y + (bounds.y + bounds.height) * view.zoom).toBeLessThanOrEqual(
+			size.height - insets.bottom,
+		)
+		expect(view.x + bounds.x * view.zoom).toBeGreaterThanOrEqual(insets.left)
+		expect(view.x + (bounds.x + bounds.width) * view.zoom).toBeLessThanOrEqual(
+			size.width - insets.right,
+		)
 	})
 
-	it('starts at 40% on the top-left corner of a larger one', () => {
+	it('never zooms in past the cap', () => {
+		const bounds = { x: 0, y: 0, width: 300, height: 200 }
+		expect(fitViewport(bounds, size, insets, 1).zoom).toBe(1)
+	})
+
+	it('starts on the fit when the diagram reads at 20% or closer', () => {
+		const bounds = { x: 0, y: 0, width: 2000, height: 1000 }
+		const fit = fitViewport(bounds, size, insets, 1)
+		expect(startViewport(bounds, fit, 0.2, insets)).toBe(fit)
+	})
+
+	it('starts at 20% on the top-left corner of a larger one', () => {
 		const bounds = { x: -100, y: 50, width: 12000, height: 6000 }
-		const zoom = fitZoom(bounds, size, 0.25)
-		expect(zoom).toBeLessThan(0.4)
-		expect(startViewport(bounds, zoom, 0.4, { x: 32, y: 80 })).toEqual({
-			x: 32 + 100 * 0.4,
-			y: 80 - 50 * 0.4,
-			zoom: 0.4,
+		const fit = fitViewport(bounds, size, insets, 1)
+		expect(fit.zoom).toBeLessThan(0.2)
+		expect(startViewport(bounds, fit, 0.2, insets)).toEqual({
+			x: 24 + 100 * 0.2,
+			y: 80 - 50 * 0.2,
+			zoom: 0.2,
 		})
 	})
 
-	it('reads the example schema at 40% or closer on a wide screen', () => {
+	it('reads the example schema at 20% or closer on a wide screen', () => {
 		const bounds = boundsOf([...rects(APP, layOutSchema(APP)).values()])
-		expect(fitZoom(bounds, size, 0.25)).toBeGreaterThan(0.2)
+		expect(fitViewport(bounds, size, insets, 1).zoom).toBeGreaterThan(0.2)
 	})
 })

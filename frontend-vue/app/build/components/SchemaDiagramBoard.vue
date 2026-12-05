@@ -342,11 +342,13 @@ const canRedo = computed(
 	() => historyRevision.value >= 0 && history.canRedo && !preview.value,
 )
 
-/** Gives the canvas the focus a disabling button dropped, so H, V and Ctrl+Z keep working. */
+/**
+ * Gives the canvas the focus a button that disabled or removed itself held, so
+ * H, V and Ctrl+Z keep working. A field or a dialog keeps the focus it has.
+ */
 function restoreCanvasFocus() {
 	void nextTick(() => {
-		if (document.activeElement && document.activeElement !== document.body)
-			return
+		if (!canvasOwnsKey(document.activeElement, canvasWrapper.value)) return
 		canvasWrapper.value
 			?.querySelector<HTMLElement>('.dms-flow-canvas')
 			?.focus({ preventScroll: true })
@@ -399,6 +401,7 @@ function keepLayout() {
 	const from = preview.value.from
 	preview.value = null
 	record({ kind: 'layout', from, to: clonePositions(state.positions) })
+	restoreCanvasFocus()
 }
 
 function discardLayout() {
@@ -407,6 +410,7 @@ function discardLayout() {
 	layoutBasis.value = preview.value.basis
 	preview.value = null
 	render()
+	restoreCanvasFocus()
 }
 
 function onNodeClick({ node }: NodeMouseEvent) {
