@@ -491,7 +491,7 @@ defineExpose({ focus: () => view?.focus() })
 				:key="snippet.label"
 				color="neutral"
 				variant="ghost"
-				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted hover:bg-elevated text-2xs h-auto rounded border px-1.5 py-0.5 font-mono font-normal active:scale-100"
+				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted hover:bg-elevated text-2xs rounded border px-1.5 py-0.5 font-mono font-normal"
 				:label="snippet.label"
 				@click="insertSnippet(snippet)"
 			/>

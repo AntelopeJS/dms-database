@@ -117,7 +117,7 @@ onBeforeUnmount(() => detachResize?.())
 			<UButton
 				color="neutral"
 				variant="link"
-				class="hover:text-highlighted h-auto min-w-0 flex-1 rounded-none p-0 text-left font-mono text-xs font-normal active:scale-100"
+				class="hover:text-highlighted min-w-0 flex-1 rounded-none p-0 text-left font-mono text-xs font-normal"
 				:class="role === 'relation' ? 'text-primary' : 'text-toned'"
 				:label="column.name"
 				:title="t('dms_database.data.grid.sort_hint')"
@@ -138,7 +138,7 @@ onBeforeUnmount(() => detachResize?.())
 					size="xs"
 					icon="i-ph-funnel"
 					:ui="{ leadingIcon: 'size-3' }"
-					class="h-auto w-auto rounded p-0.5 transition-opacity active:scale-100"
+					class="rounded p-0.5 transition-opacity"
 					:class="
 						filter
 							? 'text-primary opacity-100'
