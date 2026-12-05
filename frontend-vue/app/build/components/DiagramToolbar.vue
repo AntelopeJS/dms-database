@@ -22,7 +22,7 @@ const { t } = useI18n()
 <template>
 	<div class="diagram-float">
 		<span
-			class="flex items-center gap-1.5 px-2 font-mono text-[11.5px]"
+			class="flex items-center gap-1.5 px-2 font-mono text-xs"
 			:class="saveState === 'error' ? 'text-error' : 'text-dimmed'"
 			:title="savedLabel"
 			role="status"

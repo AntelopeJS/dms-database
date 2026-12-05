@@ -95,9 +95,13 @@ function add() {
 			>
 				{{ chip.filter.value }}
 			</span>
-			<button
-				type="button"
-				class="text-dimmed hover:text-highlighted hover:bg-default border-default h-full border-l px-1.5"
+			<UButton
+				color="neutral"
+				variant="ghost"
+				size="xs"
+				icon="i-ph-x"
+				:ui="{ leadingIcon: 'size-3' }"
+				class="text-dimmed hover:text-highlighted hover:bg-default border-default h-full w-auto rounded-none border-l px-1.5 py-0 active:scale-100"
 				:aria-label="
 					t('dms_database.data.filters.remove_chip', { column: chip.field })
 				"
@@ -105,9 +109,7 @@ function add() {
 					t('dms_database.data.filters.remove_chip', { column: chip.field })
 				"
 				@click="emit('set', chip.field, null)"
-			>
-				<UIcon name="i-ph-x" class="size-3" />
-			</button>
+			/>
 		</span>
 		<UPopover v-model:open="addOpen">
 			<UButton

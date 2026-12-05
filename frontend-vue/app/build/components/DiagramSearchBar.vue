@@ -60,7 +60,7 @@ defineExpose({
 				<template #trailing>
 					<span
 						v-if="searchPosition"
-						class="text-dimmed font-mono text-[11px] tabular-nums"
+						class="text-dimmed text-2xs font-mono tabular-nums"
 					>
 						{{ searchPosition }}
 					</span>

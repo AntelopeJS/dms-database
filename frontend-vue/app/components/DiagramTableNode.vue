@@ -46,11 +46,11 @@ const rows = computed(() =>
 
 <template>
 	<div
-		class="diagram-table-node bg-default w-[232px] cursor-grab rounded-md border text-xs shadow-sm transition-[opacity,border-color,box-shadow]"
+		class="diagram-table-node bg-default w-[232px] cursor-grab rounded-md border text-xs transition-[opacity,border-color,box-shadow]"
 		:class="[
 			data.selected
-				? 'border-primary ring-primary/30 shadow-[0_0_0_3px_var(--ui-color-primary-500)]/20 ring-2'
-				: 'border-accented',
+				? 'border-primary text-primary shadow-halo-sm'
+				: 'border-accented shadow-sm',
 			data.dimmed ? 'opacity-45' : '',
 		]"
 	>
@@ -68,9 +68,7 @@ const rows = computed(() =>
 			class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
 		>
 			<UIcon name="i-ph-table" class="text-primary size-[15px] shrink-0" />
-			<span
-				class="text-highlighted truncate font-mono text-[12.5px] font-semibold"
-			>
+			<span class="text-highlighted truncate font-mono text-xs font-semibold">
 				{{ data.tableName }}
 			</span>
 		</div>
@@ -109,14 +107,13 @@ const rows = computed(() =>
 					class="text-dimmed size-3 shrink-0"
 					:title="modifier.labelKey ? $t(modifier.labelKey) : modifier.id"
 				/>
-				<span class="text-dimmed ml-auto max-w-24 truncate pl-2 text-[10.5px]">
+				<span class="text-dimmed text-2xs ml-auto max-w-24 truncate pl-2">
 					{{ row.type }}
 				</span>
 			</li>
 			<li v-if="data.foldable" class="h-6">
-				<button
-					type="button"
-					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary flex h-full w-full cursor-pointer items-center gap-1.5 pr-2.5 pl-3 font-mono text-[11px] focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+				<DmsRowButton
+					class="nodrag text-muted hover:text-highlighted text-2xs h-full gap-1.5 py-0 pr-2.5 pl-3 font-mono"
 					:aria-expanded="data.expanded"
 					@click.stop="data.onToggleColumns(data.tableName)"
 					@dblclick.stop
@@ -130,7 +127,7 @@ const rows = computed(() =>
 							? $t('dms_database.diagram.columns.fold')
 							: $t('dms_database.diagram.columns.more', data.hiddenCount)
 					}}
-				</button>
+				</DmsRowButton>
 			</li>
 		</ul>
 	</div>

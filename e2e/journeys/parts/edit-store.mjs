@@ -101,7 +101,7 @@ const typedValues = {
     const vipBefore = (await cellState(customerTab, firstCustomer, "vip")).text;
     const vipFlipped = vipBefore === "true" ? "false" : "true";
     await (await cellOf(customerTab, firstCustomer, "vip")).dblclick();
-    await customerTab.select({ role: "combobox", name: "Value of vip" }, vipFlipped);
+    await customerTab.choose(vipFlipped);
     const vip = await settle(() => cellState(customerTab, firstCustomer, "vip"), (state) => state.struck !== "");
     await saveStaged(customerTab);
     await settle(() => savedNotice(customerTab), (content) => /saved/.test(content));

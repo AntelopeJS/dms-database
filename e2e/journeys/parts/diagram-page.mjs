@@ -103,7 +103,7 @@ export async function nodes(tab) {
         width: element instanceof HTMLElement ? element.offsetWidth : 0,
         height: element instanceof HTMLElement ? element.offsetHeight : 0,
         lines: element instanceof HTMLElement ? element.innerText.split("\n").map((line) => line.trim()).filter(Boolean) : [],
-        selected: element.querySelector(".ring-primary\\/30") !== null,
+        selected: element.querySelector(".shadow-halo-sm") !== null,
         rows: [...element.querySelectorAll("li")]
           .filter((item) => item.querySelector("button") === null)
           .map((item) => {
