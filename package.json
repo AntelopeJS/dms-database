@@ -65,7 +65,7 @@
     "checks": "antelopejs-checks",
     "checks:prepare": "pnpm --dir frontend-vue -s run types",
     "size": "antelopejs-check-size",
-    "sync": "antelopejs-sync",
+        "sync": "antelopejs-sync",
     "sync:check": "antelopejs-sync --check",
     "format:check": "oxfmt --check .",
     "suppressions": "antelopejs-suppressions",
