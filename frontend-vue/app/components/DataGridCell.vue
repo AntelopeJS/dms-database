@@ -116,7 +116,6 @@ function cancel() {
 				class="bg-default text-default h-auto w-full rounded-none px-2 py-1 font-mono text-xs md:text-xs"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				@change="commit('enter')"
-				@keydown.esc.stop="cancel"
 				@keydown.stop
 				@blur="commit('blur')"
 			/>

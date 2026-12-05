@@ -198,18 +198,12 @@ export class Tab {
     );
   }
 
-  /** Chooses the option of a select by its label, opening its listbox first unless one is open. */
-  select(target: Target, label: string): Promise<void> {
-    return this.#act(
-      `select ${label} in ${describeTarget(target)}`,
-      false,
-      async () => {
-        if (!(await this.page.getByRole("listbox").isVisible()))
-          await locate(this.page, target).click({ timeout: ACTION_TIMEOUT_MS });
-        await this.page
-          .getByRole("option", { name: label, exact: true })
-          .click({ timeout: ACTION_TIMEOUT_MS });
-      },
+  /** Chooses an option of the open listbox by its label, such as the one a boolean cell editor opens. */
+  choose(label: string): Promise<void> {
+    return this.#act(`choose ${label}`, false, () =>
+      this.page
+        .getByRole("option", { name: label, exact: true })
+        .click({ timeout: ACTION_TIMEOUT_MS }),
     );
   }
 
