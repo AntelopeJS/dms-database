@@ -198,17 +198,12 @@ export class Tab {
     );
   }
 
-  /** Chooses the option of a native select by its label. */
-  select(target: Target, label: string): Promise<void> {
-    return this.#act(
-      `select ${label} in ${describeTarget(target)}`,
-      false,
-      async () => {
-        await locate(this.page, target).selectOption(
-          { label },
-          { timeout: ACTION_TIMEOUT_MS },
-        );
-      },
+  /** Chooses an option of the open listbox by its label, such as the one a boolean cell editor opens. */
+  choose(label: string): Promise<void> {
+    return this.#act(`choose ${label}`, false, () =>
+      this.page
+        .getByRole("option", { name: label, exact: true })
+        .click({ timeout: ACTION_TIMEOUT_MS }),
     );
   }
 

@@ -50,9 +50,13 @@ const sizeTag = computed(() => {
 
 const draft = ref('')
 const boolDraft = ref(false)
-const cellInput = useTemplateRef<HTMLInputElement | HTMLSelectElement>(
-	'cellInput',
+const textInput = useTemplateRef<{ inputRef: HTMLInputElement | null }>(
+	'textInput',
 )
+const BOOLEAN_ITEMS = [
+	{ label: 'true', value: true },
+	{ label: 'false', value: false },
+]
 const cancelling = ref(false)
 
 watch(
@@ -63,8 +67,9 @@ watch(
 		if (isBoolean(shown.value)) boolDraft.value = shown.value
 		else draft.value = draftText(shown.value)
 		await nextTick()
-		cellInput.value?.focus()
-		if (cellInput.value instanceof HTMLInputElement) cellInput.value.select()
+		const field = textInput.value?.inputRef
+		field?.focus()
+		field?.select()
 	},
 )
 
@@ -80,8 +85,8 @@ function cancel() {
 </script>
 
 <template>
-	<td
-		class="border-default relative border-r border-b p-0 align-middle"
+	<div
+		class="relative"
 		:class="[
 			invalid
 				? 'ring-error ring-2 ring-inset'
@@ -102,26 +107,28 @@ function cancel() {
 		@dblclick="editable && emit('start-edit')"
 	>
 		<template v-if="editing">
-			<select
+			<USelect
 				v-if="typeof shown === 'boolean'"
-				ref="cellInput"
 				v-model="boolDraft"
-				class="bg-default w-full px-2 py-1 font-mono text-xs outline-none"
+				:items="BOOLEAN_ITEMS"
+				default-open
+				variant="none"
+				class="bg-default text-default h-auto w-full rounded-none px-2 py-1 font-mono text-xs md:text-xs"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				@change="commit('enter')"
-				@keydown.esc.stop="cancel"
 				@keydown.stop
 				@blur="commit('blur')"
-			>
-				<option :value="true">true</option>
-				<option :value="false">false</option>
-			</select>
-			<input
+			/>
+			<UInput
 				v-else
-				ref="cellInput"
+				ref="textInput"
 				v-model="draft"
 				type="text"
-				class="bg-default w-full px-2 py-1 font-mono text-xs outline-none"
+				variant="none"
+				class="w-full"
+				:ui="{
+					base: 'bg-default text-default rounded-none px-2 py-1 font-mono text-xs md:text-xs',
+				}"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				:title="$t('dms_database.data.grid.null_hint')"
 				:aria-invalid="invalid ? true : undefined"
@@ -190,5 +197,5 @@ function cancel() {
 				class="text-primary size-3 shrink-0"
 			/>
 		</div>
-	</td>
+	</div>
 </template>

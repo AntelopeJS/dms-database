@@ -11,6 +11,7 @@ let lastTab: InspectorTab = 'columns'
 </script>
 
 <script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
 import { useClipboard } from '@vueuse/core'
 import {
 	findTableIn,
@@ -141,6 +142,37 @@ const columns = computed(() => {
 		}
 	})
 })
+
+type InspectorColumn = (typeof columns.value)[number]
+
+function roleClass(column: InspectorColumn): string {
+	return COLUMN_ROLE_CLASSES[column.role]
+}
+
+const COLUMN_TABLE_UI = {
+	root: 'overflow-visible',
+	base: 'w-full min-w-[30rem] text-sm',
+	tbody: 'divide-default/60',
+	th: 'text-dimmed h-auto bg-transparent px-3 py-2 text-left font-sans text-xs font-semibold tracking-normal normal-case first:ps-0 last:pe-0',
+	td: 'h-auto px-3 py-2 text-sm whitespace-normal first:ps-0 last:pe-0',
+}
+
+const columnTable = computed<TableColumn<InspectorColumn>[]>(() => [
+	{
+		accessorKey: 'name',
+		header: t('dms_database.inspector.cols.column'),
+		meta: {
+			class: { td: 'text-highlighted pr-3 font-mono text-xs break-all' },
+		},
+	},
+	{ id: 'type', header: t('dms_database.inspector.cols.type') },
+	{ id: 'nullable', header: t('dms_database.inspector.cols.null') },
+	{
+		id: 'modifiers',
+		header: t('dms_database.inspector.cols.notes'),
+		meta: { class: { td: 'text-muted pl-3 text-xs' } },
+	},
+])
 
 const indexes = computed(() =>
 	Object.entries(table.value?.indexes ?? {}).map(([name, index]) => ({
@@ -388,68 +420,39 @@ async function copyName() {
 				class="min-w-0 overflow-x-auto"
 				data-columns-scroller
 			>
-				<table class="w-full min-w-[30rem] text-sm">
-					<thead>
-						<tr class="border-default border-b text-left">
-							<th class="text-dimmed py-2 pr-3 text-xs font-semibold">
-								{{ t('dms_database.inspector.cols.column') }}
-							</th>
-							<th class="text-dimmed px-3 py-2 text-xs font-semibold">
-								{{ t('dms_database.inspector.cols.type') }}
-							</th>
-							<th class="text-dimmed px-3 py-2 text-xs font-semibold">
-								{{ t('dms_database.inspector.cols.null') }}
-							</th>
-							<th class="text-dimmed py-2 pl-3 text-xs font-semibold">
-								{{ t('dms_database.inspector.cols.notes') }}
-							</th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr
-							v-for="column in columns"
-							:key="column.name"
-							class="border-default/60 border-b last:border-0"
+				<UTable :data="columns" :columns="columnTable" :ui="COLUMN_TABLE_UI">
+					<template #type-cell="{ row }">
+						<span
+							class="inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap"
+							:class="roleClass(row.original)"
 						>
-							<td
-								class="text-highlighted py-2 pr-3 font-mono text-xs break-all"
-							>
-								{{ column.name }}
-							</td>
-							<td class="px-3 py-2">
-								<span
-									class="inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap"
-									:class="COLUMN_ROLE_CLASSES[column.role]"
-								>
-									<UIcon :name="column.icon" class="size-3.5 shrink-0" />
-									{{ column.label }}
-								</span>
-							</td>
-							<td class="px-3 py-2">
-								<span
-									class="font-mono text-xs"
-									:class="column.nullable ? 'text-toned' : 'text-dimmed'"
-								>
-									{{
-										column.nullable
-											? t('dms_database.inspector.cols.nullable')
-											: t('dms_database.inspector.cols.not_nullable')
-									}}
-								</span>
-							</td>
-							<td class="text-muted py-2 pl-3 text-xs">
-								<span
-									v-for="modifier in column.modifiers"
-									:key="modifier.id"
-									class="mr-2 inline-flex items-center gap-1"
-								>
-									<UIcon :name="modifier.icon" class="size-3.5" />
-									{{ modifier.labelKey ? t(modifier.labelKey) : modifier.id }}
-								</span>
-							</td>
-						</tr>
-					</tbody>
-				</table>
+							<UIcon :name="row.original.icon" class="size-3.5 shrink-0" />
+							{{ row.original.label }}
+						</span>
+					</template>
+					<template #nullable-cell="{ row }">
+						<span
+							class="font-mono text-xs"
+							:class="row.original.nullable ? 'text-toned' : 'text-dimmed'"
+						>
+							{{
+								row.original.nullable
+									? t('dms_database.inspector.cols.nullable')
+									: t('dms_database.inspector.cols.not_nullable')
+							}}
+						</span>
+					</template>
+					<template #modifiers-cell="{ row }">
+						<span
+							v-for="modifier in row.original.modifiers"
+							:key="modifier.id"
+							class="mr-2 inline-flex items-center gap-1"
+						>
+							<UIcon :name="modifier.icon" class="size-3.5" />
+							{{ modifier.labelKey ? t(modifier.labelKey) : modifier.id }}
+						</span>
+					</template>
+				</UTable>
 			</div>
 
 			<div v-else-if="tab === 'indexes'" class="grid gap-2">
@@ -500,11 +503,12 @@ async function copyName() {
 							})
 						"
 					/>
-					<button
+					<UButton
 						v-for="relation in outgoing"
 						:key="relation.key"
-						type="button"
-						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs"
+						color="neutral"
+						variant="ghost"
+						class="border-default hover:bg-elevated/50 grid h-auto w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs font-normal active:scale-100"
 						@click="follow(relation.target)"
 					>
 						<span class="text-toned truncate">{{ relation.from }}</span>
@@ -513,7 +517,7 @@ async function copyName() {
 						<span class="text-dimmed text-2xs">
 							{{ relation.cardinality }}
 						</span>
-					</button>
+					</UButton>
 					<p v-if="outgoing.length === 0" class="text-dimmed text-sm">
 						{{ t('dms_database.inspector.relations.none_out') }}
 					</p>
@@ -526,11 +530,12 @@ async function copyName() {
 							})
 						"
 					/>
-					<button
+					<UButton
 						v-for="relation in incoming"
 						:key="relation.key"
-						type="button"
-						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs"
+						color="neutral"
+						variant="ghost"
+						class="border-default hover:bg-elevated/50 grid h-auto w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 text-left font-mono text-xs font-normal active:scale-100"
 						@click="follow(relation.target)"
 					>
 						<span class="text-info truncate">{{ relation.from }}</span>
@@ -539,7 +544,7 @@ async function copyName() {
 						<span class="text-dimmed text-2xs">
 							{{ relation.cardinality }}
 						</span>
-					</button>
+					</UButton>
 					<p v-if="incoming.length === 0" class="text-dimmed text-sm">
 						{{ t('dms_database.inspector.relations.none_in') }}
 					</p>

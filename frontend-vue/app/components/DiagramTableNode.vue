@@ -49,7 +49,7 @@ const rows = computed(() =>
 		class="diagram-table-node bg-default w-[232px] cursor-grab rounded-md border text-xs shadow-sm transition-[opacity,border-color,box-shadow]"
 		:class="[
 			data.selected
-				? 'border-primary ring-primary/30 shadow-[0_0_0_3px_var(--ui-color-primary-500)]/20 ring-2'
+				? 'border-primary ring-primary/30 ring-3'
 				: 'border-accented',
 			data.dimmed ? 'opacity-45' : '',
 		]"
@@ -112,9 +112,10 @@ const rows = computed(() =>
 				</span>
 			</li>
 			<li v-if="data.foldable" class="h-6">
-				<button
-					type="button"
-					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary text-2xs flex h-full w-full cursor-pointer items-center gap-1.5 pr-2.5 pl-3 font-mono focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset"
+				<UButton
+					color="neutral"
+					variant="ghost"
+					class="nodrag text-muted hover:text-highlighted hover:bg-elevated focus-visible:ring-primary text-2xs h-full w-full justify-start gap-1.5 rounded-none py-0 pr-2.5 pl-3 font-mono font-normal focus-visible:ring-2 focus-visible:ring-inset active:scale-100"
 					:aria-expanded="data.expanded"
 					@click.stop="data.onToggleColumns(data.tableName)"
 					@dblclick.stop
@@ -128,7 +129,7 @@ const rows = computed(() =>
 							? $t('dms_database.diagram.columns.fold')
 							: $t('dms_database.diagram.columns.more', data.hiddenCount)
 					}}
-				</button>
+				</UButton>
 			</li>
 		</ul>
 	</div>

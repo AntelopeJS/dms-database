@@ -99,17 +99,20 @@ function connect() {
 				:disabled="!collapsed"
 				:content="{ side: 'right' }"
 			>
-				<button
-					type="button"
-					class="border-default bg-elevated text-highlighted hover:border-accented focus-visible:ring-primary relative flex items-center gap-2.5 rounded-md border text-left transition-colors duration-150 focus-visible:ring-2 focus-visible:outline-none"
+				<UButton
+					color="neutral"
+					variant="ghost"
+					class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated focus-visible:ring-primary relative gap-2.5 rounded-md border text-left font-normal duration-150 focus-visible:ring-2 active:scale-100"
 					:class="
-						collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-[9px]'
+						collapsed
+							? 'size-9 justify-center p-1'
+							: 'h-auto w-full px-2.5 py-2.25'
 					"
 					:aria-label="`${t(`${KEYS}.label`)}: ${selectedName}`"
 					:aria-busy="switchingId !== null || undefined"
 				>
 					<span
-						class="from-primary-500 to-primary-600 inline-flex size-[26px] shrink-0 items-center justify-center rounded-md bg-linear-to-br text-white"
+						class="from-primary-500 to-primary-600 text-inverted inline-flex size-[26px] shrink-0 items-center justify-center rounded-md bg-linear-to-br"
 					>
 						<UIcon
 							:name="switchingId !== null ? 'i-ph-spinner-gap' : triggerIcon"
@@ -122,11 +125,11 @@ function connect() {
 							<DatabaseSubtitle
 								:text="triggerCaption"
 								:access="triggerAccess"
-								class="text-primary text-3xs font-mono tracking-[0.08em] uppercase"
+								class="text-primary text-3xs font-mono tracking-widest uppercase"
 							/>
 							<span class="flex min-w-0 items-center gap-1.5">
 								<span
-									class="text-highlighted min-w-0 truncate text-sm font-semibold tracking-[-0.01em]"
+									class="text-highlighted min-w-0 truncate text-sm font-semibold"
 									data-database-trigger-name
 								>
 									{{ triggerLabel }}
@@ -146,7 +149,7 @@ function connect() {
 							class="text-dimmed ml-auto size-4 shrink-0"
 						/>
 					</template>
-				</button>
+				</UButton>
 			</UTooltip>
 
 			<template #content>
