@@ -49,7 +49,7 @@ const rows = computed(() =>
 		class="diagram-table-node bg-default w-[232px] cursor-grab rounded-md border text-xs transition-[opacity,border-color,box-shadow]"
 		:class="[
 			data.selected
-				? 'border-primary text-primary shadow-halo'
+				? 'border-primary text-primary shadow-halo-sm'
 				: 'border-accented shadow-sm',
 			data.dimmed ? 'opacity-45' : '',
 		]"
