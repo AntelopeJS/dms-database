@@ -650,6 +650,168 @@
 			"run": "Run the query",
 			"save": "Save the query",
 			"complete": "Complete the query"
+		},
+		"automation": {
+			"fields": {
+				"schema": "Schema",
+				"table": "Table",
+				"eventTypes": "Event types",
+				"instance": "Instance",
+				"allInstances": "All instances",
+				"includeAutomationWrites": "Include automation writes",
+				"connection": "Connection",
+				"intervalSeconds": "Interval (seconds)",
+				"failuresBeforeDown": "Failures before down",
+				"fireOn": "Fire on",
+				"id": "Id",
+				"filters": "Filters",
+				"search": "Search",
+				"queryId": "Saved query",
+				"allowWrite": "Allow write",
+				"maxRows": "Max rows",
+				"includeStats": "Include stats",
+				"largestTables": "Largest tables",
+				"old": "Old row",
+				"new": "New row",
+				"ignore": "Ignore",
+				"field": "Field"
+			},
+			"triggers": {
+				"tableWatch": {
+					"name": "Table watch",
+					"description": "Fires on inserts, updates and deletes in a database table, in one instance or in every instance",
+					"fields": {
+						"schema": "Registered schema id, e.g. `dms`",
+						"table": "Table name inside the schema",
+						"eventTypes": "Change types to fire on; omit for all",
+						"instance": "Instance to watch, e.g. a tenant id; empty for the default instance",
+						"allInstances": "Watch every instance through one feed; leave Instance empty",
+						"includeAutomationWrites": "Also fire on changes a procedure makes with Run saved query"
+					},
+					"outputs": {
+						"old": "Row before the change (null on insert; may hold only the primary key when the store has no pre-image)",
+						"new": "Row after the change (null on delete)",
+						"instance": "Instance of the changed row; empty for the default",
+						"originProcedureId": "Procedure whose write made the change; only with Include automation writes",
+						"originRunId": "Run whose write made the change; only with Include automation writes"
+					}
+				},
+				"connectionStatus": {
+					"name": "Connection status",
+					"description": "Fires when a database connection goes down or comes back up",
+					"fields": {
+						"connection": "`own` or an external connection id",
+						"intervalSeconds": "Time between probes, 30 to 3600",
+						"failuresBeforeDown": "Failed probes in a row before the connection counts as down",
+						"fireOn": "Transitions to fire on"
+					},
+					"outputs": {
+						"previousStatus": "`unknown` when the first status seen is down",
+						"error": "Why the connection is down; null when it is up",
+						"deliveryId": "Same for one transition seen twice; dedupe on it"
+					}
+				}
+			},
+			"actions": {
+				"getRow": {
+					"name": "Get row",
+					"description": "Reads one row of a table by its key. Reads storage directly: DMS hooks and field modifiers are not applied, and hashed or encrypted fields are left out",
+					"fields": {
+						"connection": "`own` or an external connection id",
+						"schema": "Registered schema id",
+						"instance": "Instance id, e.g. a tenant id; empty for the default instance",
+						"table": "Table name in the schema",
+						"id": "Primary key value"
+					},
+					"outputs": {
+						"found": "Whether the row exists",
+						"row": "The row as JSON, dates as ISO strings, without hashed or encrypted fields; null when not found",
+						"primaryKey": "Key column; null when the table declares none"
+					}
+				},
+				"countRows": {
+					"name": "Count rows",
+					"description": "Counts the rows of a table, optionally filtered, in one instance or in every instance",
+					"fields": {
+						"connection": "`own` or an external connection id",
+						"schema": "Registered schema id",
+						"instance": "Instance id, e.g. a tenant id; empty for the default instance",
+						"table": "Table name in the schema",
+						"allInstances": "Count across every instance (own database only); leave Instance empty",
+						"filters": "Column filters, all required: `{'{'} \"status\": \"is:paid\", \"name\": \"contains:ada\" {'}'}`",
+						"search": "Case-insensitive text found in any text, number or boolean column"
+					},
+					"outputs": {
+						"count": "Rows that match"
+					}
+				},
+				"runSavedQuery": {
+					"name": "Run saved query",
+					"description": "Runs a query saved in the database console on the project's database. A query that writes runs only when allowed; a test run measures a write without making it",
+					"fields": {
+						"queryId": "Id of a query saved in the database console",
+						"allowWrite": "Lets a query that inserts, updates, replaces or deletes run; without it such a query fails the step",
+						"maxRows": "Rows returned at most, 1 to 1000"
+					},
+					"outputs": {
+						"mutation": "Whether the query writes",
+						"simulated": "True when a test run measured a write instead of running it",
+						"rows": "Answered rows as JSON; empty when simulated",
+						"rowCount": "Rows read, or rows changed; when simulated, rows the write would touch (null when unmeasurable)",
+						"truncated": "More rows than Max rows"
+					}
+				},
+				"health": {
+					"name": "Database health",
+					"description": "Probes a database connection and reports its status, latency and size in tables and rows",
+					"fields": {
+						"connection": "`own` or an external connection id",
+						"includeStats": "Also count schemas, tables and rows when the connection is up (one count per table, cached 30 s; a failed count reads as 0)",
+						"largestTables": "Tables listed by row count, 0 to 50"
+					},
+					"outputs": {
+						"error": "Why the probe failed; null when ok",
+						"driver": "Configured label (own) or catalog engine and version (external)",
+						"totalRows": "Rows of every table in its default instance",
+						"largestTables": "Row counts, largest first; empty without stats"
+					}
+				}
+			},
+			"data": {
+				"rowDiff": {
+					"name": "Row diff",
+					"description": "Lists the fields that differ between the old and new rows of a Table watch event",
+					"fields": {
+						"old": "Row before the change (wire Table watch `old`)",
+						"new": "Row after the change (wire Table watch `new`)",
+						"ignore": "Comma-separated top-level fields left out of the comparison, e.g. `updatedAt`"
+					},
+					"outputs": {
+						"changed": "At least one field differs",
+						"fields": "Fields that differ (added, removed or changed), sorted",
+						"added": "Fields only in the new row",
+						"removed": "Fields only in the old row",
+						"before": "Old values of the fields that differ (absent as null)",
+						"after": "New values of the fields that differ (absent as null)",
+						"complete": "False when both rows are missing or the old row holds only its key (MongoDB without a pre-image); nothing is then reported as changed"
+					}
+				},
+				"fieldChanged": {
+					"name": "Field changed",
+					"description": "Tells whether one field differs between the old and new rows, with both values",
+					"fields": {
+						"old": "Row before the change (wire Table watch `old`)",
+						"new": "Row after the change (wire Table watch `new`)",
+						"field": "Field to compare; a dotted path reads a nested field"
+					},
+					"outputs": {
+						"changed": "The values differ",
+						"before": "Value in the old row (null when absent)",
+						"after": "Value in the new row (null when absent)",
+						"complete": "False when both rows are missing or the old row holds only its key (MongoDB without a pre-image); nothing is then reported as changed"
+					}
+				}
+			}
 		}
 	}
 }
