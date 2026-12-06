@@ -164,8 +164,7 @@ export async function registerAutomationNodes(): Promise<void> {
 }
 
 /**
- * Withdraws the node types and forgets the procedure writes and the loop
- * guard's counts.
+ * Withdraws the node types and forgets the procedure writes.
  */
 export async function unregisterAutomationNodes(): Promise<void> {
   procedureWrites.reset();

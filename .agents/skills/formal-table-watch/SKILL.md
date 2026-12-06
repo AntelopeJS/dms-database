@@ -107,7 +107,7 @@ A pass covers the bounds of the table under "Run it" only. The model leaves out:
 
 - `cluster: "singleton"`: dms-automation activates the trigger on its elected leader only. The election is dms-automation's `formal-leader-triggers` check. Two instances that both believe they lead each hold a handle, and each emits every change.
 - the dms-automation runtime around the trigger: the 10 s `TRIGGER_OP_TIMEOUT_MS` on `activate()` and `deactivate()`, the `live.armed` flag, and the reconcile that re-activates a trigger that gave up.
-- `emitChange`'s `eventTypes` filter, its change-type mapping, and its skip of changes a procedure's write made (`includeAutomationWrites`, the loop guard): every change counts as emitted.
+- `emitChange`'s `eventTypes` filter, its change-type mapping, and its skip of changes a procedure's write made (`includeAutomationWrites`): every change counts as emitted.
 - `activate()`'s validation before `openFeed`, the instance check included.
 - changes made between a failure and the reopen. A reopened cursor starts at the current change, as a change stream without a resume token does, so those changes never fire, and no rule checks that.
 - the database module behind the cursor. The model counts a cursor as open until the trigger calls `return()`, whatever the module closed on its own.
