@@ -500,7 +500,7 @@ const suggestion = computed(() => {
 				/>
 			</div>
 
-			<div v-else-if="mode === 'table'" class="max-h-[28rem] overflow-auto">
+			<div v-else-if="mode === 'table'" class="max-h-112 overflow-auto">
 				<UTable
 					:data="rows"
 					:columns="resultTable"
@@ -524,7 +524,7 @@ const suggestion = computed(() => {
 
 			<pre
 				v-else-if="mode === 'json'"
-				class="text-toned max-h-[28rem] overflow-auto p-4 font-mono text-xs whitespace-pre"
+				class="text-toned max-h-112 overflow-auto p-4 font-mono text-xs whitespace-pre"
 				>{{ JSON.stringify(rows, null, 2) }}</pre>
 
 			<div v-else class="grid gap-3 p-4">

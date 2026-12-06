@@ -151,7 +151,7 @@ function roleClass(column: InspectorColumn): string {
 
 const COLUMN_TABLE_UI = {
 	root: 'overflow-visible',
-	base: 'w-full min-w-[30rem] text-sm',
+	base: 'w-full min-w-120 text-sm',
 	tbody: 'divide-default/60',
 	th: 'text-dimmed h-auto bg-transparent px-3 py-2 text-left font-sans text-xs font-semibold tracking-normal normal-case first:ps-0 last:pe-0',
 	td: 'h-auto px-3 py-2 text-sm whitespace-normal first:ps-0 last:pe-0',

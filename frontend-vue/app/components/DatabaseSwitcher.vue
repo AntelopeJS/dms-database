@@ -110,7 +110,7 @@ function connect() {
 					:aria-busy="switchingId !== null || undefined"
 				>
 					<span
-						class="from-primary-500 to-primary-600 text-inverted inline-flex size-[26px] shrink-0 items-center justify-center rounded-md bg-linear-to-br"
+						class="from-primary-500 to-primary-600 text-inverted inline-flex size-6.5 shrink-0 items-center justify-center rounded-md bg-linear-to-br"
 					>
 						<UIcon
 							:name="switchingId !== null ? 'i-ph-spinner-gap' : triggerIcon"
