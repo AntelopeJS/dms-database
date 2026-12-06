@@ -5,13 +5,15 @@ import type {
   Changes,
   WriteDocument,
 } from "@antelopejs/interface-database/common";
-import type { TriggerType } from "@antelopejs/interface-dms-automation";
+import type {
+  ProcedureOrigin,
+  TriggerType,
+} from "@antelopejs/interface-dms-automation";
 import { OWN_DATABASE } from "../service/database";
 import { listSchemaInstances } from "../service/introspect";
 import { type ChangeRows, jsonRows } from "../service/jsonRows";
 import type { JsonObject } from "../types/json";
-import { admitAutomationChange } from "./loopGuard";
-import { procedureWrites } from "./origin";
+import { procedureWrites } from "./procedureWrites";
 import {
   isBoolean,
   isFunction,
@@ -183,17 +185,19 @@ function isKeyOnlyDelete(rows: ChangeRows): boolean {
   return keys.length === 1 && keys[0] === "_id";
 }
 
+type TableEmit = (payload: TableWatchOutput, origin?: ProcedureOrigin) => void;
+
 /**
  * Fires the run of one change. A change a procedure's write made counts
  * against that write before the event-type filter, so the write's other
- * changes stay attributed; it fires only with `includeAutomationWrites`, and
- * then only while the loop guard admits its write.
+ * changes stay attributed; it fires only with `includeAutomationWrites`,
+ * and hands the automation module the run it comes from, which stops a loop.
  */
 function emitChange(
   change: Changes<ChangeRow>,
   scope: WatchScope,
   events: Set<WatchEventType>,
-  emit: (payload: TableWatchOutput) => void,
+  emit: TableEmit,
 ): void {
   const rows = jsonRows(change);
   const instance = scope.allInstances ? rows.instance : scope.instance;
@@ -210,15 +214,6 @@ function emitChange(
   if (!type || !events.has(type)) return;
   if (origin) {
     if (!scope.includeAutomationWrites) return;
-    if (
-      !admitAutomationChange(
-        watchLabel(scope),
-        `${scope.watchId}|${origin.procedureId}`,
-        origin.writeId,
-      )
-    ) {
-      return;
-    }
   }
   const payload: TableWatchOutput = {
     type,
@@ -233,7 +228,7 @@ function emitChange(
     payload.originProcedureId = origin.procedureId;
     payload.originRunId = origin.runId;
   }
-  emit(payload);
+  emit(payload, origin);
 }
 
 /**
@@ -245,7 +240,7 @@ async function drainFeed(
   handle: TableWatchHandle,
   scope: WatchScope,
   events: Set<WatchEventType>,
-  emit: (payload: TableWatchOutput) => void,
+  emit: TableEmit,
 ): Promise<void> {
   while (!handle.stopped) {
     const read = handle.pending ?? handle.iterator.next();
@@ -273,7 +268,7 @@ async function pumpFeed(
   handle: TableWatchHandle,
   scope: WatchScope,
   events: Set<WatchEventType>,
-  emit: (payload: TableWatchOutput) => void,
+  emit: TableEmit,
 ): Promise<void> {
   let reconnected = false;
   while (!handle.stopped) {

@@ -66,7 +66,7 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`                   | `0.1.2`                    |
 | `@antelopejs/interface-database-decorators` | `~0.5.4`                   | `0.5.4`                    |
 | `@antelopejs/interface-dms`                 | `~0.17.5`                  | `0.17.7`                   |
-| `@antelopejs/interface-dms-automation`      | `~0.7.3`                   | `0.7.3`                    |
+| `@antelopejs/interface-dms-automation`      | `0.7.5-next.261.gf56645a`  | `0.7.5-next.261.gf56645a`  |
 | `@antelopejs/interface-dms-builder`         | `0.6.7-next.1213.g7569f59` | `0.6.7-next.1213.g7569f59` |
 
 <!-- antelopejs-docs-compat:end -->
