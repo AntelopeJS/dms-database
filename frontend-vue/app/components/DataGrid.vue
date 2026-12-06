@@ -503,7 +503,7 @@ const gridColumns = computed<TableColumn<GridRow>[]>(() => [
 				th: 'bg-elevated sticky left-0 z-20',
 				td: 'bg-elevated text-dimmed text-2xs sticky left-0 z-[5] px-1 py-1 text-right font-mono tabular-nums',
 			},
-			style: { th: { width: '56px' } },
+			style: { th: { width: 'calc(var(--spacing) * 14)' } },
 		},
 	},
 	...visibleColumns.value.map((column): TableColumn<GridRow> => ({

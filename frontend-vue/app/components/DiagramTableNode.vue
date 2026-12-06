@@ -46,7 +46,7 @@ const rows = computed(() =>
 
 <template>
 	<div
-		class="diagram-table-node bg-default w-[232px] cursor-grab rounded-md border text-xs transition-[opacity,border-color,box-shadow]"
+		class="diagram-table-node bg-default w-58 cursor-grab rounded-md border text-xs transition-[opacity,border-color,box-shadow]"
 		:class="[
 			data.selected
 				? 'border-primary text-primary shadow-halo-sm'
@@ -67,7 +67,7 @@ const rows = computed(() =>
 		<div
 			class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
 		>
-			<UIcon name="i-ph-table" class="text-primary size-[15px] shrink-0" />
+			<UIcon name="i-ph-table" class="text-primary size-3.75 shrink-0" />
 			<span class="text-highlighted truncate font-mono text-xs font-semibold">
 				{{ data.tableName }}
 			</span>

@@ -29,7 +29,7 @@ const { t } = useI18n()
 		@click="emit('select', option.id)"
 	>
 		<span
-			class="bg-elevated text-primary ring-default inline-flex size-[26px] shrink-0 items-center justify-center rounded-md ring-1"
+			class="bg-elevated text-primary ring-default inline-flex size-6.5 shrink-0 items-center justify-center rounded-md ring-1"
 			:role="option.external ? 'img' : undefined"
 			:aria-label="option.external ? t(`${KEYS}.external`) : undefined"
 			:aria-hidden="option.external ? undefined : 'true'"
