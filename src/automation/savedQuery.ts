@@ -1,9 +1,6 @@
 import type { Query } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type {
-  ActionType,
-  ExecutionCtx,
-} from "@antelopejs/interface-dms-automation";
+import type { ActionType } from "@antelopejs/interface-dms-automation";
 import { SavedQueryModel, type SavedQueryRow } from "../db";
 import { untaggedRow } from "../service/jsonRows";
 import {
@@ -30,7 +27,7 @@ import {
   stringInput,
   type NodeInput,
 } from "./inputs";
-import { runAsProcedureWrite } from "./origin";
+import { runAsProcedureWrite } from "./procedureWrites";
 import {
   fieldHint,
   fieldTitle,
@@ -120,18 +117,24 @@ function changedRows(raw: QueryAnswer): number | undefined {
   return Array.isArray(raw) ? raw.length : undefined;
 }
 
-async function run(
-  query: PreparedQuery,
-  ctx: ExecutionCtx,
-): Promise<SavedQueryOutput> {
+async function runWrite(query: PreparedQuery): ReturnType<typeof runQuery> {
+  const { GetProcedureOrigin } =
+    await import("@antelopejs/interface-dms-automation");
+  const origin = GetProcedureOrigin();
+  const write = () => runQuery(query.root, true, query.maxRows);
+  if (!origin) return write();
+  return runAsProcedureWrite(
+    origin,
+    readQueryTarget(query.root),
+    write,
+    ({ raw }) => changedRows(raw),
+  );
+}
+
+async function run(query: PreparedQuery): Promise<SavedQueryOutput> {
   const startedAt = Date.now();
   const answer = query.mutation
-    ? await runAsProcedureWrite(
-        { procedureId: ctx.procedureId, runId: ctx.runId },
-        readQueryTarget(query.root),
-        () => runQuery(query.root, true, query.maxRows),
-        ({ raw }) => changedRows(raw),
-      )
+    ? await runWrite(query)
     : await runQuery(query.root, false, query.maxRows);
   const durationMs = Date.now() - startedAt;
   const rows = normaliseRows(answer.raw).map(
@@ -227,11 +230,11 @@ export const runSavedQueryAction: ActionType<NodeInput, SavedQueryOutput> = {
       "durationMs",
     ],
   },
-  dryRun(input, ctx) {
+  dryRun(input) {
     return asStep(async () => {
       const query = decodeSaved(await loadSaved(input));
       await assertKnownTarget(query);
-      if (!query.mutation) return run(query, ctx);
+      if (!query.mutation) return run(query);
       const startedAt = Date.now();
       const measure = await dryRun(query.root);
       return {
@@ -246,11 +249,11 @@ export const runSavedQueryAction: ActionType<NodeInput, SavedQueryOutput> = {
       };
     });
   },
-  execute(input, ctx) {
+  execute(input) {
     return asStep(async () => {
       const query = decodeSaved(await loadSaved(input));
       await assertKnownTarget(query);
-      return run(query, ctx);
+      return run(query);
     });
   },
 };
