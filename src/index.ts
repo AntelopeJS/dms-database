@@ -1,6 +1,15 @@
-import "./db";
+import { QueryHistoryModel } from "./db";
 import "./module";
-import { RegisterSchema } from "@antelopejs/interface-database-decorators";
+import {
+  GetModel,
+  RegisterSchema,
+} from "@antelopejs/interface-database-decorators";
+import {
+  Hook,
+  type HookHandler,
+  RegisterHook,
+  UnregisterHook,
+} from "@antelopejs/interface-dms/hooks";
 import { AddFrontendModule } from "@antelopejs/interface-dms/page";
 import {
   registerAutomationNodes,
@@ -16,6 +25,13 @@ export type { DmsDatabaseConfig, ExternalConnectionConfig } from "./config";
 export * from "./pages";
 export * from "./routes";
 
+/** Forgets the query history of a deleted user. */
+export const forgetDeletedUser: HookHandler<Hook.USER_DELETED> = async ({
+  userId,
+}) => {
+  await GetModel(QueryHistoryModel).clearForUser(userId);
+};
+
 export async function construct(config?: DmsDatabaseConfig): Promise<void> {
   setModuleConfig(config);
   registerConnectionAccess();
@@ -26,8 +42,10 @@ export async function construct(config?: DmsDatabaseConfig): Promise<void> {
 export async function start(): Promise<void> {
   await RegisterSchema(SCHEMA_NAME);
   await registerAutomationNodes();
+  RegisterHook(Hook.USER_DELETED, forgetDeletedUser);
 }
 
 export async function stop(): Promise<void> {
+  UnregisterHook(Hook.USER_DELETED, forgetDeletedUser);
   await unregisterAutomationNodes();
 }
