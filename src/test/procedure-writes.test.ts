@@ -1,7 +1,12 @@
 import { strict as assert } from "node:assert";
 import { ProcedureWriteRegistry } from "../automation/procedureWrites";
 
-const ORIGIN = { procedureId: "proc-a", runId: "run-1", chain: ["proc-b"] };
+const ORIGIN = {
+  procedureId: "proc-a",
+  procedureName: "Proc A",
+  runId: "run-1",
+  chain: ["proc-b"],
+};
 const ROWS = { schema: "shop", table: "orders", instance: "" };
 const watchOf = (id: string, openedAt = 0) => ({ id, openedAt });
 const WATCH = watchOf("watch");

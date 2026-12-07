@@ -109,7 +109,7 @@
     "typescript": "^6.0.3"
   },
   "optionalDependencies": {
-    "@antelopejs/interface-dms-automation": "0.7.5-next.261.gf56645a",
+    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb",
     "@antelopejs/interface-dms-builder": "0.6.7-next.1213.g7569f59"
   },
   "packageManager": "pnpm@10.34.9",
