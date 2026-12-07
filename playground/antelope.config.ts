@@ -22,7 +22,7 @@ function playgroundDatabase(kind: string): PlaygroundDatabase {
           source: {
             type: "package",
             package: "@antelopejs/mongodb",
-            version: "~1.8.11",
+            version: "1.8.16-next.266.gd45e3b5",
           },
           config: {
             url: process.env.MONGO_URL ?? "mongodb://localhost:27017",
@@ -85,7 +85,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/dms",
-        version: "0.25.11-next.1214.g172dd20",
+        version: "0.25.11-next.1323.gb7fb007",
       },
       config: {
         homepage: "/modules/database/overview",
@@ -139,7 +139,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "^1.7.8",
+        version: "1.7.13-next.205.g93a2765",
       },
       config: {
         servers: [

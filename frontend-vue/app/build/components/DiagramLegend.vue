@@ -42,7 +42,7 @@ const { t } = useI18n()
 }
 @media (max-width: 1279.98px) {
 	.diagram-legend {
-		gap: 8px;
+		gap: calc(var(--spacing) * 2);
 	}
 	.diagram-legend span {
 		font-size: 0;
@@ -50,7 +50,7 @@ const { t } = useI18n()
 	}
 	.diagram-legend :deep(.iconify),
 	.diagram-legend :deep([class*='i-']) {
-		font-size: 14px;
+		font-size: var(--text-sm);
 	}
 }
 @media (max-width: 767.98px) {

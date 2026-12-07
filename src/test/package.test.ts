@@ -146,6 +146,6 @@ describe("Package", () => {
       "@antelopejs/dms-frontend",
     );
     assert.ok(isString(renderer), "the layer's engines name the renderer");
-    assert.match(renderer, /^>=\d+\.\d+\.\d+ <\d+\.\d+\.0$/);
+    assert.match(renderer, /^>=\d+\.\d+\.\d+(?:-0)? <\d+\.\d+\.0$/);
   });
 });

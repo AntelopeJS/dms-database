@@ -5,7 +5,7 @@
   "description": "The tables module the connect flow writes for an external database, as the backend tests run it.",
   "main": "index.js",
   "dependencies": {
-    "@antelopejs/interface-database": "~0.4.5"
+    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7"
   },
   "antelopeJs": {}
 }

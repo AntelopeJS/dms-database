@@ -149,7 +149,7 @@ describe('server render: every read is handed to the browser', () => {
 			expect.arrayContaining(['w-full', 'max-h-[40vh]', 'border-b']),
 		)
 		expect(aside).toEqual(
-			expect.arrayContaining(['md:w-[264px]', 'md:max-h-none', 'md:border-r']),
+			expect.arrayContaining(['md:w-66', 'md:max-h-none', 'md:border-r']),
 		)
 		expect(aside).not.toContain('w-[264px]')
 	})
@@ -324,7 +324,7 @@ describe('server render: what the table inspector shows', () => {
 		expect(page.html).toMatch(
 			/data-columns-scroller[^>]*overflow-x-auto|overflow-x-auto[^>]*data-columns-scroller/,
 		)
-		expect(page.html).toContain('min-w-[30rem]')
+		expect(page.html).toContain('min-w-120')
 		expect(page.html).toContain('whitespace-nowrap')
 		expect(page.html).toContain('data-drawer-tabs')
 		expect(page.html).not.toContain('string | null')
