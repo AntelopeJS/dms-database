@@ -204,7 +204,12 @@ function procedureWriteTests(): void {
     );
     try {
       const answer = await runUnder(
-        { procedureId: "proc-rename", runId: "run-rename", chain: [] },
+        {
+          procedureId: "proc-rename",
+          procedureName: "Rename",
+          runId: "run-rename",
+          chain: [],
+        },
         () =>
           runSavedQueryAction.execute(
             { queryId, allowWrite: true },
@@ -259,7 +264,12 @@ function procedureWriteTests(): void {
       { schema: SCHEMA, table: "rows", includeAutomationWrites: true },
       events,
     );
-    const origin = { procedureId: "proc-b", runId: "run-b", chain: ["proc-a"] };
+    const origin = {
+      procedureId: "proc-b",
+      procedureName: "Proc B",
+      runId: "run-b",
+      chain: ["proc-a"],
+    };
     try {
       await runUnder(origin, () =>
         runSavedQueryAction.execute(
