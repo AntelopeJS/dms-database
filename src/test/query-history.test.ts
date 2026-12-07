@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { GetModel } from "@antelopejs/interface-database-decorators";
+import { ExecuteHooks, Hook } from "@antelopejs/interface-dms/hooks";
 import { QueryHistoryModel, type QueryHistoryRow } from "../db";
 import { MAX_HISTORY_PER_USER } from "../types/constants";
 
@@ -73,5 +74,34 @@ describe("[integration] query history", () => {
       MAX_HISTORY_PER_USER - 1,
     );
     assert.deepEqual(minutesOf(oldest.items), [2]);
+  });
+});
+
+describe("[integration] query history of a deleted user", () => {
+  const DELETED_USER = "history-deleted-user";
+  const OTHER_USER = "history-kept-user";
+
+  after(async () => {
+    await clearUser(DELETED_USER);
+    await clearUser(OTHER_USER);
+  });
+
+  it("forgets the history of the deleted user and keeps the others", async () => {
+    const model = GetModel(QueryHistoryModel);
+    await model.insert([
+      historyRow(DELETED_USER, 0),
+      historyRow(DELETED_USER, 1),
+      historyRow(OTHER_USER, 0),
+    ]);
+
+    await ExecuteHooks(Hook.USER_DELETED, {
+      userId: DELETED_USER,
+      email: "deleted@example.test",
+      tenantIds: [],
+      reason: "self",
+    });
+
+    assert.equal((await model.listForUser(DELETED_USER, 10, 0)).total, 0);
+    assert.equal((await model.listForUser(OTHER_USER, 10, 0)).total, 1);
   });
 });
