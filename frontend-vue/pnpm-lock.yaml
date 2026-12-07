@@ -50,7 +50,7 @@ importers:
     devDependencies:
       '@antelopejs/tooling-configs':
         specifier: ~0.10.21
-        version: 0.10.21(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))
+        version: 0.10.22(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))
       '@intlify/message-compiler':
         specifier: ^11
         version: 11.4.24
@@ -96,8 +96,8 @@ packages:
     peerDependencies:
       '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
 
-  '@antelopejs/tooling-configs@0.10.21':
-    resolution: {integrity: sha512-FqMbEuOpXwUto8pPhTIF7mdfH31fqJfPPCaosmV1pbrod6CowijRBFqDTnkkGfnecToqb/zj7zyOx1i4v7Q9/A==}
+  '@antelopejs/tooling-configs@0.10.22':
+    resolution: {integrity: sha512-R/xe4KmBsi9MYiL7OOFPUdfcfSokEscKl7YOZ0rPW4lEnLSxC85KC0wATEsdKMorVtcwEoe7lqOUnq0jUF/MWA==}
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -1886,6 +1886,10 @@ packages:
     resolution: {integrity: sha512-aa11Dv491GKnYqxaul3aRJ0szew7yMJMfZPnqD44NjGrZXoj62l41OEDDpdpC4eE2P88vBFfLuSyRhpG91NUvg==}
     engines: {node: 20 || >=22}
 
+  brace-expansion@5.1.2:
+    resolution: {integrity: sha512-ELhY3JEerIBbhgW+rh0/8glkZAaMqn1x3BAvp3yTULSEGozMK/5PT6WTdBgsdvJqwwmv7MAQNOydfYbvK1Vgfw==}
+    engines: {node: 20 || >=22}
+
   browserslist@4.29.6:
     resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
@@ -2750,6 +2754,10 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
+    engines: {node: 20 || >=22}
+
   minimatch@11.0.9:
     resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
     engines: {node: 20 || >=22}
@@ -3115,8 +3123,8 @@ packages:
   scule@1.3.0:
     resolution: {integrity: sha512-6FtHJEvt+pVMIB9IBY+IcCJ6Z5f1iQnytgyfKMhDKgmzYG+TeH/wx1y3l27rshSbLiSanrR9ffZDrEsmjlQF2g==}
 
-  semver@7.8.5:
-    resolution: {integrity: sha512-Y7/KDsb8LjooZpwaqGyulO6DQlksgCncchHGk+sZIY4SBvUocMBEFH5Ur1fI4dV+Jvl0w6cjvucaIi40puRioA==}
+  semver@7.8.6:
+    resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -3711,12 +3719,12 @@ snapshots:
     dependencies:
       '@antelopejs/interface-core': 0.5.4
 
-  '@antelopejs/tooling-configs@0.10.21(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))':
+  '@antelopejs/tooling-configs@0.10.22(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.47)(eslint@10.16.0(jiti@2.7.0))(typescript@5.9.3))':
     dependencies:
       '@oxlint/plugins': 1.96.0
       dts-bundle-generator: 10.0.0
       minimatch: 10.2.6
-      semver: 7.8.5
+      semver: 7.8.6
       typescript: 6.0.3
       yaml: 2.9.1
     optionalDependencies:
@@ -5039,8 +5047,8 @@ snapshots:
       '@typescript-eslint/types': 8.73.0
       '@typescript-eslint/visitor-keys': 8.73.0
       debug: 4.4.3
-      minimatch: 11.0.9
-      semver: 7.8.5
+      minimatch: 11.0.10
+      semver: 7.8.6
       tinyglobby: 0.2.17
       ts-api-utils: 2.5.0(typescript@5.9.3)
       typescript: 5.9.3
@@ -5494,6 +5502,10 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
+  brace-expansion@5.1.2:
+    dependencies:
+      balanced-match: 4.0.4
+
   browserslist@4.29.6:
     dependencies:
       baseline-browser-mapping: 2.11.39
@@ -5792,8 +5804,8 @@ snapshots:
       eslint: 10.16.0(jiti@2.7.0)
       eslint-import-context: 0.1.9(unrs-resolver@1.13.0)
       is-glob: 4.0.3
-      minimatch: 11.0.9
-      semver: 7.8.5
+      minimatch: 11.0.10
+      semver: 7.8.6
       stable-hash-x: 0.2.0
       unrs-resolver: 1.13.0
     optionalDependencies:
@@ -5815,7 +5827,7 @@ snapshots:
       html-entities: 2.6.0
       object-deep-merge: 2.0.1
       parse-imports-exports: 0.2.4
-      semver: 7.8.5
+      semver: 7.8.6
       spdx-expression-parse: 5.0.0
       to-valid-identifier: 1.0.0
     transitivePeerDependencies:
@@ -5852,7 +5864,7 @@ snapshots:
       quote-js-string: 0.1.0
       regjsparser: 0.13.4
       reserved-identifiers: 1.2.0
-      semver: 7.8.5
+      semver: 7.8.6
       strip-indent: 4.1.1
       yaml: 2.9.1
 
@@ -5863,7 +5875,7 @@ snapshots:
       natural-compare: 1.4.0
       nth-check: 2.1.1
       postcss-selector-parser: 7.2.1
-      semver: 7.8.5
+      semver: 7.8.6
       vue-eslint-parser: 10.4.2(eslint@10.16.0(jiti@2.7.0))
       xml-name-validator: 5.0.0
     optionalDependencies:
@@ -6326,7 +6338,12 @@ snapshots:
 
   minimatch@10.2.6:
     dependencies:
-      brace-expansion: 5.1.0
+      brace-expansion: 5.1.2
+
+  minimatch@11.0.10:
+    dependencies:
+      '@isaacs/nonrecursive-glob-match': 1.1.0
+      brace-expansion: 5.1.2
 
   minimatch@11.0.9:
     dependencies:
@@ -6689,7 +6706,7 @@ snapshots:
 
   scule@1.3.0: {}
 
-  semver@7.8.5: {}
+  semver@7.8.6: {}
 
   shebang-command@2.0.0:
     dependencies:
@@ -7123,7 +7140,7 @@ snapshots:
       eslint-visitor-keys: 5.0.1
       espree: 11.2.0
       esquery: 1.7.0
-      semver: 7.8.5
+      semver: 7.8.6
     transitivePeerDependencies:
       - supports-color
 

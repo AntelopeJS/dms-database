@@ -20,12 +20,13 @@ export const VIEWPORT = { width: 1440, height: 900 };
  * @param {Ctx} ctx The journey
  * @param {string} [query] The query string, with its question mark
  * @param {Tab} [existing] A tab that is already signed in
+ * @param {{ width: number, height: number }} [size] The viewport size
  * @returns {Promise<Tab>} The tab
  */
-export async function openDiagram(ctx, query = "", existing) {
+export async function openDiagram(ctx, query = "", existing, size = VIEWPORT) {
   const tab = existing ?? (await ctx.tab());
   if (!existing) await tab.signIn("admin");
-  await tab.page.setViewportSize(VIEWPORT);
+  await tab.page.setViewportSize(size);
   await tab.goto(`${PAGE}${query}`);
   await ready(tab);
   return tab;
@@ -224,7 +225,7 @@ export function byName(all, name) {
  * @returns {Promise<number>} The zoom in percent
  */
 export async function zoomPercent(tab) {
-  const label = await tab.page.getByRole("button", { name: "Reset zoom", exact: true }).innerText();
+  const label = await tab.page.getByRole("button", { name: "Reset the zoom to 100%", exact: true }).innerText();
   return Number.parseInt(label, 10);
 }
 
@@ -354,3 +355,14 @@ export async function saveStatus(tab, pattern) {
 }
 
 export { text };
+
+/**
+ * Focus on the canvas pane, away from every control.
+ *
+ * @param {Tab} tab The tab
+ */
+export async function focusPane(tab) {
+  const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
+  await tab.page.mouse.click((canvas?.x ?? 0) + (canvas?.width ?? 0) - 20, (canvas?.y ?? 0) + (canvas?.height ?? 0) / 2);
+  await tab.page.waitForTimeout(300);
+}

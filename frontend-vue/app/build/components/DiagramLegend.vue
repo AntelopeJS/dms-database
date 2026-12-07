@@ -40,6 +40,19 @@ const { t } = useI18n()
 	align-items: center;
 	gap: calc(var(--spacing) * 1.25);
 }
+@media (max-width: 1279.98px) {
+	.diagram-legend {
+		gap: 8px;
+	}
+	.diagram-legend span {
+		font-size: 0;
+		gap: 0;
+	}
+	.diagram-legend :deep(.iconify),
+	.diagram-legend :deep([class*='i-']) {
+		font-size: 14px;
+	}
+}
 @media (max-width: 767.98px) {
 	.diagram-legend {
 		display: none;

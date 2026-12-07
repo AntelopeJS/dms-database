@@ -41,7 +41,6 @@ import DiagramLegend from './DiagramLegend.vue'
 import DiagramSearchBar from './DiagramSearchBar.vue'
 import DiagramStatusBar from './DiagramStatusBar.vue'
 import DiagramToolbar from './DiagramToolbar.vue'
-import DiagramViewBar from './DiagramViewBar.vue'
 import DiagramNoteNode from '../../components/DiagramNoteNode.vue'
 import DiagramRelationEdge from '../../components/DiagramRelationEdge.vue'
 import DiagramStubNode from '../../components/DiagramStubNode.vue'
@@ -49,7 +48,6 @@ import DiagramTableNode from '../../components/DiagramTableNode.vue'
 import TableInspector from '../../components/TableInspector.vue'
 
 const SAVE_DELAY_MS = 800
-const MIN_ZOOM = 0.1
 const LARGE_SCHEMA_TABLES = 40
 
 function isTableNodeData(data: unknown): data is { tableName: string } {
@@ -84,7 +82,6 @@ const routing = new Map<string, Sides>()
 
 const selectedId = ref<string | null>(null)
 const focusId = ref<string | null>(null)
-const panMode = ref(false)
 const viewport = ref({ x: 0, y: 0, zoom: RESET_ZOOM })
 const preview = ref<{
 	from: DiagramState['positions']
@@ -345,11 +342,25 @@ const canRedo = computed(
 	() => historyRevision.value >= 0 && history.canRedo && !preview.value,
 )
 
+/**
+ * Gives the canvas the focus a button that disabled or removed itself held, so
+ * H, V and Ctrl+Z keep working. A field or a dialog keeps the focus it has.
+ */
+function restoreCanvasFocus() {
+	void nextTick(() => {
+		if (!canvasOwnsKey(document.activeElement, canvasWrapper.value)) return
+		canvasWrapper.value
+			?.querySelector<HTMLElement>('.dms-flow-canvas')
+			?.focus({ preventScroll: true })
+	})
+}
+
 function undo() {
 	if (!canUndo.value || !history.undo(state)) return
 	historyRevision.value++
 	render()
 	scheduleSave()
+	restoreCanvasFocus()
 }
 
 function redo() {
@@ -357,6 +368,7 @@ function redo() {
 	historyRevision.value++
 	render()
 	scheduleSave()
+	restoreCanvasFocus()
 }
 
 const movedCount = computed(() => {
@@ -381,6 +393,7 @@ function startAutoLayout() {
 	routing.clear()
 	render()
 	void nextTick(startView)
+	restoreCanvasFocus()
 }
 
 function keepLayout() {
@@ -388,6 +401,7 @@ function keepLayout() {
 	const from = preview.value.from
 	preview.value = null
 	record({ kind: 'layout', from, to: clonePositions(state.positions) })
+	restoreCanvasFocus()
 }
 
 function discardLayout() {
@@ -396,6 +410,7 @@ function discardLayout() {
 	layoutBasis.value = preview.value.basis
 	preview.value = null
 	render()
+	restoreCanvasFocus()
 }
 
 function onNodeClick({ node }: NodeMouseEvent) {
@@ -452,8 +467,6 @@ function leaveSearch() {
 	searchBar.value?.blur()
 }
 
-const zoomPercent = computed(() => `${Math.round(viewport.value.zoom * 100)}%`)
-
 function onViewportChange(next: { x: number; y: number; zoom: number }) {
 	viewport.value = { ...next }
 }
@@ -484,12 +497,6 @@ function always(run: () => void): () => boolean {
 const COMMANDS: Record<DiagramCommand, () => boolean> = {
 	search: always(() => searchBar.value?.focus()),
 	note: always(() => editable.value && addNote()),
-	select: always(() => (panMode.value = false)),
-	pan: always(() => (panMode.value = true)),
-	fit: always(fitAll),
-	resetZoom: always(() => canvas.value?.zoomTo(RESET_ZOOM)),
-	undo: always(undo),
-	redo: always(redo),
 	escape,
 }
 
@@ -529,22 +536,21 @@ const isLarge = computed(
 		<DmsClientOnly v-else>
 			<div
 				ref="canvasWrapper"
-				class="border-default relative min-h-0 flex-1 overflow-hidden rounded-xl border"
-				:class="panMode ? 'diagram-pan-mode' : ''"
+				class="diagram-board border-default relative min-h-0 flex-1 overflow-hidden rounded-xl border"
 			>
 				<DmsFlowCanvas
 					ref="canvas"
 					:node-types="nodeTypes"
 					:edge-types="edgeTypes"
-					:controls="false"
 					:fit-view-on-init="false"
-					:min-zoom="MIN_ZOOM"
-					minimap
+					:fit="fitAll"
+					:can-undo="canUndo"
+					:can-redo="canRedo"
 					deletable-nodes
 					:delete-badge="false"
-					:pan-on-drag="panMode"
-					:nodes-draggable="!panMode"
 					:select-nodes-on-drag="false"
+					@undo="undo"
+					@redo="redo"
 					@delete-nodes="onDeleteNodes"
 					@nodes-initialized="onNodesInitialized"
 					@viewport-change="onViewportChange"
@@ -572,12 +578,8 @@ const isLarge = computed(
 						<DiagramToolbar
 							:save-state="saveState"
 							:saved-label="savedLabel"
-							:can-undo="canUndo"
-							:can-redo="canRedo"
 							:auto-layout-disabled="!editable || Boolean(preview)"
 							@save-now="saveNow"
-							@undo="undo"
-							@redo="redo"
 							@auto-layout="startAutoLayout"
 						/>
 					</template>
@@ -601,17 +603,22 @@ const isLarge = computed(
 						<DiagramLegend />
 					</template>
 
-					<template #bottom-center>
-						<DiagramViewBar
-							v-model:pan-mode="panMode"
-							:zoom-percent="zoomPercent"
-							:note-disabled="!editable"
-							@zoom-out="canvas?.zoomOut()"
-							@reset-zoom="canvas?.zoomTo(RESET_ZOOM)"
-							@zoom-in="canvas?.zoomIn()"
-							@fit="fitAll"
-							@add-note="addNote"
-						/>
+					<template #toolbar>
+						<UTooltip
+							:text="t('dms_database.diagram.toolbar.note_hint')"
+							:kbds="['n']"
+						>
+							<UButton
+								size="sm"
+								color="neutral"
+								variant="ghost"
+								class="rounded-full"
+								icon="i-ph-note-pencil"
+								:label="t('dms_database.diagram.toolbar.note')"
+								:disabled="!editable"
+								@click="addNote"
+							/>
+						</UTooltip>
 					</template>
 				</DmsFlowCanvas>
 
@@ -632,24 +639,8 @@ const isLarge = computed(
 </template>
 
 <style scoped>
-.diagram-pan-mode :deep(.vue-flow__pane) {
-	cursor: grab;
-}
-.diagram-pan-mode :deep(.vue-flow__pane.dragging) {
-	cursor: grabbing;
-}
-:deep(.vue-flow__minimap) {
-	border: 1px solid var(--ui-border-accented);
-	border-radius: calc(var(--ui-radius) * 0.75);
-	background: var(--ui-bg-elevated);
-	overflow: hidden;
-}
-:deep(.vue-flow__minimap-node) {
-	fill: var(--ui-border-accented);
-}
-/* Below md the overview gives its room to the canvas, as the legend does. */
-@media (max-width: 767.98px) {
-	:deep(.vue-flow__minimap) {
+@media (max-width: 1279.98px) {
+	.diagram-board :deep(.vue-flow__minimap) {
 		display: none;
 	}
 }

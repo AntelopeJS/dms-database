@@ -316,6 +316,8 @@
 			"note_not_found": "Cette note n'existe plus.",
 			"saved_query_body": "La requête enregistrée doit envoyer sa requête sous forme d'objet.",
 			"saved_query_not_runnable": "La requête enregistrée ne se décode pas en une requête que la console peut exécuter.",
+			"query_body": "La console a besoin de la requête sous forme d'objet.",
+			"query_source": "La console a besoin du texte source de la requête.",
 			"unsupported_language": "La console ne prend pas en charge ce langage de requête.",
 			"saved_query_not_found": "Cette requête enregistrée n'existe plus.",
 			"history_entry_not_found": "Cette entrée de l'historique n'existe plus.",
@@ -332,16 +334,8 @@
 			"title": "Diagramme",
 			"description": "Les tables d'un schéma et leurs relations. Déplacez les tables pour les arranger ; la disposition est enregistrée pour toute l'équipe.",
 			"toolbar": {
-				"undo": "Annuler",
-				"redo": "Rétablir",
 				"auto_layout": "Disposition auto",
 				"auto_layout_hint": "Réorganise toutes les tables ; vous voyez le résultat avant de le garder",
-				"select": "Sélection",
-				"pan": "Déplacement",
-				"zoom_out": "Dézoomer",
-				"zoom_in": "Zoomer",
-				"reset_zoom": "Zoom à 100 %",
-				"fit": "Tout afficher",
 				"note": "Note",
 				"note_hint": "Ajouter une note"
 			},
@@ -648,6 +642,168 @@
 			"run": "Lancer la requête",
 			"save": "Enregistrer la requête",
 			"complete": "Compléter la requête"
+		},
+		"automation": {
+			"fields": {
+				"schema": "Schéma",
+				"table": "Table",
+				"eventTypes": "Types d'événement",
+				"instance": "Instance",
+				"allInstances": "Toutes les instances",
+				"includeAutomationWrites": "Inclure les écritures des automatisations",
+				"connection": "Connexion",
+				"intervalSeconds": "Intervalle (secondes)",
+				"failuresBeforeDown": "Échecs avant panne",
+				"fireOn": "Se déclencher sur",
+				"id": "Id",
+				"filters": "Filtres",
+				"search": "Recherche",
+				"queryId": "Requête enregistrée",
+				"allowWrite": "Autoriser l'écriture",
+				"maxRows": "Lignes max",
+				"includeStats": "Inclure les statistiques",
+				"largestTables": "Plus grandes tables",
+				"old": "Ancienne ligne",
+				"new": "Nouvelle ligne",
+				"ignore": "Ignorer",
+				"field": "Champ"
+			},
+			"triggers": {
+				"tableWatch": {
+					"name": "Surveillance de table",
+					"description": "Se déclenche sur les insertions, modifications et suppressions dans une table de la base, dans une instance ou dans toutes",
+					"fields": {
+						"schema": "Id d'un schéma enregistré, par ex. `dms`",
+						"table": "Nom de la table dans le schéma",
+						"eventTypes": "Types de modification qui déclenchent ; laissez vide pour tous",
+						"instance": "Instance à surveiller, par ex. l'id d'un espace de travail ; vide pour l'instance par défaut",
+						"allInstances": "Surveille toutes les instances avec un seul flux ; laissez Instance vide",
+						"includeAutomationWrites": "Se déclenche aussi sur les modifications qu'une procédure fait avec Lancer une requête enregistrée"
+					},
+					"outputs": {
+						"old": "Ligne avant la modification (null à l'insertion ; peut ne contenir que la clé primaire quand la base ne garde pas de pré-image)",
+						"new": "Ligne après la modification (null à la suppression)",
+						"instance": "Instance de la ligne modifiée ; vide pour celle par défaut",
+						"originProcedureId": "Procédure dont l'écriture a fait la modification ; seulement avec Inclure les écritures des automatisations",
+						"originRunId": "Exécution dont l'écriture a fait la modification ; seulement avec Inclure les écritures des automatisations"
+					}
+				},
+				"connectionStatus": {
+					"name": "État de la connexion",
+					"description": "Se déclenche quand une connexion à une base tombe en panne ou revient",
+					"fields": {
+						"connection": "`own` ou l'id d'une connexion externe",
+						"intervalSeconds": "Temps entre deux sondes, de 30 à 3600",
+						"failuresBeforeDown": "Sondes en échec d'affilée avant que la connexion soit considérée en panne",
+						"fireOn": "Transitions qui déclenchent"
+					},
+					"outputs": {
+						"previousStatus": "`unknown` quand le premier état observé est en panne",
+						"error": "Pourquoi la connexion est en panne ; null quand elle répond",
+						"deliveryId": "Identique pour une même transition vue deux fois ; dédoublonnez dessus"
+					}
+				}
+			},
+			"actions": {
+				"getRow": {
+					"name": "Lire une ligne",
+					"description": "Lit une ligne d'une table par sa clé. Lit directement le stockage : les hooks DMS et les modificateurs de champ ne s'appliquent pas, et les champs hachés ou chiffrés sont omis",
+					"fields": {
+						"connection": "`own` ou l'id d'une connexion externe",
+						"schema": "Id d'un schéma enregistré",
+						"instance": "Id de l'instance, par ex. l'id d'un espace de travail ; vide pour l'instance par défaut",
+						"table": "Nom de la table dans le schéma",
+						"id": "Valeur de la clé primaire"
+					},
+					"outputs": {
+						"found": "Si la ligne existe",
+						"row": "La ligne en JSON, dates en chaînes ISO, sans les champs hachés ou chiffrés ; null quand elle n'existe pas",
+						"primaryKey": "Colonne de la clé ; null quand la table n'en déclare pas"
+					}
+				},
+				"countRows": {
+					"name": "Compter les lignes",
+					"description": "Compte les lignes d'une table, filtrées ou non, dans une instance ou dans toutes",
+					"fields": {
+						"connection": "`own` ou l'id d'une connexion externe",
+						"schema": "Id d'un schéma enregistré",
+						"instance": "Id de l'instance, par ex. l'id d'un espace de travail ; vide pour l'instance par défaut",
+						"table": "Nom de la table dans le schéma",
+						"allInstances": "Compte dans toutes les instances (base du projet uniquement) ; laissez Instance vide",
+						"filters": "Filtres de colonne, tous requis : `{'{'} \"status\": \"is:paid\", \"name\": \"contains:ada\" {'}'}`",
+						"search": "Texte cherché sans tenir compte de la casse dans toute colonne de texte, de nombre ou booléenne"
+					},
+					"outputs": {
+						"count": "Lignes qui correspondent"
+					}
+				},
+				"runSavedQuery": {
+					"name": "Lancer une requête enregistrée",
+					"description": "Lance sur la base du projet une requête enregistrée dans la console de base de données. Une requête qui écrit ne s'exécute que si elle est autorisée ; une exécution de test mesure une écriture sans la faire",
+					"fields": {
+						"queryId": "Id d'une requête enregistrée dans la console de base de données",
+						"allowWrite": "Laisse s'exécuter une requête qui insère, modifie, remplace ou supprime ; sans cela, une telle requête fait échouer l'étape",
+						"maxRows": "Lignes renvoyées au plus, de 1 à 1000"
+					},
+					"outputs": {
+						"mutation": "Si la requête écrit",
+						"simulated": "Vrai quand une exécution de test a mesuré une écriture au lieu de la faire",
+						"rows": "Lignes renvoyées en JSON ; vide en simulation",
+						"rowCount": "Lignes lues, ou lignes modifiées ; en simulation, lignes que l'écriture toucherait (null quand ce n'est pas mesurable)",
+						"truncated": "Plus de lignes que Lignes max"
+					}
+				},
+				"health": {
+					"name": "Santé de la base",
+					"description": "Sonde une connexion à une base et rapporte son état, sa latence et sa taille en tables et en lignes",
+					"fields": {
+						"connection": "`own` ou l'id d'une connexion externe",
+						"includeStats": "Compte aussi les schémas, tables et lignes quand la connexion répond (un comptage par table, en cache 30 s ; un comptage en échec vaut 0)",
+						"largestTables": "Tables listées par nombre de lignes, de 0 à 50"
+					},
+					"outputs": {
+						"error": "Pourquoi la sonde a échoué ; null quand tout va bien",
+						"driver": "Libellé configuré (base du projet) ou moteur et version du catalogue (base externe)",
+						"totalRows": "Lignes de toutes les tables dans leur instance par défaut",
+						"largestTables": "Nombres de lignes, du plus grand au plus petit ; vide sans statistiques"
+					}
+				}
+			},
+			"data": {
+				"rowDiff": {
+					"name": "Différences de ligne",
+					"description": "Liste les champs qui diffèrent entre l'ancienne et la nouvelle ligne d'un événement de Surveillance de table",
+					"fields": {
+						"old": "Ligne avant la modification (reliez le `old` de Surveillance de table)",
+						"new": "Ligne après la modification (reliez le `new` de Surveillance de table)",
+						"ignore": "Champs de premier niveau exclus de la comparaison, séparés par des virgules, par ex. `updatedAt`"
+					},
+					"outputs": {
+						"changed": "Au moins un champ diffère",
+						"fields": "Champs qui diffèrent (ajoutés, retirés ou modifiés), triés",
+						"added": "Champs présents seulement dans la nouvelle ligne",
+						"removed": "Champs présents seulement dans l'ancienne ligne",
+						"before": "Anciennes valeurs des champs qui diffèrent (null si absents)",
+						"after": "Nouvelles valeurs des champs qui diffèrent (null si absents)",
+						"complete": "Faux quand les deux lignes manquent ou que l'ancienne ne contient que sa clé (MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
+					}
+				},
+				"fieldChanged": {
+					"name": "Champ modifié",
+					"description": "Indique si un champ diffère entre l'ancienne et la nouvelle ligne, avec les deux valeurs",
+					"fields": {
+						"old": "Ligne avant la modification (reliez le `old` de Surveillance de table)",
+						"new": "Ligne après la modification (reliez le `new` de Surveillance de table)",
+						"field": "Champ à comparer ; un chemin avec des points lit un champ imbriqué"
+					},
+					"outputs": {
+						"changed": "Les valeurs diffèrent",
+						"before": "Valeur dans l'ancienne ligne (null si absente)",
+						"after": "Valeur dans la nouvelle ligne (null si absente)",
+						"complete": "Faux quand les deux lignes manquent ou que l'ancienne ne contient que sa clé (MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
+					}
+				}
+			}
 		}
 	}
 }
