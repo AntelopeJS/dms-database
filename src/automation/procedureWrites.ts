@@ -1,8 +1,4 @@
-/** The procedure step whose write is running. */
-export interface AutomationOrigin {
-  procedureId: string;
-  runId: string;
-}
+import type { ProcedureOrigin } from "@antelopejs/interface-dms-automation";
 
 /**
  * Where a procedure's write lands. An absent schema or table, or the instance
@@ -22,11 +18,6 @@ export interface ChangeLocation {
   instance: string | undefined;
 }
 
-/** A procedure's write a change is attributed to. */
-export interface AttributedWrite extends AutomationOrigin {
-  writeId: number;
-}
-
 /**
  * How long after a procedure's write ends its changes may still reach a
  * table watch, in milliseconds: a change feed delivers a change after its
@@ -34,7 +25,9 @@ export interface AttributedWrite extends AutomationOrigin {
  */
 export const WRITE_SETTLE_MS = 10_000;
 
-interface ProcedureWrite extends AttributedWrite {
+interface ProcedureWrite {
+  writeId: number;
+  origin: ProcedureOrigin;
   target: WriteTarget;
   /** When the write ended; undefined while it runs. */
   settledAt?: number;
@@ -56,8 +49,9 @@ function matches(target: WriteTarget, change: ChangeLocation): boolean {
 }
 
 /**
- * The procedure writes this process runs, so a table watch can tell the
- * changes they make from a person's. A change feed carries no origin: a
+ * The procedure writes this process runs, so a table watch can hand the run
+ * its changes come from to the automation module as their origin, and tell
+ * them from a person's. A change feed carries no origin: a
  * change is attributed to a write of the same table and instance that is
  * running, or that ended less than {@link WRITE_SETTLE_MS} ago and has
  * changes left to attribute to that watch (its changed-row count, or any
@@ -75,12 +69,11 @@ export class ProcedureWriteRegistry {
    *
    * @returns The write's id, for {@link settle}
    */
-  begin(origin: AutomationOrigin, target: WriteTarget): number {
+  begin(origin: ProcedureOrigin, target: WriteTarget): number {
     const writeId = this.nextId++;
     this.writes.push({
       writeId,
-      procedureId: origin.procedureId,
-      runId: origin.runId,
+      origin,
       target,
       claimed: new Map(),
     });
@@ -112,7 +105,7 @@ export class ProcedureWriteRegistry {
     watch: { id: string; openedAt: number },
     change: ChangeLocation,
     now = Date.now(),
-  ): AttributedWrite | undefined {
+  ): ProcedureOrigin | undefined {
     this.prune(now);
     const watchId = watch.id;
     for (const write of this.writes) {
@@ -129,11 +122,7 @@ export class ProcedureWriteRegistry {
         continue;
       }
       write.claimed.set(watchId, claimed + 1);
-      return {
-        writeId: write.writeId,
-        procedureId: write.procedureId,
-        runId: write.runId,
-      };
+      return write.origin;
     }
     return undefined;
   }
@@ -166,7 +155,7 @@ export const procedureWrites = new ProcedureWriteRegistry();
  * @param changesOf The rows the answer says changed; undefined when it does not say
  */
 export async function runAsProcedureWrite<T>(
-  origin: AutomationOrigin,
+  origin: ProcedureOrigin,
   target: WriteTarget,
   write: () => Promise<T>,
   changesOf: (answer: T) => number | undefined,

@@ -37,8 +37,8 @@ importers:
         specifier: 0.25.11-next.1214.g172dd20
         version: 0.25.11-next.1214.g172dd20(@antelopejs/core@1.25.2(mocha@12.0.3))(@playwright/test@1.65.1)(bare-buffer@3.7.3)(typescript@6.0.3)
       '@antelopejs/dms-automation':
-        specifier: ~0.12.0
-        version: 0.12.0(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.2))
+        specifier: 0.12.1-next.261.gf56645a
+        version: 0.12.1-next.261.gf56645a(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.2))
       '@antelopejs/dms-frontend':
         specifier: ~0.11.18
         version: 0.11.18(@antelopejs/core@1.25.2(mocha@12.0.3))
@@ -110,8 +110,8 @@ importers:
         version: 6.0.3
     optionalDependencies:
       '@antelopejs/interface-dms-automation':
-        specifier: ~0.7.3
-        version: 0.7.3(@antelopejs/interface-core@0.5.2)
+        specifier: 0.7.5-next.261.gf56645a
+        version: 0.7.5-next.261.gf56645a(@antelopejs/interface-core@0.5.2)
       '@antelopejs/interface-dms-builder':
         specifier: 0.6.7-next.1213.g7569f59
         version: 0.6.7-next.1213.g7569f59(@antelopejs/interface-core@0.5.2)
@@ -131,8 +131,8 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-automation@0.12.0':
-    resolution: {integrity: sha512-9rDGfUO7GZrT1HA4gcm/NKThqa3eRyZitPk3CWj2uFhl4I9WLmQ1CBxzxBg8VLOy76prDsBVGcJn6fQ4dJtuEA==}
+  '@antelopejs/dms-automation@0.12.1-next.261.gf56645a':
+    resolution: {integrity: sha512-qZHj7SZZoNHWlWjT7Qd1QGaYxvgwmMg+HXheju6WjQnIjfjNsuOfVmL2Rx91Deg/YnNBFnEKCBnAwXGePfpFQA==}
 
   '@antelopejs/dms-frontend@0.11.18':
     resolution: {integrity: sha512-KaFzoFXhz1gjCIOPLUH4q1G+eapFBqs6/d6pkaIWI8usoM98vj48X29AFDrBz1gNBaruwTbiru0gtUpN6O2ZIA==}
@@ -200,6 +200,11 @@ packages:
     resolution: {integrity: sha512-alQ6gykmTBH7O2bY0j26emHkcAAJXSX+lqRldPkKQZZM4pnEm2VHALt4qPnHteDhRDIBY9nmo/Z+8eHJSBlUyg==}
     peerDependencies:
       '@antelopejs/interface-core': '>=0.5.1 <0.6.0'
+
+  '@antelopejs/interface-dms-automation@0.7.5-next.261.gf56645a':
+    resolution: {integrity: sha512-aS3JffmI94z6xt/vN9oLs17at8dPbwKSd27Al48zW8bb+O4IiRBe1H5Zw4/KgZrP4YD4PLwcwiviLdJNx1vN5g==}
+    peerDependencies:
+      '@antelopejs/interface-core': ~0.5.1
 
   '@antelopejs/interface-dms-builder@0.6.7-next.1213.g7569f59':
     resolution: {integrity: sha512-wYLBQezflFoi2qLk3zqjgIpsp+kx2NRgys6zxKPRA/CV2bkHn0tm1qXcVDFUu80Ok1fQ49fT+/85cD8VLQ75+A==}
@@ -3087,7 +3092,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-automation@0.12.0(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.2))':
+  '@antelopejs/dms-automation@0.12.1-next.261.gf56645a(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.2))':
     dependencies:
       '@antelopejs/interface-api': 0.3.5(@antelopejs/interface-core@0.5.2)
       '@antelopejs/interface-api-util': 0.3.3(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.2))(@antelopejs/interface-core@0.5.2)
@@ -3096,7 +3101,7 @@ snapshots:
       '@antelopejs/interface-database': 0.4.5(@antelopejs/interface-core@0.5.2)
       '@antelopejs/interface-database-decorators': 0.5.4(@antelopejs/interface-api@0.3.5(@antelopejs/interface-core@0.5.2))(@antelopejs/interface-core@0.5.2)(@antelopejs/interface-database@0.4.5(@antelopejs/interface-core@0.5.2))
       '@antelopejs/interface-dms': 0.17.7(c59b5e249260d3510b58ca76ccf4bdac)
-      '@antelopejs/interface-dms-automation': 0.7.3(@antelopejs/interface-core@0.5.2)
+      '@antelopejs/interface-dms-automation': 0.7.5-next.261.gf56645a(@antelopejs/interface-core@0.5.2)
       defu: 6.1.7
       node-cron: 4.6.0
       zod: 4.6.7
@@ -3208,6 +3213,11 @@ snapshots:
       '@antelopejs/interface-core': 0.5.2
 
   '@antelopejs/interface-dms-automation@0.7.3(@antelopejs/interface-core@0.5.2)':
+    dependencies:
+      '@antelopejs/interface-core': 0.5.2
+    optional: true
+
+  '@antelopejs/interface-dms-automation@0.7.5-next.261.gf56645a(@antelopejs/interface-core@0.5.2)':
     dependencies:
       '@antelopejs/interface-core': 0.5.2
 

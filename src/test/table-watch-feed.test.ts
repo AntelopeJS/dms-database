@@ -2,8 +2,11 @@ import { strict as assert } from "node:assert";
 import { setTimeout as delay } from "node:timers/promises";
 import { Schema } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import type { ExecutionCtx } from "@antelopejs/interface-dms-automation";
-import { LOOP_GUARD_LIMIT } from "../automation/loopGuard";
+import {
+  internal,
+  type ExecutionCtx,
+  type ProcedureOrigin,
+} from "@antelopejs/interface-dms-automation";
 import { runSavedQueryAction } from "../automation/savedQuery";
 import { tableWatchTrigger } from "../automation/tableWatch";
 import { SavedQueryModel } from "../db";
@@ -49,7 +52,16 @@ async function watch(
   config: Parameters<typeof tableWatchTrigger.activate>[0],
   events: Emitted[],
 ) {
-  return tableWatchTrigger.activate(config, (event) => events.push(event));
+  return tableWatchTrigger.activate(config, (event, origin) => {
+    origins.set(event, origin);
+    events.push(event);
+  });
+}
+
+const origins = new WeakMap<Emitted, ProcedureOrigin | undefined>();
+
+function runUnder<T>(origin: ProcedureOrigin, execute: () => T): T {
+  return internal.RunAsProcedureOrigin(origin, execute);
 }
 
 async function until(events: Emitted[], count: number): Promise<void> {
@@ -191,9 +203,13 @@ function procedureWriteTests(): void {
       including,
     );
     try {
-      const answer = await runSavedQueryAction.execute(
-        { queryId, allowWrite: true },
-        ctxOf("proc-rename", "run-rename"),
+      const answer = await runUnder(
+        { procedureId: "proc-rename", runId: "run-rename", chain: [] },
+        () =>
+          runSavedQueryAction.execute(
+            { queryId, allowWrite: true },
+            ctxOf("proc-rename", "run-rename"),
+          ),
       );
       assert.equal(answer.rowCount, 2);
       await until(including, 2);
@@ -233,37 +249,29 @@ function procedureWriteTests(): void {
     }
   });
 
-  it("stops a procedure feeding itself after a few writes: the loop guard drops later writes' changes", async () => {
-    const queries = [
-      await saveQuery(
-        "touch one a",
-        table().get("p1").update({ name: "loop a" }),
-      ),
-      await saveQuery(
-        "touch one b",
-        table().get("p1").update({ name: "loop b" }),
-      ),
-    ];
+  it("hands the automation module the origin the write ran under, its chain included, so it can stop a loop", async () => {
+    const queryId = await saveQuery(
+      "touch one",
+      table().get("p1").update({ name: "chained" }),
+    );
     const events: Emitted[] = [];
     const handle = await watch(
       { schema: SCHEMA, table: "rows", includeAutomationWrites: true },
       events,
     );
+    const origin = { procedureId: "proc-b", runId: "run-b", chain: ["proc-a"] };
     try {
-      for (let round = 0; round <= LOOP_GUARD_LIMIT; round++) {
-        await runSavedQueryAction.execute(
-          { queryId: queries[round % 2] ?? "", allowWrite: true },
-          ctxOf("proc-loop", `run-${round}`),
-        );
-        await until(events, Math.min(round + 1, LOOP_GUARD_LIMIT));
-      }
-      await delay(1_000);
-      assert.equal(events.length, LOOP_GUARD_LIMIT);
-      assert.ok(
-        events.every(
-          ({ originProcedureId }) => originProcedureId === "proc-loop",
+      await runUnder(origin, () =>
+        runSavedQueryAction.execute(
+          { queryId, allowWrite: true },
+          ctxOf("proc-b", "run-b"),
         ),
       );
+      await until(events, 1);
+      assert.equal(events.length, 1);
+      const [event] = events;
+      assert.ok(event);
+      assert.deepEqual(origins.get(event), origin);
     } finally {
       await tableWatchTrigger.deactivate(handle);
     }

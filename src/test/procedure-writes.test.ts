@@ -1,8 +1,7 @@
 import { strict as assert } from "node:assert";
-import { AutomationLoopGuard } from "../automation/loopGuard";
-import { ProcedureWriteRegistry } from "../automation/origin";
+import { ProcedureWriteRegistry } from "../automation/procedureWrites";
 
-const ORIGIN = { procedureId: "proc-a", runId: "run-1" };
+const ORIGIN = { procedureId: "proc-a", runId: "run-1", chain: ["proc-b"] };
 const ROWS = { schema: "shop", table: "orders", instance: "" };
 const watchOf = (id: string, openedAt = 0) => ({ id, openedAt });
 const WATCH = watchOf("watch");
@@ -93,24 +92,10 @@ describe("the procedure write registry", () => {
   });
 });
 
-describe("the automation loop guard", () => {
-  it("passes every change of an admitted write, so one write of many rows is not cut", () => {
-    const guard = new AutomationLoopGuard(2, 60_000);
-    for (let change = 0; change < 10; change++) {
-      assert.equal(guard.admit("watch|proc", 1, 0), true);
-    }
-  });
-
-  it("drops the changes of a write past the limit within the window, and admits again after it", () => {
-    const guard = new AutomationLoopGuard(2, 60_000);
-    assert.equal(guard.admit("watch|proc", 1, 0), true);
-    assert.equal(guard.admit("watch|proc", 2, 1), true);
-    assert.equal(guard.admit("watch|proc", 3, 2), false);
-    assert.equal(
-      guard.admit("watch|other", 4, 2),
-      true,
-      "another subject counts apart",
-    );
-    assert.equal(guard.admit("watch|proc", 5, 60_002), true);
+describe("the origin a table watch hands the automation module", () => {
+  it("is the one the write ran under, its chain included, so the module can stop a loop", () => {
+    const writes = new ProcedureWriteRegistry();
+    writes.begin(ORIGIN, ROWS);
+    assert.deepEqual(writes.attribute(WATCH, ROWS, 0), ORIGIN);
   });
 });

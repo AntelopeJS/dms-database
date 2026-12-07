@@ -83,7 +83,7 @@
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
     "@antelopejs/dms": "0.25.11-next.1214.g172dd20",
-    "@antelopejs/dms-automation": "~0.12.0",
+    "@antelopejs/dms-automation": "0.12.1-next.261.gf56645a",
     "@antelopejs/dms-frontend": "~0.11.18",
     "@antelopejs/interface-data-api": "~0.8.2",
     "@antelopejs/mongodb": "~1.8.13",
@@ -109,7 +109,7 @@
     "typescript": "^6.0.3"
   },
   "optionalDependencies": {
-    "@antelopejs/interface-dms-automation": "~0.7.3",
+    "@antelopejs/interface-dms-automation": "0.7.5-next.261.gf56645a",
     "@antelopejs/interface-dms-builder": "0.6.7-next.1213.g7569f59"
   },
   "packageManager": "pnpm@10.34.9",

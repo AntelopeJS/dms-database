@@ -5,8 +5,7 @@ import type {
 } from "@antelopejs/interface-dms-automation";
 import { connectionStatusTrigger } from "./connectionStatus";
 import { healthAction } from "./health";
-import { procedureWrites } from "./origin";
-import { automationLoopGuard } from "./loopGuard";
+import { procedureWrites } from "./procedureWrites";
 import { countRowsAction, getRowAction } from "./rowActions";
 import { fieldChangedNode, rowDiffNode } from "./rowDiff";
 import { runSavedQueryAction } from "./savedQuery";
@@ -165,12 +164,10 @@ export async function registerAutomationNodes(): Promise<void> {
 }
 
 /**
- * Withdraws the node types and forgets the procedure writes and the loop
- * guard's counts.
+ * Withdraws the node types and forgets the procedure writes.
  */
 export async function unregisterAutomationNodes(): Promise<void> {
   procedureWrites.reset();
-  automationLoopGuard.reset();
   const automation = await getAutomationInterface();
   if (automation) registration.unregister(automation);
 }
