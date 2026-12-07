@@ -185,7 +185,7 @@ export function tableQuery(schema, table, more = [], instance) {
     __cls: "Table",
     stages: [
       { stage: "schema", args: [], options: { id: schema } },
-      instance ? { stage: "instance", args: [], options: { id: instance } } : { stage: "instance", args: [] },
+      instance ? { stage: "instance", args: [], options: { id: instance } } : { stage: "instance", args: [], options: {} },
       { stage: "table", args: [], options: { id: table } },
       ...more,
     ],
