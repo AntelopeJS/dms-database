@@ -15,9 +15,8 @@ const { t } = useI18n()
 </script>
 
 <template>
-	<button
-		type="button"
-		class="hover:bg-elevated focus-visible:ring-primary flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+	<DmsRowButton
+		class="text-md gap-2.5 rounded-md px-2 py-1.5 disabled:opacity-60"
 		:class="[
 			option.current ? 'bg-primary/10' : 'bg-transparent',
 			{ 'cursor-default': option.current || isDisabled },
@@ -30,7 +29,7 @@ const { t } = useI18n()
 		@click="emit('select', option.id)"
 	>
 		<span
-			class="bg-elevated text-primary ring-default inline-flex size-[26px] shrink-0 items-center justify-center rounded-md ring-1"
+			class="bg-elevated text-primary ring-default inline-flex size-6.5 shrink-0 items-center justify-center rounded-md ring-1"
 			:role="option.external ? 'img' : undefined"
 			:aria-label="option.external ? t(`${KEYS}.external`) : undefined"
 			:aria-hidden="option.external ? undefined : 'true'"
@@ -54,7 +53,7 @@ const { t } = useI18n()
 			<DatabaseSubtitle
 				:text="option.subtitle"
 				:access="option.access"
-				class="text-muted font-mono text-[11.5px]"
+				class="text-muted font-mono text-xs"
 			/>
 			<span v-if="option.unavailable" class="sr-only">
 				{{ option.unavailable }}
@@ -72,5 +71,5 @@ const { t } = useI18n()
 			class="text-primary size-4 shrink-0"
 			:aria-label="t(`${KEYS}.switcher.current`)"
 		/>
-	</button>
+	</DmsRowButton>
 </template>

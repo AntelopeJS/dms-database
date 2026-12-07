@@ -9,17 +9,17 @@
     "frontend:dev": "ajs dms dev"
   },
   "dependencies": {
-    "@antelopejs/dms": "0.25.11-next.1214.g172dd20",
-    "@antelopejs/interface-api": "~0.3.5",
+    "@antelopejs/dms": "0.25.11-next.1323.gb7fb007",
+    "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/interface-data-api": "~0.8.2",
-    "@antelopejs/interface-database": "~0.4.5",
-    "@antelopejs/interface-database-decorators": "~0.5.4"
+    "@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
+    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
+    "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846"
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms-frontend": "~0.11.18",
+    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
     "@types/node": "^22.20.7",
     "rimraf": "^6.0.1",
     "typescript": "^6.0.3"

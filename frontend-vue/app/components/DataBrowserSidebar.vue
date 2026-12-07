@@ -147,7 +147,7 @@ onKeyStroke('t', (event) => {
 
 <template>
 	<aside
-		class="border-default bg-default flex max-h-[40vh] w-full shrink-0 flex-col border-b md:h-full md:max-h-none md:w-[264px] md:border-r md:border-b-0"
+		class="border-default bg-default flex max-h-[40vh] w-full shrink-0 flex-col border-b md:h-full md:max-h-none md:w-66 md:border-r md:border-b-0"
 	>
 		<div class="border-default grid gap-2 border-b p-3">
 			<DmsEyebrowLabel :label="t('dms_database.data.scope.schema')" />
@@ -240,15 +240,14 @@ onKeyStroke('t', (event) => {
 						},
 					]"
 				/>
-				<button
+				<DmsRowButton
 					v-for="table in tables"
 					:key="table.name"
-					type="button"
-					class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors select-none"
+					class="gap-2 rounded-md px-2 py-1.5 select-none"
 					:class="
 						table.active
-							? 'bg-primary/10 text-primary'
-							: 'text-toned hover:bg-elevated'
+							? 'bg-primary/10 text-primary hover:bg-primary/10'
+							: 'text-toned'
 					"
 					:title="t('dms_database.data.scope.open_hint')"
 					@click="open(table.name, $event)"
@@ -274,11 +273,11 @@ onKeyStroke('t', (event) => {
 					</span>
 					<span
 						v-if="table.count !== undefined"
-						class="text-dimmed shrink-0 font-mono text-[10.5px] tabular-nums"
+						class="text-dimmed text-2xs shrink-0 font-mono tabular-nums"
 					>
 						{{ n(table.count) }}
 					</span>
-				</button>
+				</DmsRowButton>
 				<p
 					v-if="schemaId && tables.length === 0"
 					class="text-muted px-2 py-4 text-center text-xs"
@@ -289,7 +288,7 @@ onKeyStroke('t', (event) => {
 		</div>
 		<footer
 			v-if="countsFailed || !lacks('instances')"
-			class="border-default text-dimmed flex items-center gap-1.5 border-t px-3 py-2 text-[11.5px]"
+			class="border-default text-dimmed flex items-center gap-1.5 border-t px-3 py-2 text-xs"
 		>
 			<UIcon
 				:name="countsFailed ? 'i-ph-warning' : 'i-ph-info'"

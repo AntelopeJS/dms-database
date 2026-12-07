@@ -35,7 +35,7 @@ const { t } = useI18n()
 		<div
 			v-else-if="notice"
 			role="status"
-			class="flex min-h-9 items-center gap-2 text-[13px]"
+			class="text-md flex min-h-9 items-center gap-2"
 		>
 			<UIcon
 				:name="

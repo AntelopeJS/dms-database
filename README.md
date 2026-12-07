@@ -57,17 +57,17 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported                  | Tested with                |
-| ------------------------------------------- | -------------------------- | -------------------------- |
-| `@antelopejs/interface-api`                 | `~0.3.5`                   | `0.3.5`                    |
-| `@antelopejs/interface-api-util`            | `~0.3.3`                   | `0.3.3`                    |
-| `@antelopejs/interface-core`                | `~0.5.2`                   | `0.5.2`                    |
-| `@antelopejs/interface-database`            | `~0.4.5`                   | `0.4.5`                    |
-| `@antelopejs/interface-database-catalog`    | `~0.1.1`                   | `0.1.2`                    |
-| `@antelopejs/interface-database-decorators` | `~0.5.4`                   | `0.5.4`                    |
-| `@antelopejs/interface-dms`                 | `~0.17.5`                  | `0.17.7`                   |
-| `@antelopejs/interface-dms-automation`      | `0.7.5-next.265.gf36c2eb`  | `0.7.5-next.265.gf36c2eb`  |
-| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1213.g7569f59` | `0.6.7-next.1213.g7569f59` |
+| Package                                     | Supported                   | Tested with                 |
+| ------------------------------------------- | --------------------------- | --------------------------- |
+| `@antelopejs/interface-api`                 | `0.3.6-next.144.gd69ab66`   | `0.3.6-next.144.gd69ab66`   |
+| `@antelopejs/interface-api-util`            | `~0.3.3`                    | `0.3.3`                     |
+| `@antelopejs/interface-core`                | `~0.5.2`                    | `0.5.2`                     |
+| `@antelopejs/interface-database`            | `0.4.6-next.160.ge6d2fb7`   | `0.4.6-next.160.ge6d2fb7`   |
+| `@antelopejs/interface-database-catalog`    | `~0.1.1`                    | `0.1.2`                     |
+| `@antelopejs/interface-database-decorators` | `0.5.5-next.166.gb31e846`   | `0.5.5-next.166.gb31e846`   |
+| `@antelopejs/interface-dms`                 | `0.17.8-next.1323.gb7fb007` | `0.17.8-next.1323.gb7fb007` |
+| `@antelopejs/interface-dms-automation`      | `0.7.5-next.265.gf36c2eb`   | `0.7.5-next.265.gf36c2eb`   |
+| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1323.gb7fb007`  | `0.6.7-next.1323.gb7fb007`  |
 
 <!-- antelopejs-docs-compat:end -->
 

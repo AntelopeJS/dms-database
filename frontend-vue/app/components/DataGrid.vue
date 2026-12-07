@@ -11,6 +11,7 @@ import {
 	browseSelectionQuery,
 	useDataBrowserGrid,
 } from '../build/composables/useDataBrowserGrid'
+import type { TableColumn } from '@nuxt/ui'
 import { onKeyStroke, useEventListener } from '@vueuse/core'
 import { cellText, isStructured, parseDraft } from '../build/data/cellValues'
 import {
@@ -476,6 +477,50 @@ function openRow(index: number) {
 	})
 }
 
+const ROW_NUMBER_COLUMN = '__row_number'
+const GRID_SORTING_OPTIONS = { manualSorting: true }
+const GRID_META = { class: { tr: 'group/row' } }
+const GRID_UI = {
+	root: 'overflow-visible',
+	base: 'w-max min-w-full table-fixed border-separate border-spacing-0',
+	thead: 'sticky top-0 z-10',
+	tbody: 'isolate-auto divide-y-0',
+	th: 'border-default text-default h-auto border-r border-b p-0 text-left font-sans text-sm font-medium tracking-normal normal-case first:ps-0 last:pe-0',
+	td: 'border-default text-default h-auto border-r border-b p-0 align-middle text-sm whitespace-normal first:ps-0 last:pe-0',
+}
+
+const gridSorting = computed(() =>
+	state.sortKey
+		? [{ id: state.sortKey, desc: state.sortDirection === 'desc' }]
+		: [],
+)
+
+const gridColumns = computed<TableColumn<GridRow>[]>(() => [
+	{
+		id: ROW_NUMBER_COLUMN,
+		meta: {
+			class: {
+				th: 'bg-elevated sticky left-0 z-20',
+				td: 'bg-elevated text-dimmed text-2xs sticky left-0 z-[5] px-1 py-1 text-right font-mono tabular-nums',
+			},
+			style: { th: { width: 'calc(var(--spacing) * 14)' } },
+		},
+	},
+	...visibleColumns.value.map((column): TableColumn<GridRow> => ({
+		id: column.name,
+		accessorFn: (row) => ownValue(row, column.name),
+		enableSorting: state.sortKey === column.name,
+		meta: {
+			class: { th: 'bg-elevated group select-none' },
+			style: { th: { width: `${widthFor(column.name)}px` } },
+		},
+	})),
+])
+
+function gridRowId(row: GridRow, index: number): string {
+	return String(rowKey(row, index))
+}
+
 function rowKey(row: GridRow, index: number): string | number {
 	const id = rowIdOf(row)
 	if (id === null) return index
@@ -538,82 +583,74 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 			tabindex="0"
 			@keydown="onKeydown"
 		>
-			<table
+			<UTable
 				v-if="visibleColumns.length > 0 && rows.length > 0"
-				class="w-max min-w-full border-separate border-spacing-0"
-				style="table-layout: fixed"
+				:data="rows"
+				:columns="gridColumns"
+				:get-row-id="gridRowId"
+				:sorting="gridSorting"
+				:sorting-options="GRID_SORTING_OPTIONS"
+				:meta="GRID_META"
+				:ui="GRID_UI"
 			>
-				<colgroup>
-					<col style="width: 56px" />
-					<col
-						v-for="column in visibleColumns"
-						:key="column.name"
-						:style="{ width: `${widthFor(column.name)}px` }"
+				<template
+					v-for="column in visibleColumns"
+					:key="`${column.name}-header`"
+					#[`${column.name}-header`]
+				>
+					<DataGridHeaderCell
+						:column="column"
+						:role="roleOf(column)"
+						:sort-key="state.sortKey"
+						:sort-direction="state.sortDirection"
+						:filter="state.filters[column.name] ?? null"
+						:width="widthFor(column.name)"
+						@sort="toggleSort(column.name)"
+						@filter="setFilter(column.name, $event)"
+						@resize="resizeColumn(column.name, $event)"
 					/>
-				</colgroup>
-				<thead class="sticky top-0 z-10">
-					<tr>
-						<th
-							class="border-default bg-elevated sticky left-0 z-20 border-r border-b"
-							scope="col"
-						/>
-						<DataGridHeaderCell
-							v-for="column in visibleColumns"
-							:key="column.name"
-							:column="column"
-							:role="roleOf(column)"
-							:sort-key="state.sortKey"
-							:sort-direction="state.sortDirection"
-							:filter="state.filters[column.name] ?? null"
-							:width="widthFor(column.name)"
-							@sort="toggleSort(column.name)"
-							@filter="setFilter(column.name, $event)"
-							@resize="resizeColumn(column.name, $event)"
-						/>
-					</tr>
-				</thead>
-				<tbody>
-					<tr v-for="(row, r) in rows" :key="rowKey(row, r)" class="group/row">
-						<td
-							class="border-default bg-elevated text-dimmed sticky left-0 z-[5] border-r border-b px-1 py-1 text-right font-mono text-[10.5px] tabular-nums"
-						>
-							<span class="group-hover/row:hidden">
-								{{ state.page * state.pageSize + r + 1 }}
-							</span>
-							<button
-								type="button"
-								class="text-muted hover:text-primary hidden w-full justify-end group-hover/row:flex"
-								:aria-label="t('dms_database.data.grid.open_row')"
-								:title="t('dms_database.data.grid.open_row')"
-								@click="openRow(r)"
-							>
-								<UIcon name="i-ph-arrows-out-simple" class="size-3.5" />
-							</button>
-						</td>
-						<DataGridCell
-							v-for="(column, c) in visibleColumns"
-							:key="column.name"
-							:data-cell="`${r}:${c}`"
-							:column="column.name"
-							:value="row[column.name]"
-							:staged="stagedCell(row, column.name)"
-							:role="roleOf(column)"
-							:editable="isCellEditable(column.name, row)"
-							:editing="editing?.r === r && editing?.c === c"
-							:invalid="
-								editing?.r === r && editing?.c === c
-									? (invalidReason ?? undefined)
-									: undefined
-							"
-							:focused="focused?.r === r && focused?.c === c"
-							@select="focusCell(r, c)"
-							@start-edit="openEditorAt(r, c)"
-							@commit="commitCell"
-							@cancel="cancelEdit"
-						/>
-					</tr>
-				</tbody>
-			</table>
+				</template>
+				<template #[`${ROW_NUMBER_COLUMN}-cell`]="{ row: { index: r } }">
+					<span class="group-hover/row:hidden">
+						{{ state.page * state.pageSize + r + 1 }}
+					</span>
+					<UButton
+						color="neutral"
+						variant="link"
+						icon="i-ph-arrows-out-simple"
+						:ui="{ leadingIcon: 'size-3.5' }"
+						class="text-muted hover:text-primary hidden w-full justify-end p-0 group-hover/row:flex"
+						:aria-label="t('dms_database.data.grid.open_row')"
+						:title="t('dms_database.data.grid.open_row')"
+						@click="openRow(r)"
+					/>
+				</template>
+				<template
+					v-for="(column, c) in visibleColumns"
+					:key="`${column.name}-cell`"
+					#[`${column.name}-cell`]="{ row: { original: row, index: r } }"
+				>
+					<DataGridCell
+						:data-cell="`${r}:${c}`"
+						:column="column.name"
+						:value="row[column.name]"
+						:staged="stagedCell(row, column.name)"
+						:role="roleOf(column)"
+						:editable="isCellEditable(column.name, row)"
+						:editing="editing?.r === r && editing?.c === c"
+						:invalid="
+							editing?.r === r && editing?.c === c
+								? (invalidReason ?? undefined)
+								: undefined
+						"
+						:focused="focused?.r === r && focused?.c === c"
+						@select="focusCell(r, c)"
+						@start-edit="openEditorAt(r, c)"
+						@commit="commitCell"
+						@cancel="cancelEdit"
+					/>
+				</template>
+			</UTable>
 
 			<DataGridEmpty
 				:table="tab.table"

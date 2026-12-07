@@ -23,6 +23,7 @@ const closeButtonClass =
 	'rounded p-0.5 text-dimmed opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-elevated hover:text-default'
 const pinButtonClass =
 	'rounded p-0.5 text-muted hover:bg-elevated hover:text-highlighted'
+const tabButtonUi = { leadingIcon: 'size-3' }
 const hasPreview = computed(() => tabs.value.some((tab) => tab.preview))
 
 function tabAriaLabel(tab: BrowserTab): string {
@@ -160,9 +161,10 @@ async function close(tab: BrowserTab) {
 				@drop.prevent="onDrop(tab)"
 				@dragend="onDragEnd"
 			>
-				<button
-					type="button"
-					class="flex items-center gap-1.5"
+				<UButton
+					color="neutral"
+					variant="link"
+					class="gap-1.5 rounded-none p-0 font-normal"
 					:aria-label="tabAriaLabel(tab)"
 					@click="activateTab(tab.id)"
 					@dblclick="pinTab(tab.id)"
@@ -183,7 +185,7 @@ async function close(tab: BrowserTab) {
 					</span>
 					<span
 						v-if="instanceBadge(tab)"
-						class="text-primary font-mono text-[10.5px]"
+						class="text-primary text-2xs font-mono"
 					>
 						{{ instanceBadge(tab) }}
 					</span>
@@ -192,34 +194,38 @@ async function close(tab: BrowserTab) {
 						class="bg-warning size-1.5 rounded-full"
 						:title="t('dms_database.data.tabs.unsaved', staged.count(tab.id))"
 					/>
-				</button>
-				<button
-					type="button"
+				</UButton>
+				<UButton
+					color="neutral"
+					variant="ghost"
+					size="xs"
+					icon="i-ph-x"
+					:ui="tabButtonUi"
 					:class="[closeButtonClass, { 'opacity-100': tab.id === activeId }]"
 					:aria-label="t('dms_database.data.tabs.close')"
 					:title="t('dms_database.data.tabs.close')"
 					@click.stop="close(tab)"
-				>
-					<UIcon name="i-ph-x" class="size-3" />
-				</button>
+				/>
 				<UTooltip
 					v-if="tab.preview"
 					:text="t('dms_database.data.tabs.keep_hint')"
 				>
-					<button
-						type="button"
+					<UButton
+						color="neutral"
+						variant="ghost"
+						size="xs"
+						icon="i-ph-push-pin"
+						:ui="tabButtonUi"
 						:class="pinButtonClass"
 						:aria-label="t('dms_database.data.tabs.keep')"
 						@click.stop="pinFromButton(tab, $event)"
-					>
-						<UIcon name="i-ph-push-pin" class="size-3" />
-					</button>
+					/>
 				</UTooltip>
 			</div>
 		</div>
 		<span
 			v-if="hasPreview"
-			class="text-dimmed hidden shrink-0 self-center px-3 pt-1.5 pb-1 text-[11px] whitespace-nowrap lg:inline"
+			class="text-dimmed text-2xs hidden shrink-0 self-center px-3 pt-1.5 pb-1 whitespace-nowrap lg:inline"
 		>
 			<i18n-t keypath="dms_database.data.tabs.hint" tag="span" scope="global">
 				<template #italic>

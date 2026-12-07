@@ -26,22 +26,23 @@ const { t } = useI18n()
 <style scoped>
 .diagram-legend {
 	display: flex;
-	gap: 12px;
-	padding: 6px 10px;
+	gap: calc(var(--spacing) * 3);
+	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
 	border: 1px solid var(--ui-border);
 	border-radius: calc(var(--ui-radius) * 0.75);
 	background: color-mix(in srgb, var(--ui-bg-elevated) 88%, transparent);
-	font: 500 11px var(--font-mono, ui-monospace, monospace);
+	font: var(--font-weight-medium) var(--text-2xs)
+		var(--font-mono, ui-monospace, monospace);
 	color: var(--ui-text-muted);
 }
 .diagram-legend span {
 	display: inline-flex;
 	align-items: center;
-	gap: 5px;
+	gap: calc(var(--spacing) * 1.25);
 }
 @media (max-width: 1279.98px) {
 	.diagram-legend {
-		gap: 8px;
+		gap: calc(var(--spacing) * 2);
 	}
 	.diagram-legend span {
 		font-size: 0;
@@ -49,7 +50,7 @@ const { t } = useI18n()
 	}
 	.diagram-legend :deep(.iconify),
 	.diagram-legend :deep([class*='i-']) {
-		font-size: 14px;
+		font-size: var(--text-sm);
 	}
 }
 @media (max-width: 767.98px) {

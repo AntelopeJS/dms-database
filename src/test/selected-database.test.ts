@@ -159,7 +159,10 @@ describe("[integration] every page reads the user's selected database", () => {
       schemas.length > 1,
       "the own database lists every schema of the project",
     );
-    assert.deepEqual((await browseList(OWN_USER)).results, OWN_ROWS);
+    assert.deepEqual(
+      (await browseList(OWN_USER)).results,
+      OWN_ROWS.map((row) => ({ ...row, _instance: null })),
+    );
     assert.deepEqual(
       await new DatabaseBrowseController().count(
         OWN_USER,

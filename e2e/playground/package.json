@@ -4,7 +4,7 @@
   "private": true,
   "main": "dist/index.js",
   "dependencies": {
-    "@antelopejs/interface-database": "~0.4.5"
+    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7"
   },
   "antelopeJs": {
     "baseUrl": "dist"
