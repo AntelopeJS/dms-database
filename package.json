@@ -73,22 +73,22 @@
     "suppressions:update": "antelopejs-suppressions --update"
   },
   "dependencies": {
-    "@antelopejs/interface-api": "0.3.6-next.144.gd69ab66",
+    "@antelopejs/interface-api": "~0.3.6",
     "@antelopejs/interface-api-util": "~0.3.3",
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/interface-database": "0.4.6-next.160.ge6d2fb7",
+    "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-catalog": "~0.1.1",
-    "@antelopejs/interface-database-decorators": "0.5.5-next.166.gb31e846",
-    "@antelopejs/interface-dms": "0.17.8-next.1323.gb7fb007"
+    "@antelopejs/interface-database-decorators": "~0.5.5",
+    "@antelopejs/interface-dms": "~0.18.0"
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms": "0.25.11-next.1323.gb7fb007",
-    "@antelopejs/dms-automation": "0.12.1-next.266.g77ac820",
-    "@antelopejs/dms-eslint-plugin": "0.0.1-next.1323.gb7fb007",
-    "@antelopejs/dms-frontend": "0.11.19-next.381.geffe3bd",
-    "@antelopejs/interface-data-api": "0.8.4-next.178.g31382f5",
-    "@antelopejs/mongodb": "1.8.16-next.266.gd45e3b5",
+    "@antelopejs/dms": "~0.26.0",
+    "@antelopejs/dms-automation": "~0.13.0",
+    "@antelopejs/dms-eslint-plugin": "~0.0.1",
+    "@antelopejs/dms-frontend": "~0.11.19",
+    "@antelopejs/interface-data-api": "~0.8.4",
+    "@antelopejs/mongodb": "~1.9.0",
     "@antelopejs/tooling-configs": "~0.10.21",
     "@playwright/test": "^1.65.1",
     "@types/chai": "^5.2.3",
@@ -111,8 +111,8 @@
     "typescript": "^6.0.3"
   },
   "optionalDependencies": {
-    "@antelopejs/interface-dms-automation": "0.7.5-next.265.gf36c2eb",
-    "@antelopejs/interface-dms-builder": "0.6.7-next.1323.gb7fb007"
+    "@antelopejs/interface-dms-automation": "~0.7.5",
+    "@antelopejs/interface-dms-builder": "~0.6.7"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {

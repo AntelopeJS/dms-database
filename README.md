@@ -57,21 +57,21 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 
 <!-- antelopejs-docs-compat:start -->
 
-| Package                                     | Supported                   | Tested with                 |
-| ------------------------------------------- | --------------------------- | --------------------------- |
-| `@antelopejs/interface-api`                 | `0.3.6-next.144.gd69ab66`   | `0.3.6-next.144.gd69ab66`   |
-| `@antelopejs/interface-api-util`            | `~0.3.3`                    | `0.3.3`                     |
-| `@antelopejs/interface-core`                | `~0.5.2`                    | `0.5.2`                     |
-| `@antelopejs/interface-database`            | `0.4.6-next.160.ge6d2fb7`   | `0.4.6-next.160.ge6d2fb7`   |
-| `@antelopejs/interface-database-catalog`    | `~0.1.1`                    | `0.1.2`                     |
-| `@antelopejs/interface-database-decorators` | `0.5.5-next.166.gb31e846`   | `0.5.5-next.166.gb31e846`   |
-| `@antelopejs/interface-dms`                 | `0.17.8-next.1323.gb7fb007` | `0.17.8-next.1323.gb7fb007` |
-| `@antelopejs/interface-dms-automation`      | `0.7.5-next.265.gf36c2eb`   | `0.7.5-next.265.gf36c2eb`   |
-| `@antelopejs/interface-dms-builder`         | `0.6.7-next.1323.gb7fb007`  | `0.6.7-next.1323.gb7fb007`  |
+| Package                                     | Supported | Tested with |
+| ------------------------------------------- | --------- | ----------- |
+| `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
+| `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`     |
+| `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.2`     |
+| `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
+| `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`     |
+| `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
+| `@antelopejs/interface-dms`                 | `~0.18.0` | `0.18.0`    |
+| `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
+| `@antelopejs/interface-dms-builder`         | `~0.6.7`  | `0.6.7`     |
 
 <!-- antelopejs-docs-compat:end -->
 
-The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range above, and DMS 0.25 or later, the first release that implements `@antelopejs/interface-dms` 0.17.3 and provides `@antelopejs/interface-dms-builder` 0.6.4, and the `@antelopejs/dms-frontend` renderer 0.11.11 or later, the first release with the Vite build-lock fix, in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`; the `ajs dms` CLI refuses to build it with a renderer outside that range, and an `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
+The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range above, and DMS 0.26 or later, the first stable release that implements `@antelopejs/interface-dms` 0.18 and provides `@antelopejs/interface-dms-builder` 0.6, and the `@antelopejs/dms-frontend` renderer 0.11.19 or later, in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`; the `ajs dms` CLI refuses to build it with a renderer outside that range, and an `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
 
 ## Documentation
 
