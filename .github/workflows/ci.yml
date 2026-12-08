@@ -58,9 +58,6 @@ jobs:
       exclude-os: ${{ steps.tier.outputs.exclude-os }}
       runner-linux: ${{ steps.runners.outputs.linux }}
       runner-windows: ${{ steps.runners.outputs.windows }}
-      e2e: ${{ steps.tier.outputs.e2e }}
-      shards: ${{ steps.tier.outputs.shards }}
-      shard-weights: ${{ steps.tier.outputs.shard-weights }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: github.event_name == 'pull_request'
@@ -85,10 +82,12 @@ jobs:
         id: tier
         env:
           TIER: ${{ steps.pick.outputs.tier }}
-          EVENT: ${{ github.event_name }}
-          FULL_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           tier="$TIER"
+          if [[ "$DRAFT" == true && "$tier" != none ]]; then
+            tier=draft
+          fi
 
           tests=true
           case "$tier" in
@@ -109,30 +108,12 @@ jobs:
             exclude_os='[]'
           fi
 
-          e2e=none
-          shards='[1]'
-          shard_weights=''
-          if [[ "$tests" == true ]]; then
-            if [[ "$EVENT" == pull_request && "$FULL_LABEL" != true ]]; then
-              e2e=smoke
-            else
-              e2e=all
-              shards='[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]'
-              # Journeys per shard, balanced by recorded time:
-              # node scripts/e2e-shard-weights.mts <results.json> 12
-              shard_weights='9:15:12:10:7:9:10:15:6:17:10:6'
-            fi
-          fi
-
           {
             echo "tier=${tier}"
             echo "tests=${tests}"
             echo "exclude-os=${exclude_os}"
-            echo "e2e=${e2e}"
-            echo "shards=${shards}"
-            echo "shard-weights=${shard_weights}"
           } >> "$GITHUB_OUTPUT"
-          echo "Tier \`${tier}\`: tests ${tests}, runners excluding ${exclude_os}, e2e ${e2e} on ${shards}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Tier \`${tier}\`: tests ${tests}, runners excluding ${exclude_os}" >> "$GITHUB_STEP_SUMMARY"
 
   frontend:
     needs: select
@@ -218,22 +199,19 @@ jobs:
           key: tla2tools-1.7.4
       - run: node .agents/skills/formal-table-watch/check.mjs
 
-  # The Playwright suite in `e2e/`: the journeys tagged @smoke on a pull
-  # request, every journey in twelve shards in the merge queue, the nightly, a
-  # manual run and a pull request labelled ci:full, nothing on a draft or a
-  # docs-only change. One worker owns a MongoDB replica set, the backend and
-  # the dashboard on free ports.
+  # The Playwright suite in `e2e/`: every journey in twelve shards on a pull
+  # request, in the merge queue, the nightly and a manual run, nothing on a
+  # draft or a docs-only change. One worker owns a MongoDB replica set, the
+  # backend and the dashboard on free ports.
   e2e:
     needs: select
-    if: needs.select.outputs.e2e != 'none'
+    if: needs.select.outputs.tests == 'true'
     runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.select.outputs.shards) }}
-    env:
-      SUITE: ${{ needs.select.outputs.e2e }}
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -265,35 +243,26 @@ jobs:
           echo "::warning::Chromium's system packages did not install (the package mirrors of the runner did not answer): installing the browser alone"
           pnpm exec playwright install --only-shell chromium
       - run: pnpm e2e:build
-      - if: env.SUITE == 'smoke'
-        run: pnpm e2e:run --grep @smoke
       # The blob report keeps each test's steps, attachments and traces, so
       # e2e-report merges the shards into one.
-      - if: env.SUITE == 'all'
-        env:
-          PWTEST_SHARD_WEIGHTS: ${{ needs.select.outputs.shard-weights }}
+      # Journeys per shard, balanced by recorded time:
+      # node scripts/e2e-shard-weights.mts <results.json> 12
+      - env:
+          PWTEST_SHARD_WEIGHTS: 9:15:12:10:7:9:10:15:6:17:10:6
         run: pnpm e2e:run --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=blob,list,./e2e/flaky-reporter.ts
       - if: ${{ !cancelled() }}
         uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2
-      - if: always() && env.SUITE == 'all'
+      - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: blob-report-${{ matrix.shard }}
           path: e2e/blob-report
           retention-days: 3
-      - if: failure() && env.SUITE == 'smoke'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report
-          path: |
-            e2e/playwright-report
-            e2e/test-results
-          retention-days: 7
 
   # One HTML and JSON report of the shards of a whole-suite run.
   e2e-report:
     needs: [select, e2e]
-    if: always() && !cancelled() && needs.select.outputs.e2e == 'all'
+    if: always() && !cancelled() && needs.select.outputs.tests == 'true'
     runs-on: ${{ needs.select.outputs.runner-linux }}
     timeout-minutes: 10
     steps:
@@ -335,7 +304,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - if: >-
-          needs.select.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.ci.result == 'skipped' || (needs.select.outputs.tests == 'true' && (needs.frontend.result == 'skipped' || needs.formal-table-watch.result == 'skipped')) || (needs.select.outputs.e2e != 'none' && needs.e2e.result == 'skipped')
+          needs.select.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.ci.result == 'skipped' || (needs.select.outputs.tests == 'true' && (needs.frontend.result == 'skipped' || needs.formal-table-watch.result == 'skipped' || needs.e2e.result == 'skipped'))
         run: exit 1
       - if: needs.select.outputs.tier == 'draft'
         run: |
@@ -377,5 +346,5 @@ jobs:
     uses: AntelopeJS/.github/.github/workflows/ci-verdict.yml@v2
     with:
       needs: ${{ toJSON(needs) }}
-      required: ${{ format('["ci"{0}{1}{2}]', (needs.select.outputs.tests == 'true') && ',"frontend"' || '', (needs.select.outputs.tests == 'true') && ',"formal-table-watch"' || '', (needs.select.outputs.e2e != 'none') && ',"e2e"' || '') }}
+      required: ${{ format('["ci"{0}{1}{2}]', (needs.select.outputs.tests == 'true') && ',"frontend"' || '', (needs.select.outputs.tests == 'true') && ',"formal-table-watch"' || '', (needs.select.outputs.tests == 'true') && ',"e2e"' || '') }}
       draft: ${{ needs.select.outputs.tier == 'draft' }}
