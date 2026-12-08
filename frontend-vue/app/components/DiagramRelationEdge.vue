@@ -9,11 +9,12 @@ import { EDGE_ACTIVE_COLOR, type EdgeEnds } from '../build/diagram/graph'
 
 const props = defineProps<EdgeProps<EdgeEnds>>()
 
-const edgeStyle = computed(() =>
-	props.data?.active
-		? { ...props.style, stroke: EDGE_ACTIVE_COLOR, strokeWidth: 2 }
-		: props.style,
-)
+const edgeStyle = computed(() => {
+	const base = { ...props.style, transition: 'opacity 150ms' }
+	if (props.data?.active)
+		return { ...base, stroke: EDGE_ACTIVE_COLOR, strokeWidth: 2 }
+	return props.data?.dimmed ? { ...base, opacity: 0.45 } : base
+})
 
 const ARC_MIN_OFFSET = 60
 const ARC_DY_FACTOR = 0.35
@@ -66,7 +67,10 @@ const computedPath = computed<[string, number, number]>(() => {
 	<text
 		v-if="label"
 		class="diagram-edge-label"
-		:class="{ 'diagram-edge-label--active': data?.active }"
+		:class="{
+			'diagram-edge-label--active': data?.active,
+			'diagram-edge-label--dimmed': data?.dimmed,
+		}"
 		:x="computedPath[1]"
 		:y="computedPath[2]"
 		text-anchor="middle"
@@ -87,6 +91,10 @@ const computedPath = computed<[string, number, number]>(() => {
 		var(--font-mono, ui-monospace, monospace);
 	pointer-events: none;
 	user-select: none;
+	transition: opacity 150ms;
+}
+.diagram-edge-label--dimmed {
+	opacity: 0.45;
 }
 .diagram-edge-label--active {
 	fill: var(--ui-primary);
