@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.8.0
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.7.1...v0.8.0)
+
+### 🚀 Enhancements
+
+- **automation:** Database read, saved query, health and diff nodes ([#233](https://github.com/AntelopeJS/dms-database/pull/233))
+- Promote work/2026-12-04-dms-mockup-ux-problems-in-panel-toggles-caaffeec to main ([#301](https://github.com/AntelopeJS/dms-database/pull/301))
+
+### 🩹 Fixes
+
+- **query:** Answer malformed console bodies with translation keys ([#303](https://github.com/AntelopeJS/dms-database/pull/303))
+- **history:** Forget the query history of a deleted user ([#316](https://github.com/AntelopeJS/dms-database/pull/316))
+- **deps:** Pin interface-dms-automation 0.7.5-next.265.gf36c2eb and name the test origins ([#317](https://github.com/AntelopeJS/dms-database/pull/317))
+- Promote work/2026-12-04-design-system-rollout-land-alessaloisio-63196624 to main ([#300](https://github.com/AntelopeJS/dms-database/pull/300))
+
+### 📦 Build
+
+- **deps:** Lock dms 0.25.10 and dms-frontend 0.11.18 ([#293](https://github.com/AntelopeJS/dms-database/pull/293))
+- **deps:** Update tooling-configs to 0.10.20 and sync ([#294](https://github.com/AntelopeJS/dms-database/pull/294))
+- **deps:** Update tooling-configs to 0.10.21 and sync ([#296](https://github.com/AntelopeJS/dms-database/pull/296))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#291](https://github.com/AntelopeJS/dms-database/pull/291))
+- **deps:** Update antelopejs tooling configs ([#298](https://github.com/AntelopeJS/dms-database/pull/298))
+- Promote work/2026-12-06-fix-the-bugs-and-gaps-found-in-the-2026-93556d1c to main ([#315](https://github.com/AntelopeJS/dms-database/pull/315))
+
+### 🤖 CI
+
+- Name matrix jobs by OS and resolve the runners once ([#288](https://github.com/AntelopeJS/dms-database/pull/288))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+- Thomas
+
 ## v0.7.1
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.7.0...v0.7.1)
