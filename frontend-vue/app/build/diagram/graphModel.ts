@@ -94,6 +94,8 @@ export interface EdgeEnds {
 	targetBase: string
 	isStubTarget: boolean
 	active: boolean
+	/** A table is selected and this relation is not attached to it. */
+	dimmed: boolean
 }
 
 export interface DiagramEdge {
@@ -342,6 +344,9 @@ export function relationEdges(
 				})
 			}
 			const target = schema.tables.find((t) => t.name === relation.toTable)
+			const active =
+				selectedId !== null &&
+				(selectedId === sourceId || selectedId === realTargetId)
 			pending.push({
 				id: `${sourceId}::${relation.fromField}->${realTargetId}`,
 				sourceId,
@@ -358,9 +363,8 @@ export function relationEdges(
 							? relation.toField
 							: '__node__',
 					isStubTarget,
-					active:
-						selectedId !== null &&
-						(selectedId === sourceId || selectedId === realTargetId),
+					active,
+					dimmed: selectedId !== null && !active,
 				},
 			})
 		}
