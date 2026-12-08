@@ -105,7 +105,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/dms",
-        version: "0.25.11-next.1323.gb7fb007",
+        version: "0.26.0",
       },
       importOverrides: ownDatabase(),
       config: {
@@ -170,7 +170,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "1.7.13-next.205.g93a2765",
+        version: "1.7.13",
       },
       config: {
         servers: [{ protocol: "http", port: preferredApiPort }],
