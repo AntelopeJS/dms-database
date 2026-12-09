@@ -10,7 +10,7 @@ const REQUEST_TIMEOUT_MS = 15_000
  * A schema with the relations a catalog reports in place of its declared
  * ones; the schema as declared when there are none to apply.
  */
-export function withCatalogRelations(
+function withCatalogRelations(
 	schema: SchemaSummary | null,
 	relations: RelationsByTable | null,
 ): SchemaSummary | null {
