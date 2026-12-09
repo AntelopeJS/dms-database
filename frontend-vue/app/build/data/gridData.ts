@@ -21,7 +21,7 @@ export interface ListResponse {
  * The grid's columns: the sampled ones, or the introspected fields when the
  * sample is empty or failed.
  */
-export function columnsOf(
+function columnsOf(
 	meta: ColumnsResponse | null,
 	primaryKey: string | null,
 	table: TableSummary | undefined,

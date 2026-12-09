@@ -74,7 +74,7 @@ export interface NoteNodeData {
 }
 
 /** The data of a diagram node, whichever kind it is: a table, a stub or a note. */
-export type DiagramNodeData = Partial<
+type DiagramNodeData = Partial<
 	TableNodeData & StubNodeData & NoteNodeData
 >
 
@@ -111,7 +111,7 @@ export interface DiagramEdge {
 	data: EdgeEnds
 }
 
-export type HandleSide = 'left' | 'right'
+type HandleSide = 'left' | 'right'
 export interface Sides {
 	source: HandleSide
 	target: HandleSide
@@ -162,7 +162,7 @@ export function tableNodeId(schemaId: string, tableName: string): string {
 	return `${schemaId}::${tableName}`
 }
 
-export function stubNodeId(schemaId: string, tableName: string): string {
+function stubNodeId(schemaId: string, tableName: string): string {
 	return `stub::${schemaId}::${tableName}`
 }
 

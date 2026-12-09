@@ -7,7 +7,7 @@ export type RunKind = 'fast' | 'slow' | 'failed' | 'changed'
  * A run slower than this, in milliseconds, is slow; the server flags the
  * recent queries of the overview with the same threshold.
  */
-export const SLOW_QUERY_MS = 100
+const SLOW_QUERY_MS = 100
 
 export function runKind(entry: HistoryEntry): RunKind {
 	if (entry.status === 'error') return 'failed'
