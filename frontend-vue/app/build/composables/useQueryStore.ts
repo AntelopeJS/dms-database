@@ -19,7 +19,7 @@ export interface SavedQuery {
 	ownerName?: string
 }
 
-export type QueryRunStatus = 'ok' | 'error'
+type QueryRunStatus = 'ok' | 'error'
 
 export interface HistoryEntry {
 	id: string
@@ -46,7 +46,7 @@ export interface ExecuteResult {
 	durationMs: number
 }
 
-export type QueryOperation = 'read' | 'insert' | 'update' | 'replace' | 'delete'
+type QueryOperation = 'read' | 'insert' | 'update' | 'replace' | 'delete'
 
 /** What a query would write, measured before it runs. */
 export interface DryRunResult {

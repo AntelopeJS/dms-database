@@ -39,7 +39,6 @@ import { layOutSchema } from './layout'
 export {
 	EDGE_ACTIVE_COLOR,
 	EDGE_COLOR,
-	EDGE_MANY_COLOR,
 	expandForSearch,
 	FOLDED_COLUMNS,
 	neighbourIds,
@@ -48,7 +47,6 @@ export {
 	NOTE_NODE_TYPE,
 	NOTE_Z_INDEX,
 	noteNodeId,
-	pickSides,
 	RELATION_EDGE_TYPE,
 	shownColumns,
 	STUB_NODE_TYPE,
@@ -58,7 +56,6 @@ export {
 } from './graphModel'
 export type {
 	BuiltGraph,
-	DiagramEdge,
 	DiagramNode,
 	EdgeEnds,
 	GraphInput,
@@ -66,7 +63,6 @@ export type {
 	NoteNodeData,
 	OpenTable,
 	SchemaLayout,
-	ShownColumns,
 	Sides,
 	StubNodeData,
 	TableNodeData,
