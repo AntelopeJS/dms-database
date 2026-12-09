@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.8.1
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.8.0...v0.8.1)
+
+### 🚀 Enhancements
+
+- **diagram:** Fade unrelated relation lines on table selection ([#322](https://github.com/AntelopeJS/dms-database/pull/322))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#324](https://github.com/AntelopeJS/dms-database/pull/324))
+
+### 🤖 CI
+
+- **e2e:** Run the merge queue's twelve e2e shards on every pull request ([#321](https://github.com/AntelopeJS/dms-database/pull/321))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.7.1...v0.8.0)
