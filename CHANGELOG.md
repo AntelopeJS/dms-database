@@ -1,5 +1,36 @@
 # Changelog
 
+## v0.8.2
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.8.1...v0.8.2)
+
+### 💅 Refactors
+
+- **frontend:** Check frontend-vue with Knip and drop its dead exports ([#325](https://github.com/AntelopeJS/dms-database/pull/325))
+
+### 📖 Documentation
+
+- Drop AGENTS.md lines a check or script already states ([#326](https://github.com/AntelopeJS/dms-database/pull/326))
+
+### 📦 Build
+
+- **deps:** Depend on the stable tooling-configs 0.11.1 ([#327](https://github.com/AntelopeJS/dms-database/pull/327))
+- **deps:** Depend on tooling-configs 0.11.2 and sync its guardrails ([#328](https://github.com/AntelopeJS/dms-database/pull/328))
+- **deps:** Update the AntelopeJS module locks ([#330](https://github.com/AntelopeJS/dms-database/pull/330))
+- **deps:** Run knip in full in checks on tooling-configs 0.11.4 ([#331](https://github.com/AntelopeJS/dms-database/pull/331))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#309](https://github.com/AntelopeJS/dms-database/pull/309))
+
+### ✅ Tests
+
+- Use a 32-byte JWT secret in the test DMS ([#329](https://github.com/AntelopeJS/dms-database/pull/329))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.1
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.8.0...v0.8.1)
