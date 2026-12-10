@@ -1,4 +1,4 @@
-import { check, isRow, list, pick, text } from "../../database.mjs";
+import { isRow } from "../../database.mjs";
 import { browse, columnNames, settle } from "./browse.mjs";
 
 /**
@@ -157,5 +157,3 @@ export async function recordEdits(tab, body) {
   await body();
   return writes;
 }
-
-export { check, list, pick, text };

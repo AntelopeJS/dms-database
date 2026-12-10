@@ -7,7 +7,7 @@ import { getTableElementCount, listSchemaSummaries } from "./introspect";
 
 export type ConnectionStatus = "ok" | "down";
 
-export interface StorageEntry {
+interface StorageEntry {
   schema: string;
   table: string;
   /** Row count — used as a storage proxy when byte size is unavailable. */
@@ -49,7 +49,7 @@ export interface ConnectionProbe {
   error: string | null;
 }
 
-export interface StorageAggregate {
+interface StorageAggregate {
   tableCount: number;
   relationCount: number;
   indexCount: number;

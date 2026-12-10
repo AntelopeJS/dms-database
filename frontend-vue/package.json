@@ -36,7 +36,7 @@
 	},
 	"devDependencies": {
 		"@antelopejs/dms-eslint-plugin": "~0.0.1",
-		"@antelopejs/tooling-configs": "~0.11.2",
+		"@antelopejs/tooling-configs": "~0.11.4",
 		"@intlify/message-compiler": "^11",
 		"@nuxt/eslint-config": "^1.17.0",
 		"@nuxt/ui": "4.13.1",

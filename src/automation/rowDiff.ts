@@ -31,7 +31,7 @@ const PRIMARY_KEY = "_id";
  * Whether two JSON values are equal: objects whatever their key order,
  * arrays in order.
  */
-export function jsonEqual(left: JsonValue, right: JsonValue): boolean {
+function jsonEqual(left: JsonValue, right: JsonValue): boolean {
   if (left === right) return true;
   if (Array.isArray(left) || Array.isArray(right)) {
     return (
@@ -62,10 +62,7 @@ function rowInput(value: NodeValue): JsonObject | null {
  * nor when the old row holds only its key while the new one holds more (a
  * MongoDB change without a pre-image).
  */
-export function isComplete(
-  old: JsonObject | null,
-  next: JsonObject | null,
-): boolean {
+function isComplete(old: JsonObject | null, next: JsonObject | null): boolean {
   if (!old && !next) return false;
   if (!old || !next) return true;
   const oldKeys = Object.keys(old);
@@ -91,7 +88,7 @@ export interface RowDiff {
  * The top-level fields that differ between two rows, leaving out `ignore`.
  * Incomplete rows answer no change, `complete: false`.
  */
-export function diffRows(
+function diffRows(
   old: JsonObject | null,
   next: JsonObject | null,
   ignore: readonly string[] = [],
@@ -151,7 +148,7 @@ export function diffRows(
  * The value at a dot-separated path, own properties only, as `object.get`
  * reads it; null when absent.
  */
-export function valueAt(row: JsonObject | null, path: string): JsonValue {
+function valueAt(row: JsonObject | null, path: string): JsonValue {
   let current: JsonValue | undefined = row;
   for (const part of path.split(".")) {
     if (Array.isArray(current)) {

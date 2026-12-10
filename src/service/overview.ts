@@ -93,9 +93,7 @@ export async function listLargestTables(db: Database): Promise<TopListItem[]> {
  * Rows written before runs recorded their status succeeded: only successful
  * runs used to be stored.
  */
-export function runStatusOf(
-  row: Pick<QueryHistoryRow, "status">,
-): QueryRunStatus {
+function runStatusOf(row: Pick<QueryHistoryRow, "status">): QueryRunStatus {
   return row.status ?? "ok";
 }
 

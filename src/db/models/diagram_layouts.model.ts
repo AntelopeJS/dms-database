@@ -16,10 +16,7 @@ import {
  * @param schemaName The schema
  * @returns The row id
  */
-export function diagramLayoutId(
-  connection: string,
-  schemaName: string,
-): string {
+function diagramLayoutId(connection: string, schemaName: string): string {
   return connection === OWN_CONNECTION
     ? schemaName
     : JSON.stringify([connection, schemaName]);

@@ -1,6 +1,6 @@
 import type { SchemaLabel, SchemaLabelColor } from "./types";
 
-export interface SchemaLabelOverride {
+interface SchemaLabelOverride {
   label: string;
   color?: SchemaLabelColor;
 }

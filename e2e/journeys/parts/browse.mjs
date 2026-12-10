@@ -16,7 +16,7 @@ export const DATA_PAGE = "/modules/database/data";
  * @param {Record<string, string | number | undefined>} params The parameters, undefined ones left out
  * @returns {string} The query string, with its leading question mark
  */
-export function queryString(params) {
+function queryString(params) {
   const pairs = Object.entries(params)
     .filter(([, value]) => value !== undefined)
     .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
@@ -126,14 +126,6 @@ export async function settle(read, done, timeoutMs = 15_000) {
     value = await read();
   }
   return value;
-}
-
-/**
- * @param {unknown} value Anything
- * @returns {string} Its JSON text without spaces, for comparisons
- */
-export function same(value) {
-  return JSON.stringify(value);
 }
 
 /**

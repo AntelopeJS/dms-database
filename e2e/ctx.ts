@@ -30,7 +30,7 @@ export interface Answer {
 }
 
 /** A call of the backend as an account, `admin` by default, or as nobody with `anon`. */
-export interface ApiRequest {
+interface ApiRequest {
   readonly method: string;
   readonly path: string;
   readonly body?: unknown;

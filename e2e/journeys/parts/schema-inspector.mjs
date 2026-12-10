@@ -76,7 +76,7 @@ export async function titledUntil(tab, name) {
  * @param {string} position The position text awaited
  * @returns {Promise<string>} The position read last
  */
-export async function positionUntil(tab, position) {
+async function positionUntil(tab, position) {
   const deadline = Date.now() + WAIT_MS;
   let seen = (await facts(tab)).position;
   while (seen !== position && Date.now() < deadline) {

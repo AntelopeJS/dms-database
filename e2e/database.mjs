@@ -7,10 +7,10 @@
  */
 
 /** The module's HTTP API, which the dashboard calls. */
-export const API = "/api/database";
+const API = "/api/database";
 
 /** The verification playground's trusted backend calls (`playground/src/fixture.ts`). */
-export const FIXTURE = "/verify-database";
+const FIXTURE = "/verify-database";
 
 /**
  * @param {unknown} value Anything a JSON answer holds
@@ -110,7 +110,7 @@ export function db(ctx, label, method, path, options = {}) {
  * @param {unknown} [body] The JSON body
  * @returns {Promise<Answer>} The answer
  */
-export function fixture(ctx, label, method, path, body) {
+function fixture(ctx, label, method, path, body) {
   return ctx.api(label, { method, path: `${FIXTURE}${path}`, body, as: "anon" });
 }
 
