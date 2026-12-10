@@ -1,8 +1,5 @@
 /** What a keyboard shortcut of the diagram does. */
-export type DiagramCommand =
-	| 'search'
-	| 'note'
-	| 'escape'
+export type DiagramCommand = 'search' | 'note' | 'escape'
 
 type KeyInput = Pick<
 	KeyboardEvent,

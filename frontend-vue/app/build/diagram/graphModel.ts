@@ -74,9 +74,7 @@ export interface NoteNodeData {
 }
 
 /** The data of a diagram node, whichever kind it is: a table, a stub or a note. */
-type DiagramNodeData = Partial<
-	TableNodeData & StubNodeData & NoteNodeData
->
+type DiagramNodeData = Partial<TableNodeData & StubNodeData & NoteNodeData>
 
 export interface DiagramNode {
 	id: string
