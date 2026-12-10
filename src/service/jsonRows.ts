@@ -12,7 +12,7 @@ import { isString } from "../utils/guards";
 import type { ExecuteResult } from "./types";
 
 /** The instance tag the store adds to every row it reads: not a column of the table. */
-export const INSTANCE_TAG_FIELD = "_instance";
+const INSTANCE_TAG_FIELD = "_instance";
 
 /** A row as a store reads it: any object, its cells of any type. */
 export type ReadRow = ExecuteResult["rows"][number];
@@ -28,7 +28,7 @@ export interface UntaggedRow {
  * A value as the run stores it: its JSON form, a date as its ISO string. A
  * value JSON leaves out reads as undefined.
  */
-export function toJson(value: ReadRow | null): JsonValue | undefined {
+function toJson(value: ReadRow | null): JsonValue | undefined {
   const text = JSON.stringify(value);
   if (text === undefined) return undefined;
   const parsed: unknown = JSON.parse(text);

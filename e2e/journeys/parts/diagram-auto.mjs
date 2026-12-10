@@ -38,7 +38,7 @@ async function previewGone(tab) {
  * @param {Node[]} drawn Tables drawn
  * @returns {boolean} Whether no two tables cover each other
  */
-export function disjoint(drawn) {
+function disjoint(drawn) {
   return drawn.every((one, index) => drawn.slice(index + 1).every((two) => one.x + one.width <= two.x || two.x + two.width <= one.x || one.y + one.height <= two.y || two.y + two.height <= one.y));
 }
 

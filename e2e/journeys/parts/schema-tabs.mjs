@@ -14,7 +14,7 @@ const SHOP = "?scope=shop&instance=eu";
  * @param {Tab} tab The tab
  * @returns {Promise<string[]>} The rows
  */
-export async function columnRows(tab) {
+async function columnRows(tab) {
   const cells = await tab.page.evaluate(() => [...document.querySelectorAll('[role="dialog"] table tbody tr')].map((tr) => [...tr.querySelectorAll("td")].map((cell) => cell.innerText.replace(/\s+/g, " ").trim())));
   return cells.map((row) => row.join(" | ").trim());
 }
@@ -26,7 +26,7 @@ export async function columnRows(tab) {
  * @param {string} name The tab's name
  * @returns {Promise<void>}
  */
-export async function openTab(tab, name) {
+async function openTab(tab, name) {
   await drawer(tab).getByRole("tab", { name: new RegExp(`^${name}`) }).click();
   await tab.page.waitForTimeout(600);
 }
@@ -37,7 +37,7 @@ export async function openTab(tab, name) {
  * @param {Tab} tab The tab
  * @returns {Promise<string[]>} The lines
  */
-export async function bodyLines(tab) {
+async function bodyLines(tab) {
   const body = await drawer(tab).innerText();
   return body.split("\n").map((line) => line.trim().toLowerCase()).filter(Boolean);
 }

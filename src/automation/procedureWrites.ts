@@ -23,7 +23,7 @@ export interface ChangeLocation {
  * table watch, in milliseconds: a change feed delivers a change after its
  * write commits, and a polled feed (PostgreSQL, MySQL) on its next poll.
  */
-export const WRITE_SETTLE_MS = 10_000;
+const WRITE_SETTLE_MS = 10_000;
 
 interface ProcedureWrite {
   writeId: number;

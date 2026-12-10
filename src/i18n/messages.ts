@@ -57,7 +57,7 @@ export function localeOf(user: LocaleCarrier | undefined): ServerLocale {
 }
 
 /** `501.6k` in English, `501,6 k` in French: the short form cards read best. */
-export function formatCompact(locale: ServerLocale, value: number): string {
+function formatCompact(locale: ServerLocale, value: number): string {
   return new Intl.NumberFormat(locale, {
     notation: "compact",
     maximumFractionDigits: 1,

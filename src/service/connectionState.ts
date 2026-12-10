@@ -57,7 +57,7 @@ const EXTERNAL_REFUSALS = {
  * database from its locale; an external one is labelled by its connection
  * id, the name the project configuration and the builder give it.
  */
-export interface ConnectionSummary {
+interface ConnectionSummary {
   id: string;
   kind: "own" | "external";
   label: string;

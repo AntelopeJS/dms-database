@@ -12,7 +12,7 @@ import { db, list, pick, text } from "../../database.mjs";
  * @param {Filters} filters The bar's state
  * @returns {string} The query string, with its leading question mark
  */
-export function sourceQuery(filters) {
+function sourceQuery(filters) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value !== undefined && value !== "") query.set(`filter_${key}`, `is:${value}`);

@@ -37,7 +37,7 @@ async function dragFrom(tab, from, delta) {
 }
 
 /** @type {JourneyDef} */
-export const inspector = {
+const inspector = {
   id: "a-double-click-opens-the-inspector-and-a-relation-opens-the-other-table-in-it",
   title: "double-clicking a table opens its inspector in a drawer titled with the table's name and its Columns tab, a relation opens the other table in the same drawer, and the drawer has no position and ignores J and K",
   entryPoint: "/modules/database/diagram double-click",
@@ -79,7 +79,7 @@ export const inspector = {
 };
 
 /** @type {JourneyDef} */
-export const findKey = {
+const findKey = {
   id: "f-focuses-the-find-field-but-not-while-writing-a-note",
   title: "F on the canvas puts the focus in 'Find a table or a column', and an f typed into a note stays in the note",
   entryPoint: "/modules/database/diagram F",
@@ -105,7 +105,7 @@ export const findKey = {
 };
 
 /** @type {JourneyDef} */
-export const panTool = {
+const panTool = {
   id: "h-pans-the-canvas-and-v-selects-again",
   title: "H turns the pointer into a hand: dragging on a table moves the view and no table; V turns it back: dragging a table moves that table",
   entryPoint: "/modules/database/diagram H and V",
@@ -140,7 +140,7 @@ export const panTool = {
 };
 
 /** @type {JourneyDef} */
-export const shortcutsPage = {
+const shortcutsPage = {
   id: "the-shortcuts-settings-page-lists-the-diagram-shortcuts",
   title: "the DMS Shortcuts settings page lists the diagram's shortcuts under 'Database · diagram', with the keys of the docs table",
   entryPoint: "/settings/shortcuts",
@@ -173,7 +173,7 @@ export const shortcutsPage = {
 };
 
 /** @type {JourneyDef} */
-export const restart = {
+const restart = {
   id: "the-layout-and-the-notes-survive-a-backend-restart",
   title: "a table dragged to a new place and a note written on the diagram are where they were left after the backend restarts",
   entryPoint: "/modules/database/diagram, GET /api/database/diagram/layout, /notes",
@@ -208,7 +208,7 @@ export const restart = {
 };
 
 /** @type {JourneyDef} */
-export const escape = {
+const escape = {
   id: "escape-steps-back-from-a-selected-table",
   title: "a click selects a table and Escape clears the selection",
   entryPoint: "/modules/database/diagram Esc",
@@ -226,7 +226,7 @@ export const escape = {
 };
 
 /** @type {JourneyDef} */
-export const arrowOrigin = {
+const arrowOrigin = {
   id: "each-relation-arrow-starts-at-its-own-column",
   title: "the arrow of a relation starts on the row of the column that holds it, on the side of its table, for customer_id of orders and order_id and product_id of order_items",
   entryPoint: "/modules/database/diagram relation arrows",

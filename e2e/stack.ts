@@ -28,13 +28,13 @@ export interface Account {
 }
 
 /** The administrator a reset onboarded, and the bearer token its login answered. */
-export interface Session {
+interface Session {
   readonly account: Account;
   readonly token: string;
 }
 
 /** What a test needs before its journey's first step. */
-export interface Precondition {
+interface Precondition {
   readonly onboard: boolean;
   readonly backend: BackendMode;
 }

@@ -1,5 +1,5 @@
 import { CROSS_INSTANCE, Datum, Query, Schema, SchemaInstance, Selection, SingleSelection, Stream, Table, ValueProxy } from "@antelopejs/interface-database/staged-query";
-import { db, isRow, isText, list, pick } from "../../database.mjs";
+import { db, isRow, isText, list } from "../../database.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -27,7 +27,7 @@ const STAGED_CLASSES = [
  * @param {unknown} node A staged object, or any value nested in a stage
  * @returns {unknown} The JSON-able form
  */
-export function encode(node) {
+function encode(node) {
   if (node === CROSS_INSTANCE) return "__CROSS_INSTANCE__";
   if (Array.isArray(node)) return node.map(encode);
   if (!isRow(node)) return node;
@@ -60,7 +60,7 @@ function encodeStage(stage) {
  * @param {string} [instance] The instance, none for the default one
  * @returns {Table} The staged table
  */
-export function stagedTable(schema, table, instance) {
+function stagedTable(schema, table, instance) {
   const definition = { [table]: { fields: {}, indexes: {} } };
   return new Schema(schema, definition).instance(instance).table(table);
 }
@@ -74,7 +74,7 @@ export function stagedTable(schema, table, instance) {
  * @param {string} source The text shown in the console's history
  * @returns {Promise<Answer>} The answer
  */
-export function runQuery(ctx, label, query, source) {
+function runQuery(ctx, label, query, source) {
   return db(ctx, label, "POST", "/query/execute", { body: { query: encode(query), source, language: "aql" } });
 }
 
@@ -108,5 +108,3 @@ export function queryDelete(ctx, schema, table, id, instance) {
   const query = stagedTable(schema, table, instance).get(id).delete();
   return runQuery(ctx, `delete ${table} ${id} by query`, query, `schemas.${schema}.instance(${instance ? JSON.stringify(instance) : ""}).table("${table}").get("${id}").delete()`);
 }
-
-export { pick };

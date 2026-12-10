@@ -16,7 +16,7 @@ const EXPECTED = {
 };
 
 /** @type {JourneyDef} */
-export const orRule = {
+const orRule = {
   id: "with-modifiers-keeps-a-table-with-only-a-hashed-only-a-localized-or-only-an-encrypted-column",
   title: "With modifiers keeps the tables with hashed, localized or encrypted columns: a table with just one of the three stays, in the API and in the list, and each row flags exactly its own modifiers",
   entryPoint: "GET /api/database/tables/source?filter_has=modifiers, /modules/database/schemas",
@@ -46,7 +46,7 @@ export const orRule = {
 };
 
 /** @type {JourneyDef} */
-export const narrowDrawer = {
+const narrowDrawer = {
   id: "a-narrow-inspector-scrolls-its-columns-table-and-its-tabs-sideways",
   title: "narrowing the inspector to its smallest width makes the columns table and the tab strip scroll sideways instead of cutting their content",
   entryPoint: "/modules/database/schemas drawer edge",

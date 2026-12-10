@@ -2,8 +2,6 @@ import type { Tone } from "@antelopejs/interface-dms/base/types/tone";
 import type { JsonObject } from "../types/json";
 import type { FieldDescriptor } from "./fieldDescriptor";
 
-export type { FieldDescriptor };
-
 /**
  * Resolved form of an upstream `@Relation` declaration
  * (see `@antelopejs/interface-database-decorators/relation`), as produced by
@@ -17,7 +15,7 @@ export interface RelationDeclaration {
   many: boolean;
 }
 
-export interface IndexDefinition {
+interface IndexDefinition {
   fields?: string[];
   multi?: boolean;
 }

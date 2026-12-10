@@ -64,7 +64,7 @@ async function clearOfBars(tab) {
 }
 
 /** @type {JourneyDef} */
-export const fitInside = {
+const fitInside = {
   id: "fit-view-keeps-every-table-inside-the-canvas",
   title: "the schema opens fitted, and Shift+1 and the Fit the view button bring every table back inside the canvas and clear of the search bar, the legend, the toolbars and the minimap, on links, shop, demo and a large schema at 1440x900 and 1280x720",
   entryPoint: "/modules/database/diagram Shift+1",
@@ -131,7 +131,7 @@ async function toolKeysWork(tab) {
 }
 
 /** @type {JourneyDef} */
-export const focusReturns = {
+const focusReturns = {
   id: "the-canvas-keeps-the-focus-after-a-button-disables-itself",
   title: "after a real click on Undo or Redo that disables itself, and on Auto layout, Discard and Keep layout, the canvas has the focus again so H, V and Ctrl+Z work",
   entryPoint: "/modules/database/diagram Undo, Redo, Auto layout",

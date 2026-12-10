@@ -23,7 +23,7 @@ function readVersion(): string | undefined {
 }
 
 /** Root of the module's sidebar; every page sits in one of its sections. */
-export const databaseModule = RegisterModule({
+const databaseModule = RegisterModule({
   id: DATABASE_MODULE_ID,
   title: "$dms_database.title",
   description: "$dms_database.description",

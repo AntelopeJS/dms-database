@@ -1,4 +1,4 @@
-import { check, db, isRow, list, pick, text } from "../../database.mjs";
+import { check, db, isRow, list, pick } from "../../database.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -12,7 +12,7 @@ const PAGE = "/modules/database/diagram";
 const WAIT_MS = 25_000;
 const POLL_MS = 250;
 const STILL_MS = 250;
-export const VIEWPORT = { width: 1440, height: 900 };
+const VIEWPORT = { width: 1440, height: 900 };
 
 /**
  * Opens the diagram signed in, with a fixed viewport, and waits until it draws its tables or says it is empty.
@@ -353,8 +353,6 @@ export async function saveStatus(tab, pattern) {
   }
   return check(`the save status reads ${pattern}`, pattern.test(seen), seen);
 }
-
-export { text };
 
 /**
  * Focus on the canvas pane, away from every control.

@@ -169,7 +169,7 @@ const CODEC_DESCRIPTORS = new Map<string, CodecDescriptorHandler>([
   ["RecursiveType", recursiveDescriptor],
 ]);
 
-export function codecToDescriptor(codec: CodecLike): FieldDescriptor {
+function codecToDescriptor(codec: CodecLike): FieldDescriptor {
   const handler = codec._tag ? CODEC_DESCRIPTORS.get(codec._tag) : undefined;
   if (handler) return handler(codec);
   if (codec.name === "Date") return { kind: "date" };
@@ -192,7 +192,7 @@ function isStringFieldType(value: unknown): value is StringFieldType {
   return isRecord(value) && Object.values(value).every(isStringFieldType);
 }
 
-export function stringFieldTypeToDescriptor(value: FieldType): FieldDescriptor {
+function stringFieldTypeToDescriptor(value: FieldType): FieldDescriptor {
   if (isString(value)) {
     const build = STRING_FIELD_DESCRIPTORS.get(value);
     return build ? build() : { kind: "unknown" };

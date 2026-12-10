@@ -38,12 +38,12 @@ import {
 } from "../utils/query";
 
 /** Rows a page holds when the request names no `limit`. */
-export const DEFAULT_LIMIT = 25;
+const DEFAULT_LIMIT = 25;
 /** The most rows a page holds. */
-export const MAX_LIMIT = 200;
+const MAX_LIMIT = 200;
 
 /** The longest a page of an external database's rows may take, in milliseconds. */
-export const EXTERNAL_PAGE_DEADLINE_MS = 10_000;
+const EXTERNAL_PAGE_DEADLINE_MS = 10_000;
 
 /**
  * Rows sampled by `/columns` to union column names and infer coarse types; a
@@ -86,7 +86,7 @@ export interface BrowseQuery extends BrowseSelection {
  * as a `<mode>:<value>` token. A token with no mode compares with `is`, and a
  * token whose mode is not one the console knows is dropped.
  */
-export function readColumnFilters(ctx: RequestContext): ColumnFilter[] {
+function readColumnFilters(ctx: RequestContext): ColumnFilter[] {
   const filters: ColumnFilter[] = [];
   for (const [key, token] of ctx.url.searchParams) {
     if (!key.startsWith("filter_") || SELECTION_FILTER_KEYS.has(key)) continue;

@@ -37,7 +37,7 @@ async function selectTable(tab, name) {
 }
 
 /** @type {JourneyDef} */
-export const escapeLevels = {
+const escapeLevels = {
   id: "escape-leaves-the-find-field-then-lifts-the-focus-then-clears-the-selection",
   title: "Escape steps back one level at a time: from the find field it only leaves the field and keeps the selected table, with a table in focus it brings every table back and keeps the selection, and the next Escape clears the selection and its bar",
   entryPoint: "/modules/database/diagram Esc",
