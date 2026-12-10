@@ -3,6 +3,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { SessionModel, UserModel } from "@antelopejs/interface-dms/auth/db";
 import { DEFAULT_TENANT_ID } from "@antelopejs/interface-dms/constants";
 import { RoleModel, TenantMemberModel } from "@antelopejs/interface-dms/db";
+import { JWT_SECRET } from "./jwtSecret";
 import type { JsonValue } from "../types/json";
 
 /** An owner signed in to the test DMS: the bearer token its requests send, and how to sign out. */
@@ -90,7 +91,7 @@ async function createSession(
     Buffer.from(JSON.stringify(value)).toString("base64url");
   const iat = Math.floor(Date.now() / 1000);
   const exp = iat + 300;
-  const key = createHmac("sha256", `1:${authKey}:test-jwt-secret`)
+  const key = createHmac("sha256", `1:${authKey}:${JWT_SECRET}`)
     .update(
       JSON.stringify([
         userId,
@@ -112,7 +113,7 @@ async function createSession(
     exp,
     key,
   })}`;
-  const signature = createHmac("sha256", "2:test-jwt-secret")
+  const signature = createHmac("sha256", `2:${JWT_SECRET}`)
     .update(unsigned)
     .digest("base64url");
   return {

@@ -15,10 +15,10 @@ import {
   seedExternalDatabases,
 } from "./externalDatabases";
 import { OWN_DATABASE_NAME, OWN_DATABASE_URL_VARIABLE } from "./ownDatabase";
+import { JWT_SECRET } from "./jwtSecret";
 import { SCHEMA_LABELS } from "./schemaLabelConfig";
 
 const API_PORT = 5023;
-const JWT_SECRET = "test-jwt-secret";
 const HTML_RENDER_SECRET = "test-html-render-secret";
 const MONGO_BINARY_VERSION = "8.0.8";
 const DATABASE = "@antelopejs/interface-database";
