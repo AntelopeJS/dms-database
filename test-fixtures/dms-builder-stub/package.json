@@ -6,7 +6,7 @@
   "main": "index.js",
   "dependencies": {
     "@antelopejs/interface-core": "~0.5.2",
-    "@antelopejs/interface-dms-builder": "~0.6.7"
+    "@antelopejs/interface-dms-builder": "~0.7.0"
   },
   "antelopeJs": {
     "implements": [
