@@ -20,7 +20,10 @@ export const NOTE_Z_INDEX = 10
 
 /** Arrow colours are theme tokens, so they follow the light and dark themes. */
 export const EDGE_COLOR = 'var(--ui-border-accented)'
-export const EDGE_MANY_COLOR = 'var(--color-dms-500)'
+/** The size of a relation's closed arrow head, in pixels. */
+export const EDGE_HEAD_SIZE = 10
+/** The width of a relation line, lit or not. */
+export const EDGE_WIDTH = 1
 export const EDGE_ACTIVE_COLOR = 'var(--ui-primary)'
 
 export const TABLE_NODE_TYPE = 'tableNode'
