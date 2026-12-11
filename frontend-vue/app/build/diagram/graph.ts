@@ -10,7 +10,7 @@ import {
 	type BuiltGraph,
 	EDGE_ACTIVE_COLOR,
 	EDGE_COLOR,
-	EDGE_MANY_COLOR,
+	EDGE_HEAD_SIZE,
 	type DiagramEdge,
 	type DiagramNode,
 	type GraphInput,
@@ -206,8 +206,7 @@ function nodeWidth(node: DiagramNode): number {
 }
 
 function edgeColor(edge: PendingEdge): string {
-	if (edge.ends.active) return EDGE_ACTIVE_COLOR
-	return edge.many ? EDGE_MANY_COLOR : EDGE_COLOR
+	return edge.ends.active ? EDGE_ACTIVE_COLOR : EDGE_COLOR
 }
 
 function routeEdges(
@@ -235,8 +234,14 @@ function routeEdges(
 				sourceHandle: `${edge.ends.sourceBase}::${sides.source}::source`,
 				targetHandle: `${edge.ends.targetBase}::${sides.target}::target`,
 				label: edge.label,
-				animated: edge.many,
-				markerEnd: { type: MarkerType.ArrowClosed, color: edgeColor(edge) },
+				animated: false,
+				markerEnd: {
+					type: MarkerType.ArrowClosed,
+					color: edgeColor(edge),
+					width: EDGE_HEAD_SIZE,
+					height: EDGE_HEAD_SIZE,
+					strokeWidth: 1,
+				},
 				data: edge.ends,
 			},
 		]

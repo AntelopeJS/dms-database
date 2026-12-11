@@ -5,14 +5,23 @@ import {
 	Position,
 	getBezierPath,
 } from '@vue-flow/core'
-import { EDGE_ACTIVE_COLOR, type EdgeEnds } from '../build/diagram/graph'
+import {
+	EDGE_ACTIVE_COLOR,
+	EDGE_COLOR,
+	type EdgeEnds,
+} from '../build/diagram/graph'
+import { EDGE_WIDTH } from '../build/diagram/graphModel'
 
 const props = defineProps<EdgeProps<EdgeEnds>>()
 
 const edgeStyle = computed(() => {
-	const base = { ...props.style, transition: 'opacity 150ms' }
-	if (props.data?.active)
-		return { ...base, stroke: EDGE_ACTIVE_COLOR, strokeWidth: 2 }
+	const base = {
+		...props.style,
+		stroke: props.data?.active ? EDGE_ACTIVE_COLOR : EDGE_COLOR,
+		strokeWidth: EDGE_WIDTH,
+		transition: 'opacity 150ms',
+	}
+	if (props.data?.active) return base
 	return props.data?.dimmed ? { ...base, opacity: 0.45 } : base
 })
 
