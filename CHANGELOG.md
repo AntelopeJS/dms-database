@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.9.0
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.8.2...v0.9.0)
+
+### 🚀 Enhancements
+
+- Promote work/2026-12-11-the-mockup-viewer-answers-the-partner-s-2dd5f0ae to main ([#336](https://github.com/AntelopeJS/dms-database/pull/336))
+
+### 🩹 Fixes
+
+- Load without the optional DMS builder package ([#334](https://github.com/AntelopeJS/dms-database/pull/334))
+- **deps:** Update interface-dms to 0.19, interface-dms-builder to 0.7 and dms to 0.28 ([#337](https://github.com/AntelopeJS/dms-database/pull/337))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.8.2
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.8.1...v0.8.2)
