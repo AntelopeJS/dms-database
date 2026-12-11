@@ -2,7 +2,6 @@ import { Logging } from "@antelopejs/interface-core/logging";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
 import type { RelationSummary } from "@antelopejs/interface-database-catalog";
 import { GetModel } from "@antelopejs/interface-database-decorators";
-import { ConfigureModule } from "@antelopejs/interface-dms-builder";
 import {
   type ConnectionAccess,
   GetConnectionAccess,
@@ -300,9 +299,11 @@ async function writeAccessNow(
       settings?.access === undefined ? {} : { access: settings.access },
     ]),
   );
-  const written = await ConfigureModule(moduleId, {
-    config: { externalConnections },
-  }).catch(() => undefined);
+  const written = await import("@antelopejs/interface-dms-builder")
+    .then(({ ConfigureModule }) =>
+      ConfigureModule(moduleId, { config: { externalConnections } }),
+    )
+    .catch(() => undefined);
   refuse(written !== undefined, REFUSALS.noBuilder);
   if (!written.ok) {
     throw refusal(REFUSALS.builderRefused, {
