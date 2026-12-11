@@ -79,12 +79,12 @@
     "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-catalog": "~0.1.1",
     "@antelopejs/interface-database-decorators": "~0.5.5",
-    "@antelopejs/interface-dms": "~0.18.0"
+    "@antelopejs/interface-dms": "~0.19.0"
   },
   "devDependencies": {
     "@antelopejs/core": "~1.25.0",
-    "@antelopejs/dms": "~0.26.0",
-    "@antelopejs/dms-automation": "~0.13.0",
+    "@antelopejs/dms": "~0.28.0",
+    "@antelopejs/dms-automation": "~0.15.0",
     "@antelopejs/dms-eslint-plugin": "~0.0.1",
     "@antelopejs/dms-frontend": "~0.11.19",
     "@antelopejs/interface-data-api": "~0.8.4",
@@ -112,7 +112,7 @@
   },
   "optionalDependencies": {
     "@antelopejs/interface-dms-automation": "~0.7.5",
-    "@antelopejs/interface-dms-builder": "~0.6.7"
+    "@antelopejs/interface-dms-builder": "~0.7.0"
   },
   "packageManager": "pnpm@10.34.9",
   "antelopeJs": {
