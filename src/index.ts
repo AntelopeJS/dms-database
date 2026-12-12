@@ -1,4 +1,8 @@
-import { QueryHistoryModel } from "./db";
+import {
+  ConnectionSelectionModel,
+  QueryHistoryModel,
+  SavedQueryModel,
+} from "./db";
 import "./module";
 import {
   GetModel,
@@ -25,11 +29,17 @@ export type { DmsDatabaseConfig, ExternalConnectionConfig } from "./config";
 export * from "./pages";
 export * from "./routes";
 
-/** Forgets the query history of a deleted user. */
+/**
+ * Forgets what the module keeps about a deleted user: the query history, every
+ * saved query the user owns (shared ones included, which no one else could edit
+ * or delete) and the selected database.
+ */
 export const forgetDeletedUser: HookHandler<Hook.USER_DELETED> = async ({
   userId,
 }) => {
   await GetModel(QueryHistoryModel).clearForUser(userId);
+  await GetModel(SavedQueryModel).clearForUser(userId);
+  await GetModel(ConnectionSelectionModel).clearForUser(userId);
 };
 
 export async function construct(config?: DmsDatabaseConfig): Promise<void> {

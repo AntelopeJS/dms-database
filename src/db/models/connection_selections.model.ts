@@ -22,4 +22,9 @@ export class ConnectionSelectionModel extends BasicDataModel(
       )
       .run();
   }
+
+  /** Forgets the connection a user picked. */
+  async clearForUser(userId: string): Promise<void> {
+    await this.delete(userId);
+  }
 }
