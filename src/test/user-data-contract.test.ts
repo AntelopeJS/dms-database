@@ -153,15 +153,7 @@ describe("[integration] user data contract", () => {
   for (const { table, userData, store } of POLICIES) {
     it(`${table.name} holds ${userData === "erased" ? "data the module erases for a deleted user and spares another user's" : "no data about users"}`, async () => {
       if (userData === "none") {
-        try {
-          await assertUserDataContract({
-            userData: "none",
-            tables: [table],
-            store,
-          });
-        } finally {
-          await clearDiagrams();
-        }
+        await assertUserDataContract({ userData, tables: [table], store });
         return;
       }
       await store(BYSTANDER);
