@@ -59,19 +59,19 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-api`                 | `~0.3.6`  | `0.3.6`     |
-| `@antelopejs/interface-api-util`            | `~0.3.3`  | `0.3.3`     |
+| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.0`     |
+| `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.0`     |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.4`     |
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.6`     |
 | `@antelopejs/interface-database-catalog`    | `~0.1.1`  | `0.1.2`     |
-| `@antelopejs/interface-database-decorators` | `~0.5.5`  | `0.5.5`     |
-| `@antelopejs/interface-dms`                 | `~0.19.0` | `0.19.0`    |
+| `@antelopejs/interface-database-decorators` | `~0.6.0`  | `0.6.0`     |
+| `@antelopejs/interface-dms`                 | `~0.20.0` | `0.20.0`    |
 | `@antelopejs/interface-dms-automation`      | `~0.7.5`  | `0.7.5`     |
 | `@antelopejs/interface-dms-builder`         | `~0.7.0`  | `0.7.0`     |
 
 <!-- antelopejs-docs-compat:end -->
 
-The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range above, and DMS 0.26 or later, the first stable release that implements `@antelopejs/interface-dms` 0.18 and provides `@antelopejs/interface-dms-builder` 0.6, and the `@antelopejs/dms-frontend` renderer 0.11.19 or later, in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`; the `ajs dms` CLI refuses to build it with a renderer outside that range, and an `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
+The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range above, and DMS 0.30 or later, the first stable release that implements `@antelopejs/interface-dms` 0.20, and the `@antelopejs/dms-frontend` renderer 0.13.0 or later, in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`; the `ajs dms` CLI refuses to build it with a renderer outside that range, and an `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
 
 ## Documentation
 
