@@ -37,8 +37,8 @@ importers:
         specifier: ~0.30.0
         version: 0.30.0(@antelopejs/core@1.26.0(mocha@12.0.3))(@playwright/test@1.65.1)(bare-buffer@3.7.3)(typescript@6.0.3)
       '@antelopejs/dms-automation':
-        specifier: 0.15.2-next.296.g2e383fb
-        version: 0.15.2-next.296.g2e383fb(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.4))
+        specifier: 0.16.0
+        version: 0.16.0(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.4))
       '@antelopejs/dms-eslint-plugin':
         specifier: ~0.0.1
         version: 0.0.1
@@ -134,8 +134,8 @@ packages:
       mocha:
         optional: true
 
-  '@antelopejs/dms-automation@0.15.2-next.296.g2e383fb':
-    resolution: {integrity: sha512-LAw47EsmT8+sKb5biE6DtIJIlPDW8Hv8xvtRqRq/3J6WzsfyWchVR6z1qsQZmx/cX89yqLyxyccwiTVwGyVBkw==}
+  '@antelopejs/dms-automation@0.16.0':
+    resolution: {integrity: sha512-te2qg/meJyNmjAhWSP2KHftud/rnj9q7/Hsz9BoWK59LenYE4zHjPAixQ4Q0FxxX+FuMPVW5aqlL4u9Ka608iA==}
 
   '@antelopejs/dms-design@0.0.2':
     resolution: {integrity: sha512-qWJsFmeuIc8fpp/lZigdk+94eDpsVxI/vrV3RSQzETCBRDKC11QxvXR14fKT1dcOH1uxqMpYZQ8kCvCZYDshlQ==}
@@ -3091,7 +3091,7 @@ snapshots:
     optionalDependencies:
       mocha: 12.0.3
 
-  '@antelopejs/dms-automation@0.15.2-next.296.g2e383fb(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.4))':
+  '@antelopejs/dms-automation@0.16.0(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.4))':
     dependencies:
       '@antelopejs/interface-api': 0.4.0(@antelopejs/interface-core@0.5.4)
       '@antelopejs/interface-api-util': 0.4.0(@antelopejs/interface-api@0.4.0(@antelopejs/interface-core@0.5.4))(@antelopejs/interface-core@0.5.4)
