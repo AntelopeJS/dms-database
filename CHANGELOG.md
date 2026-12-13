@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.9.1
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.9.0...v0.9.1)
+
+### 🩹 Fixes
+
+- Erase a deleted user's saved queries and database selection ([#339](https://github.com/AntelopeJS/dms-database/pull/339))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.7 ([#332](https://github.com/AntelopeJS/dms-database/pull/332))
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.8 ([#341](https://github.com/AntelopeJS/dms-database/pull/341))
+
+### 🤖 CI
+
+- Resolve every job's runner with the convention's expressions ([#340](https://github.com/AntelopeJS/dms-database/pull/340))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.8.2...v0.9.0)
