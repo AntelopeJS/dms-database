@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.10.0
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.9.1...v0.10.0)
+
+### 🏡 Chore
+
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#343](https://github.com/AntelopeJS/dms-database/pull/343))
+- **deps:** Dms, dms-frontend and api ready to release together on… ([#345](https://github.com/AntelopeJS/dms-database/pull/345))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.9.1
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.9.0...v0.9.1)
