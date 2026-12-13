@@ -37,7 +37,7 @@ importers:
         specifier: ~0.30.0
         version: 0.30.0(@antelopejs/core@1.26.0(mocha@12.0.3))(@playwright/test@1.65.1)(bare-buffer@3.7.3)(typescript@6.0.3)
       '@antelopejs/dms-automation':
-        specifier: 0.16.0
+        specifier: ~0.16.0
         version: 0.16.0(@antelopejs/interface-file-storage@0.1.10(@antelopejs/interface-core@0.5.4))
       '@antelopejs/dms-eslint-plugin':
         specifier: ~0.0.1
