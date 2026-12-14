@@ -83,8 +83,8 @@
   },
   "devDependencies": {
     "@antelopejs/core": "~1.26.0",
-    "@antelopejs/dms": "~0.31.0",
-    "@antelopejs/dms-automation": "~0.16.0",
+    "@antelopejs/dms": "~0.31.1",
+    "@antelopejs/dms-automation": "~0.17.0",
     "@antelopejs/dms-eslint-plugin": "~0.0.1",
     "@antelopejs/dms-frontend": "~0.13.0",
     "@antelopejs/interface-data-api": "~0.9.2",
