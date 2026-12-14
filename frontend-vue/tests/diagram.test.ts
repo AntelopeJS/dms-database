@@ -199,7 +199,8 @@ describe('diagram graph', () => {
 		)
 		expect(tableData(graph, 'customers').highlighted).toEqual(['_id'])
 		expect(tableData(graph, 'orders').highlighted).toEqual(['customer_id'])
-		expect(tableData(graph, 'products').dimmed).toBe(true)
+		expect(tableData(graph, 'products').highlighted).toEqual([])
+		expect(graph.nodes.some((n) => 'dimmed' in n.data)).toBe(false)
 		const fromOrders = buildGraph(
 			input({ selectedId: tableNodeId('shop', 'orders') }),
 		)
