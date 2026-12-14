@@ -125,10 +125,6 @@ function tableNodes(
 				table,
 				highlighted,
 				selected: input.selectedId === id,
-				dimmed:
-					input.selectedId !== null &&
-					input.selectedId !== id &&
-					highlighted.length === 0,
 				...shownColumns(input.schema, table, expanded),
 				expanded,
 				onToggleColumns: input.onToggleColumns ?? (() => undefined),

@@ -4,7 +4,6 @@ import type { DiagramNode, OpenTable } from '../../app/build/diagram/graph'
 export interface TableNodeView {
 	columns: string[]
 	highlighted: string[]
-	dimmed: boolean
 	expanded: boolean
 	hiddenCount: number
 }
@@ -25,8 +24,6 @@ function isTableNodeView(data: unknown): data is TableNodeView {
 		isStrings(data.columns) &&
 		'highlighted' in data &&
 		isStrings(data.highlighted) &&
-		'dimmed' in data &&
-		typeof data.dimmed === 'boolean' &&
 		'expanded' in data &&
 		typeof data.expanded === 'boolean' &&
 		'hiddenCount' in data &&

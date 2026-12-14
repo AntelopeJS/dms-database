@@ -50,7 +50,6 @@ export interface TableNodeData {
 	table: TableSummary
 	/** Columns of the selected table's relations, drawn highlighted. */
 	highlighted: string[]
-	dimmed: boolean
 	/** Picked on the canvas, by a search or from a link. */
 	selected: boolean
 	/** The columns drawn, in the table's order: all of them when unfolded. */

@@ -46,12 +46,11 @@ const rows = computed(() =>
 
 <template>
 	<div
-		class="diagram-table-node bg-default w-58 cursor-grab rounded-md border text-xs transition-[opacity,border-color,box-shadow]"
+		class="diagram-table-node bg-default w-58 cursor-grab rounded-md border text-xs transition-[border-color,box-shadow]"
 		:class="[
 			data.selected
 				? 'border-primary text-primary shadow-halo-sm'
 				: 'border-accented shadow-sm',
-			data.dimmed ? 'opacity-45' : '',
 		]"
 	>
 		<template v-for="side in SIDES" :key="side">
