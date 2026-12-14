@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.10.1
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.10.0...v0.10.1)
+
+### 🩹 Fixes
+
+- **diagram:** Mockup UX rework in dms: side panels with a rail that… ([#349](https://github.com/AntelopeJS/dms-database/pull/349))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/tooling-configs to v0.11.9 ([#348](https://github.com/AntelopeJS/dms-database/pull/348))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.10.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.9.1...v0.10.0)
