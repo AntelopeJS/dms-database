@@ -28,7 +28,7 @@ const { t } = useI18n()
 	display: flex;
 	gap: calc(var(--spacing) * 3);
 	padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2.5);
-	border: 1px solid var(--ui-border);
+	border: var(--border-width-thin) solid var(--ui-border);
 	border-radius: calc(var(--ui-radius) * 0.75);
 	background: color-mix(in srgb, var(--ui-bg-elevated) 88%, transparent);
 	font: var(--font-weight-medium) var(--text-2xs)

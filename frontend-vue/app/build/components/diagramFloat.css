@@ -6,7 +6,7 @@
 	align-items: center;
 	gap: calc(var(--spacing) * 0.5);
 	padding: calc(var(--spacing) * 1);
-	border: 1px solid var(--ui-border-accented);
+	border: var(--border-width-thin) solid var(--ui-border-accented);
 	border-radius: var(--ui-radius);
 	background: var(--ui-bg-elevated);
 	box-shadow: var(--dms-shadow-pop);

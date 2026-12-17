@@ -130,7 +130,7 @@ function initials(name?: string): string {
 
 <template>
 	<DmsCardPanel :padded="false" class="flex min-h-0 flex-col overflow-hidden">
-		<div class="border-default border-b px-3 pt-2">
+		<div class="border-default border-b-thin px-3 pt-2">
 			<UTabs
 				v-model="tab"
 				:items="tabs"
@@ -164,18 +164,18 @@ function initials(name?: string): string {
 						@keydown.enter="emit('open-history', entry)"
 					>
 						<span
-							class="mt-1.5 size-2 rounded-full"
+							class="rounded-pill mt-1.5 size-2"
 							:class="RUN_DOT_CLASSES[runKind(entry)]"
 						/>
 						<span class="min-w-0" :title="entry.source">
 							<span
 								v-if="target"
-								class="text-highlighted block truncate font-mono text-xs font-medium"
+								class="text-highlighted font-label block truncate text-xs font-medium"
 							>
 								{{ target }}
 							</span>
 							<span
-								class="text-muted text-2xs line-clamp-2 font-mono break-all"
+								class="text-muted text-2xs font-label line-clamp-2 break-all"
 							>
 								{{ entry.source }}
 							</span>
@@ -286,7 +286,7 @@ function initials(name?: string): string {
 
 		<footer
 			v-if="tab === 'history'"
-			class="border-default text-dimmed flex items-center gap-2 border-t px-3 py-2 text-xs"
+			class="border-default text-dimmed border-t-thin flex items-center gap-2 px-3 py-2 text-xs"
 		>
 			{{
 				t(

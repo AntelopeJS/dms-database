@@ -53,7 +53,7 @@ const { t } = useI18n()
 			<DatabaseSubtitle
 				:text="option.subtitle"
 				:access="option.access"
-				class="text-muted font-mono text-xs"
+				class="text-muted font-label text-xs"
 			/>
 			<span v-if="option.unavailable" class="sr-only">
 				{{ option.unavailable }}

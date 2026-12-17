@@ -42,7 +42,7 @@ async function toggle(allowed: boolean) {
 <template>
 	<div
 		v-if="external"
-		class="border-default bg-elevated flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b px-3 py-2 text-sm"
+		class="border-default bg-elevated border-b-thin flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 text-sm"
 		data-access-bar
 	>
 		<UIcon

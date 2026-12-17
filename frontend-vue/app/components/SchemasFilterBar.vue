@@ -168,7 +168,7 @@ const count = computed(() => {
 				:variant="chip.active ? 'soft' : 'outline'"
 				:aria-pressed="chip.active"
 				size="sm"
-				class="rounded-full"
+				class="rounded-pill"
 				@click="commit(toggleHas(state, chip.flag))"
 			/>
 		</div>

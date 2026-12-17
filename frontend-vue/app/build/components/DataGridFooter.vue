@@ -45,7 +45,7 @@ function setPageSize(size: number) {
 
 <template>
 	<footer
-		class="border-default text-muted flex flex-wrap items-center gap-3 border-t px-3 py-1.5 text-xs"
+		class="border-default text-muted border-t-thin flex flex-wrap items-center gap-3 px-3 py-1.5 text-xs"
 	>
 		<span class="tabular-nums">
 			{{ t('dms_database.data.grid.rows', { count: n(total) }, total) }}

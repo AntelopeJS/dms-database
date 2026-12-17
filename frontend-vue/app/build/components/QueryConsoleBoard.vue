@@ -271,7 +271,7 @@ async function guard(query: QueryDocument, text: string) {
 				'pre',
 				{
 					class:
-						'border-default bg-elevated/50 max-h-40 overflow-auto rounded-md border p-3 font-mono text-xs whitespace-pre-wrap [overflow-wrap:anywhere]',
+						'border-default bg-elevated/50 max-h-40 overflow-auto rounded-md border-thin p-3 font-label text-xs whitespace-pre-wrap [overflow-wrap:anywhere]',
 				},
 				text,
 			),
