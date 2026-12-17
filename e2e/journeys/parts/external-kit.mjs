@@ -146,7 +146,7 @@ export function barReads(tab, state) {
  * @returns {Promise<string[]>} The entries' schema.table, newest first
  */
 export async function recentEntries(tab) {
-  const labels = await tab.page.locator("section button.font-mono").allInnerTexts();
+  const labels = await tab.page.locator("section button.font-label").allInnerTexts();
   return labels.map((label) => label.replace(/\s+/g, " ").trim().replace(/ (this minute|just now|now|\d+ \S+ ago)$/, ""));
 }
 
