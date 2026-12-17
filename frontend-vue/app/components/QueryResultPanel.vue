@@ -132,7 +132,7 @@ function rowLink(row: ResultRow): string | null {
 const RESULT_LINK_COLUMN = '__result_link'
 const RESULT_META = {
 	class: {
-		tr: 'group/result border-default/60 hover:bg-elevated/40 border-b last:border-0',
+		tr: 'group/result border-default/60 hover:bg-elevated/40 border-b-thin last:border-0',
 	},
 }
 const RESULT_UI = {
@@ -140,8 +140,8 @@ const RESULT_UI = {
 	base: 'w-full text-sm',
 	thead: 'bg-elevated sticky top-0',
 	tbody: 'divide-y-0',
-	th: 'text-dimmed h-auto bg-transparent px-3 py-2 font-mono text-xs font-semibold tracking-normal whitespace-nowrap normal-case first:ps-3 last:pe-3',
-	td: 'h-auto max-w-80 truncate px-3 py-1.5 font-mono text-xs whitespace-nowrap first:ps-3 last:pe-3',
+	th: 'text-dimmed h-auto bg-transparent px-3 py-2 font-label text-xs font-semibold tracking-normal whitespace-nowrap normal-case first:ps-3 last:pe-3',
+	td: 'h-auto max-w-80 truncate px-3 py-1.5 font-label text-xs whitespace-nowrap first:ps-3 last:pe-3',
 }
 
 const resultTable = computed<TableColumn<ResultRow>[]>(() => [
@@ -284,7 +284,7 @@ const exampleActions = computed(() =>
 		label: example.label,
 		color: 'neutral' as const,
 		variant: 'outline' as const,
-		class: 'font-mono',
+		class: 'font-label',
 		onClick: () => emit('use-source', example.source),
 	})),
 )
@@ -294,7 +294,7 @@ const elsewhereActions = computed(() =>
 		label: `${instance.id} · ${n(instance.count)}`,
 		color: 'neutral' as const,
 		variant: 'outline' as const,
-		class: 'font-mono',
+		class: 'font-label',
 		onClick: () => emit('use-instance', instance.id),
 	})),
 )
@@ -328,7 +328,7 @@ const suggestion = computed(() => {
 <template>
 	<DmsCardPanel :padded="false" class="overflow-hidden">
 		<div
-			class="border-default flex flex-wrap items-center gap-2.5 border-b px-4 py-2.5"
+			class="border-default border-b-thin flex flex-wrap items-center gap-2.5 px-4 py-2.5"
 		>
 			<UIcon
 				:name="
@@ -360,7 +360,7 @@ const suggestion = computed(() => {
 					:color="result.mutation ? 'info' : 'success'"
 					variant="soft"
 					size="sm"
-					class="font-mono"
+					class="font-label"
 				>
 					{{
 						result.mutation
@@ -376,7 +376,7 @@ const suggestion = computed(() => {
 								)
 					}}
 				</UBadge>
-				<span class="text-dimmed font-mono text-xs">
+				<span class="text-dimmed font-label text-xs">
 					{{ n(result.durationMs) }} ms ·
 					{{
 						result.mutation
@@ -423,7 +423,9 @@ const suggestion = computed(() => {
 			:aria-busy="running"
 		>
 			<div v-if="failure" class="grid gap-3 p-4">
-				<div class="border-error/40 bg-error/10 rounded-lg border px-4 py-3">
+				<div
+					class="border-error/40 bg-error/10 border-thin rounded-lg px-4 py-3"
+				>
 					<p class="text-error text-sm font-semibold">
 						{{ t('dms_database.query.result.failed_title') }}
 					</p>
@@ -436,7 +438,7 @@ const suggestion = computed(() => {
 									})
 						}}
 					</p>
-					<p class="text-toned mt-2 font-mono text-xs whitespace-pre-wrap">
+					<p class="text-toned font-label mt-2 text-xs whitespace-pre-wrap">
 						{{ failure.message }}
 					</p>
 				</div>
@@ -534,7 +536,7 @@ const suggestion = computed(() => {
 						v-model="xColumn"
 						:items="columns"
 						size="xs"
-						class="min-w-36 font-mono"
+						class="font-label min-w-36"
 						:aria-label="t('dms_database.query.result.x_axis')"
 					>
 						<template #leading>
@@ -545,7 +547,7 @@ const suggestion = computed(() => {
 						v-model="yColumn"
 						:items="numericColumns"
 						size="xs"
-						class="min-w-36 font-mono"
+						class="font-label min-w-36"
 						:aria-label="t('dms_database.query.result.y_axis')"
 					>
 						<template #leading>
@@ -585,7 +587,7 @@ const suggestion = computed(() => {
 
 		<div
 			v-if="result && rows.length > 0"
-			class="border-default text-muted flex flex-wrap items-center gap-2 border-t px-4 py-2 text-xs"
+			class="border-default text-muted border-t-thin flex flex-wrap items-center gap-2 px-4 py-2 text-xs"
 		>
 			<UIcon
 				:name="result.truncated ? 'i-ph-warning' : 'i-ph-info'"

@@ -226,7 +226,7 @@ const scopedInstance = computed(() =>
 	<div class="flex w-full min-w-0 flex-1 flex-col gap-4">
 		<header class="grid gap-3">
 			<p
-				class="text-muted flex min-w-0 items-start gap-1.5 font-mono text-xs"
+				class="text-muted font-label flex min-w-0 items-start gap-1.5 text-xs"
 				data-row-scope
 			>
 				<UIcon name="i-ph-table" class="mt-px size-3.5 shrink-0" />
@@ -247,11 +247,11 @@ const scopedInstance = computed(() =>
 					:label-for="field.editable ? controlId(field.name) : undefined"
 				>
 					<template #label>
-						<span class="font-mono">{{ field.name }}</span>
+						<span class="font-label">{{ field.name }}</span>
 					</template>
 					<template #details>
 						<p
-							class="mt-0.5 flex items-center gap-1 font-mono text-xs leading-normal"
+							class="font-label mt-0.5 flex items-center gap-1 text-xs leading-normal"
 							:class="
 								field.key
 									? 'text-warning'
@@ -267,7 +267,7 @@ const scopedInstance = computed(() =>
 						</p>
 						<p
 							v-if="field.staged"
-							class="text-warning mt-0.5 font-mono text-xs leading-normal break-all"
+							class="text-warning font-label mt-0.5 text-xs leading-normal break-all"
 						>
 							{{
 								t('dms_database.data.row.was', {
@@ -279,7 +279,7 @@ const scopedInstance = computed(() =>
 
 					<p
 						v-if="!field.editable"
-						class="text-muted pt-1.5 font-mono text-xs break-all"
+						class="text-muted font-label pt-1.5 text-xs break-all"
 					>
 						{{ cellLabel(field.value) }}
 						<span v-if="field.key" class="text-dimmed font-sans">
@@ -310,7 +310,7 @@ const scopedInstance = computed(() =>
 									:model-value="draftOf(field.name, field.value)"
 									:rows="field.structured ? 4 : 2"
 									autoresize
-									class="w-full font-mono"
+									class="font-label w-full"
 									:class="{ 'text-xs': field.structured }"
 									:color="
 										errors[field.name]
@@ -333,7 +333,7 @@ const scopedInstance = computed(() =>
 											? 'null'
 											: undefined
 									"
-									class="w-full font-mono"
+									class="font-label w-full"
 									:color="
 										errors[field.name]
 											? 'error'
@@ -433,7 +433,7 @@ const scopedInstance = computed(() =>
 								: undefined,
 						})
 					"
-					class="border-default hover:bg-elevated/50 flex items-center gap-2 rounded-md border px-3 py-2 font-mono text-xs"
+					class="border-default hover:bg-elevated/50 border-thin font-label flex items-center gap-2 rounded-md px-3 py-2 text-xs"
 					@click="emit('success')"
 				>
 					<UIcon name="i-ph-table" class="text-primary size-3.5" />
@@ -464,7 +464,7 @@ const scopedInstance = computed(() =>
 			justify="between"
 		>
 			<span class="text-dimmed flex items-center gap-1.5 text-xs">
-				<span v-if="pending" class="bg-warning size-1.5 rounded-full" />
+				<span v-if="pending" class="bg-warning rounded-pill size-1.5" />
 				{{
 					pending
 						? t('dms_database.data.tabs.unsaved', pending)

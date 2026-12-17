@@ -36,7 +36,7 @@ defineExpose({
 				icon="i-ph-stack"
 				variant="ghost"
 				size="sm"
-				class="min-w-36 font-mono"
+				class="font-label min-w-36"
 				:aria-label="t('dms_database.diagram.schema')"
 				@update:model-value="emit('openSchema', String($event))"
 			/>
@@ -60,7 +60,7 @@ defineExpose({
 				<template #trailing>
 					<span
 						v-if="searchPosition"
-						class="text-dimmed text-2xs font-mono tabular-nums"
+						class="text-dimmed text-2xs font-label tabular-nums"
 					>
 						{{ searchPosition }}
 					</span>

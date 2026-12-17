@@ -15,7 +15,7 @@ const { t } = useI18n()
 
 <template>
 	<div
-		class="border-default bg-warning/5 flex flex-wrap items-center gap-2 border-b px-3 py-2 text-sm"
+		class="border-default bg-warning/5 border-b-thin flex flex-wrap items-center gap-2 px-3 py-2 text-sm"
 	>
 		<UIcon name="i-ph-lock-simple" class="text-warning size-4" />
 		<span>

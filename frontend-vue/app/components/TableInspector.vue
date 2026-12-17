@@ -162,7 +162,7 @@ const columnTable = computed<TableColumn<InspectorColumn>[]>(() => [
 		accessorKey: 'name',
 		header: t('dms_database.inspector.cols.column'),
 		meta: {
-			class: { td: 'text-highlighted pr-3 font-mono text-xs break-all' },
+			class: { td: 'text-highlighted pr-3 font-label text-xs break-all' },
 		},
 	},
 	{ id: 'type', header: t('dms_database.inspector.cols.type') },
@@ -314,7 +314,7 @@ async function copyName() {
 					color="neutral"
 					variant="outline"
 					size="sm"
-					class="font-mono"
+					class="font-label"
 				>
 					{{ t('dms_database.inspector.instances', instanceCount) }}
 				</UBadge>
@@ -330,7 +330,7 @@ async function copyName() {
 			</div>
 			<h3
 				v-if="namedInBody"
-				class="text-highlighted min-w-0 font-mono text-lg font-semibold break-all"
+				class="text-highlighted font-label min-w-0 text-lg font-semibold break-all"
 			>
 				{{ tableName }}
 			</h3>
@@ -423,7 +423,7 @@ async function copyName() {
 				<UTable :data="columns" :columns="columnTable" :ui="COLUMN_TABLE_UI">
 					<template #type-cell="{ row }">
 						<span
-							class="inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap"
+							class="font-label inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
 							:class="roleClass(row.original)"
 						>
 							<UIcon :name="row.original.icon" class="size-3.5 shrink-0" />
@@ -432,7 +432,7 @@ async function copyName() {
 					</template>
 					<template #nullable-cell="{ row }">
 						<span
-							class="font-mono text-xs"
+							class="font-label text-xs"
 							:class="row.original.nullable ? 'text-toned' : 'text-dimmed'"
 						>
 							{{
@@ -459,13 +459,13 @@ async function copyName() {
 				<div
 					v-for="index in indexes"
 					:key="index.name"
-					class="border-default flex min-w-0 items-center gap-3 rounded-md border px-3 py-2.5"
+					class="border-default border-thin flex min-w-0 items-center gap-3 rounded-md px-3 py-2.5"
 				>
 					<UBadge
 						:color="index.compound ? 'primary' : 'neutral'"
 						variant="subtle"
 						size="sm"
-						class="font-mono"
+						class="font-label"
 					>
 						{{
 							index.compound
@@ -473,14 +473,14 @@ async function copyName() {
 								: t('dms_database.inspector.index.single')
 						}}
 					</UBadge>
-					<span class="text-toned min-w-0 truncate font-mono text-xs">
+					<span class="text-toned font-label min-w-0 truncate text-xs">
 						{{ index.name }}
 					</span>
 					<span class="ml-auto flex flex-wrap justify-end gap-1">
 						<span
 							v-for="field in index.fields"
 							:key="field"
-							class="bg-elevated text-muted text-2xs rounded px-1.5 py-0.5 font-mono"
+							class="bg-elevated text-muted text-2xs font-label rounded px-1.5 py-0.5"
 						>
 							{{ field }}
 						</span>
@@ -506,7 +506,7 @@ async function copyName() {
 					<DmsRowButton
 						v-for="relation in outgoing"
 						:key="relation.key"
-						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 font-mono text-xs"
+						class="border-default hover:bg-elevated/50 border-thin font-label grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-3 py-2 text-xs"
 						@click="follow(relation.target)"
 					>
 						<span class="text-toned truncate">{{ relation.from }}</span>
@@ -531,7 +531,7 @@ async function copyName() {
 					<DmsRowButton
 						v-for="relation in incoming"
 						:key="relation.key"
-						class="border-default hover:bg-elevated/50 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md border px-3 py-2 font-mono text-xs"
+						class="border-default hover:bg-elevated/50 border-thin font-label grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-3 py-2 text-xs"
 						@click="follow(relation.target)"
 					>
 						<span class="text-info truncate">{{ relation.from }}</span>

@@ -134,7 +134,7 @@ async function close(tab: BrowserTab) {
 <template>
 	<div
 		v-if="tabs.length > 0"
-		class="border-default bg-elevated/50 flex items-end border-b"
+		class="border-default bg-elevated/50 border-b-thin flex items-end"
 		@pointerenter="pointerInBar = true"
 		@pointerleave="leaveBar"
 	>
@@ -148,7 +148,7 @@ async function close(tab: BrowserTab) {
 				data-tab
 				:data-tab-id="tab.id"
 				draggable="true"
-				class="group flex shrink-0 items-center gap-1.5 rounded-t-md border border-b-0 px-2.5 py-1.5 select-none"
+				class="group border-thin flex shrink-0 items-center gap-1.5 rounded-t-md border-b-0 px-2.5 py-1.5 select-none"
 				:class="[
 					tab.id === activeId
 						? 'border-default bg-default'
@@ -175,7 +175,7 @@ async function close(tab: BrowserTab) {
 						:class="tab.id === activeId ? 'text-primary' : 'text-dimmed'"
 					/>
 					<span
-						class="max-w-48 truncate font-mono text-xs"
+						class="font-label max-w-48 truncate text-xs"
 						:class="[
 							tab.id === activeId ? 'text-highlighted' : 'text-muted',
 							tab.preview ? 'italic' : '',
@@ -185,13 +185,13 @@ async function close(tab: BrowserTab) {
 					</span>
 					<span
 						v-if="instanceBadge(tab)"
-						class="text-primary text-2xs font-mono"
+						class="text-primary text-2xs font-label"
 					>
 						{{ instanceBadge(tab) }}
 					</span>
 					<span
 						v-if="staged.count(tab.id) > 0"
-						class="bg-warning size-1.5 rounded-full"
+						class="bg-warning rounded-pill size-1.5"
 						:title="t('dms_database.data.tabs.unsaved', staged.count(tab.id))"
 					/>
 				</UButton>

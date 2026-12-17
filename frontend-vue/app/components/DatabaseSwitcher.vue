@@ -102,7 +102,7 @@ function connect() {
 				<UButton
 					color="neutral"
 					variant="ghost"
-					class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated focus-visible:ring-primary relative gap-2.5 rounded-md border text-left font-normal duration-150 focus-visible:ring-2"
+					class="border-default bg-elevated text-highlighted hover:border-accented hover:bg-elevated focus-visible:ring-primary border-thin relative gap-2.5 rounded-md text-left font-normal duration-150 focus-visible:ring-2"
 					:class="
 						collapsed ? 'size-9 justify-center p-1' : 'w-full px-2.5 py-2.25'
 					"
@@ -123,7 +123,7 @@ function connect() {
 							<DatabaseSubtitle
 								:text="triggerCaption"
 								:access="triggerAccess"
-								class="text-primary text-3xs font-mono tracking-widest uppercase"
+								class="text-primary text-3xs font-label tracking-widest uppercase"
 							/>
 							<span class="flex min-w-0 items-center gap-1.5">
 								<span

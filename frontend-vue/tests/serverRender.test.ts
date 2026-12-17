@@ -146,10 +146,10 @@ describe('server render: every read is handed to the browser', () => {
 		const aside = page.html.match(/<aside class="([^"]*)"/)?.[1]?.split(' ')
 		expect(root).toEqual(expect.arrayContaining(['flex-col', 'md:flex-row']))
 		expect(aside).toEqual(
-			expect.arrayContaining(['w-full', 'max-h-[40vh]', 'border-b']),
+			expect.arrayContaining(['w-full', 'max-h-[40vh]', 'border-b-thin']),
 		)
 		expect(aside).toEqual(
-			expect.arrayContaining(['md:w-66', 'md:max-h-none', 'md:border-r']),
+			expect.arrayContaining(['md:w-66', 'md:max-h-none', 'md:border-r-thin']),
 		)
 		expect(aside).not.toContain('w-[264px]')
 	})

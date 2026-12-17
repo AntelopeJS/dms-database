@@ -113,7 +113,7 @@ function cancel() {
 				:items="BOOLEAN_ITEMS"
 				default-open
 				variant="none"
-				class="bg-default text-default h-auto w-full rounded-none px-2 py-1 font-mono text-xs md:text-xs"
+				class="bg-default text-default font-label h-auto w-full rounded-none px-2 py-1 text-xs md:text-xs"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				@change="commit('enter')"
 				@keydown.stop
@@ -127,7 +127,7 @@ function cancel() {
 				variant="none"
 				class="w-full"
 				:ui="{
-					base: 'bg-default text-default rounded-none px-2 py-1 font-mono text-xs md:text-xs',
+					base: 'bg-default text-default rounded-none px-2 py-1 font-label text-xs md:text-xs',
 				}"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				:title="$t('dms_database.data.grid.null_hint')"
@@ -149,37 +149,37 @@ function cancel() {
 			class="flex items-center gap-1.5 overflow-hidden px-2.5 py-1 whitespace-nowrap"
 			:class="isNumber ? 'justify-end' : ''"
 		>
-			<s v-if="staged" class="text-dimmed font-mono text-xs">
+			<s v-if="staged" class="text-dimmed font-label text-xs">
 				{{ cellLabel(staged.before) }}
 			</s>
 			<span
 				v-if="isNull"
-				class="text-dimmed text-3xs rounded border border-dashed border-current px-1 font-mono"
+				class="text-dimmed text-3xs border-thin font-label rounded border-dashed border-current px-1"
 			>
 				null
 			</span>
 			<span
 				v-else-if="isEmptyText"
-				class="text-dimmed font-mono text-xs"
+				class="text-dimmed font-label text-xs"
 				:title="$t('dms_database.data.grid.empty_text')"
 			>
 				""
 			</span>
 			<template v-else-if="structured">
 				<span
-					class="bg-elevated text-muted text-3xs shrink-0 rounded px-1 font-mono"
+					class="bg-elevated text-muted text-3xs font-label shrink-0 rounded px-1"
 				>
 					{{ sizeTag }}
 				</span>
 				<span
-					class="text-muted overflow-hidden font-mono text-xs text-ellipsis"
+					class="text-muted font-label overflow-hidden text-xs text-ellipsis"
 				>
 					{{ cellText(shown) }}
 				</span>
 			</template>
 			<span
 				v-else
-				class="overflow-hidden font-mono text-xs text-ellipsis tabular-nums"
+				class="font-label overflow-hidden text-xs text-ellipsis tabular-nums"
 				:class="[
 					role === 'key'
 						? 'text-muted'

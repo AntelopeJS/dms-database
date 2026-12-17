@@ -42,7 +42,7 @@ async function closeAll(tab) {
  * @returns {Promise<string[]>} Each entry's schema.table and instance badge
  */
 async function recentEntries(tab) {
-  const labels = await tab.page.locator("section button.font-mono").allInnerTexts();
+  const labels = await tab.page.locator("section button.font-label").allInnerTexts();
   return labels.map((label) => label.replace(/\s+/g, " ").trim().replace(/ (this minute|just now|now|\d+ \S+ ago)$/, ""));
 }
 
@@ -66,7 +66,7 @@ const recent = {
     await tab.page.reload();
     await tab.visible({ role: "textbox", name: "Find a table" }, { timeoutMs: 60_000 });
     const afterReload = await settle(() => recentEntries(tab), (list) => list.length === 5);
-    await tab.page.locator("section button.font-mono").nth(2).click();
+    await tab.page.locator("section button.font-label").nth(2).click();
     const reopened = await settle(() => openTabs(tab), (tabs) => tabs.length === 1);
     await ctx.verify("the history", [
       check("a first visit asks to pick a table", first.pass, first.detail),
