@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.12.0
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.11.0...v0.12.0)
+
+### 🩹 Fixes
+
+- Design systems that restyle shape, type, shell and charts, with… ([#360](https://github.com/AntelopeJS/dms-database/pull/360))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#352](https://github.com/AntelopeJS/dms-database/pull/352))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#347](https://github.com/AntelopeJS/dms-database/pull/347))
+- **frontend-vue:** Design systems that restyle shape, type, shell and… ([#356](https://github.com/AntelopeJS/dms-database/pull/356))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.11.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.10.1...v0.11.0)
