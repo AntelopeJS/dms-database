@@ -16,6 +16,7 @@ it('registers every component under the module prefix the backend names', async 
 		registerPage,
 		registerDynamicPage: vi.fn(),
 		registerLayout: vi.fn(),
+		registerAppWrapper: vi.fn(),
 		registerErrorPage: vi.fn(),
 		registerPlugin,
 		registerMiddleware: vi.fn(),
