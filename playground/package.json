@@ -9,7 +9,7 @@
     "frontend:dev": "ajs dms dev"
   },
   "dependencies": {
-    "@antelopejs/dms": "~0.31.1",
+    "@antelopejs/dms": "~0.31.9",
     "@antelopejs/interface-api": "~0.4.0",
     "@antelopejs/interface-api-util": "~0.4.0",
     "@antelopejs/interface-core": "~0.5.2",
