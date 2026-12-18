@@ -67,7 +67,7 @@ onMounted(async () => {
 <template>
 	<div
 		ref="root"
-		class="bg-warning/10 border-warning/40 text-toned border-thin relative flex flex-col overflow-hidden rounded-sm shadow-sm backdrop-blur-sm"
+		class="bg-warning/10 border-warning/40 text-toned border-thin relative flex flex-col overflow-hidden rounded-sm shadow-sm backdrop-blur-(--dms-blur-chrome)"
 		:class="{ 'ring-warning ring-2': selected || editing }"
 		:style="{ width: `${data.width}px`, height: `${data.height}px` }"
 		@dblclick="startEdit"

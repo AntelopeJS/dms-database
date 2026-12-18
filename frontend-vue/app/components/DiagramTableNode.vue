@@ -50,7 +50,7 @@ const rows = computed(() =>
 		:class="[
 			data.selected
 				? 'border-primary text-primary shadow-halo-sm'
-				: 'border-accented shadow-sm',
+				: 'border-accented shadow-(--dms-control-shadow)',
 		]"
 	>
 		<template v-for="side in SIDES" :key="side">
