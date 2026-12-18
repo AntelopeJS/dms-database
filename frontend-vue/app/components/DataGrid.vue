@@ -485,8 +485,8 @@ const GRID_UI = {
 	base: 'w-max min-w-full table-fixed border-separate border-spacing-0',
 	thead: 'sticky top-0 z-10',
 	tbody: 'isolate-auto divide-y-0',
-	th: 'border-default text-default h-auto border-r border-b p-0 text-left font-sans text-sm font-medium tracking-normal normal-case first:ps-0 last:pe-0',
-	td: 'border-default text-default h-auto border-r border-b p-0 align-middle text-sm whitespace-normal first:ps-0 last:pe-0',
+	th: 'border-default text-default h-auto border-r-thin border-b-thin p-0 text-left font-sans text-sm font-medium tracking-normal normal-case first:ps-0 last:pe-0',
+	td: 'border-default text-default h-auto border-r-thin border-b-thin p-0 align-middle text-sm whitespace-normal first:ps-0 last:pe-0',
 }
 
 const gridSorting = computed(() =>
@@ -501,7 +501,7 @@ const gridColumns = computed<TableColumn<GridRow>[]>(() => [
 		meta: {
 			class: {
 				th: 'bg-elevated sticky left-0 z-20',
-				td: 'bg-elevated text-dimmed text-2xs sticky left-0 z-[5] px-1 py-1 text-right font-mono tabular-nums',
+				td: 'bg-elevated text-dimmed text-2xs sticky left-0 z-0 px-1 py-1 text-right font-label tabular-nums',
 			},
 			style: { th: { width: 'calc(var(--spacing) * 14)' } },
 		},

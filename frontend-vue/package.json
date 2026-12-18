@@ -6,7 +6,7 @@
 	"main": "./dms.frontend.ts",
 	"packageManager": "pnpm@10.34.9",
 	"engines": {
-		"@antelopejs/dms-frontend": ">=0.13.0 <0.14.0"
+		"@antelopejs/dms-frontend": ">=0.13.3 <0.14.0"
 	},
 	"scripts": {
 		"dev": "pnpm --dir ../playground frontend:dev",
@@ -35,7 +35,7 @@
 		"vue": "^3.5.18"
 	},
 	"devDependencies": {
-		"@antelopejs/dms-eslint-plugin": "~0.0.1",
+		"@antelopejs/dms-eslint-plugin": "0.0.4-next.1424.g61f288c",
 		"@antelopejs/tooling-configs": "~0.11.4",
 		"@intlify/message-compiler": "^11",
 		"@nuxt/eslint-config": "^1.17.0",

@@ -117,7 +117,7 @@ onBeforeUnmount(() => detachResize?.())
 			<UButton
 				color="neutral"
 				variant="link"
-				class="hover:text-highlighted min-w-0 flex-1 rounded-none p-0 text-left font-mono text-xs font-normal"
+				class="hover:text-highlighted font-label min-w-0 flex-1 rounded-none p-0 text-left text-xs font-normal"
 				:class="role === 'relation' ? 'text-primary' : 'text-toned'"
 				:label="column.name"
 				:title="t('dms_database.data.grid.sort_hint')"
@@ -153,7 +153,7 @@ onBeforeUnmount(() => detachResize?.())
 				/>
 				<template #content>
 					<div class="w-60 space-y-2 p-3">
-						<p class="text-muted font-mono text-xs">{{ column.name }}</p>
+						<p class="text-muted font-label text-xs">{{ column.name }}</p>
 						<USelect
 							v-model="draftMode"
 							:items="modeOptions"

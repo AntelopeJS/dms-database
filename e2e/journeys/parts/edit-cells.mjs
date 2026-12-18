@@ -63,7 +63,7 @@ const stagedSave = {
     const label = await reviewLabel(tab);
     const status = await barStatus(tab);
     const dots = await dotCount(tab);
-    const dotTitle = await tab.page.locator("[data-tab] span.rounded-full").first().getAttribute("title");
+    const dotTitle = await tab.page.locator("[data-tab] span.rounded-pill").first().getAttribute("title");
     const lamp = await storedRow(ctx, "products", "eu_sku_lamp", "eu");
     const desk = await storedRow(ctx, "products", "eu_sku_desk", "eu");
     await ctx.verify("typed cells are staged", [

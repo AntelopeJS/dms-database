@@ -147,9 +147,9 @@ onKeyStroke('t', (event) => {
 
 <template>
 	<aside
-		class="border-default bg-default flex max-h-[40vh] w-full shrink-0 flex-col border-b md:h-full md:max-h-none md:w-66 md:border-r md:border-b-0"
+		class="border-default bg-default border-b-thin md:border-r-thin flex max-h-[40vh] w-full shrink-0 flex-col md:h-full md:max-h-none md:w-66 md:border-b-0"
 	>
-		<div class="border-default grid gap-2 border-b p-3">
+		<div class="border-default border-b-thin grid gap-2 p-3">
 			<DmsEyebrowLabel :label="t('dms_database.data.scope.schema')" />
 			<SchemaPicker
 				:model-value="schemaId"
@@ -258,12 +258,12 @@ onKeyStroke('t', (event) => {
 						class="size-3.5 shrink-0"
 						:class="table.active ? 'text-primary' : 'text-dimmed'"
 					/>
-					<span class="min-w-0 flex-1 truncate font-mono text-xs">
+					<span class="font-label min-w-0 flex-1 truncate text-xs">
 						{{ table.name }}
 					</span>
 					<span
 						v-if="table.open"
-						class="size-2 shrink-0 rounded-full border-[1.5px] border-current"
+						class="rounded-pill size-2 shrink-0 border-[calc(var(--border-width-thin)*1.5)] border-current"
 						:class="table.active ? 'text-primary' : 'text-dimmed'"
 						:title="t('dms_database.data.scope.open_tab')"
 					>
@@ -273,7 +273,7 @@ onKeyStroke('t', (event) => {
 					</span>
 					<span
 						v-if="table.count !== undefined"
-						class="text-dimmed text-2xs shrink-0 font-mono tabular-nums"
+						class="text-dimmed text-2xs font-label shrink-0 tabular-nums"
 					>
 						{{ n(table.count) }}
 					</span>
@@ -288,7 +288,7 @@ onKeyStroke('t', (event) => {
 		</div>
 		<footer
 			v-if="countsFailed || !lacks('instances')"
-			class="border-default text-dimmed flex items-center gap-1.5 border-t px-3 py-2 text-xs"
+			class="border-default text-dimmed border-t-thin flex items-center gap-1.5 px-3 py-2 text-xs"
 		>
 			<UIcon
 				:name="countsFailed ? 'i-ph-warning' : 'i-ph-info'"
@@ -304,7 +304,7 @@ onKeyStroke('t', (event) => {
 				scope="global"
 			>
 				<template #instance>
-					<span class="text-primary font-mono">{{ instanceName }}</span>
+					<span class="text-primary font-label">{{ instanceName }}</span>
 				</template>
 			</i18n-t>
 		</footer>

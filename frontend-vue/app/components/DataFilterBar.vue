@@ -76,22 +76,22 @@ function add() {
 
 <template>
 	<div
-		class="border-default flex flex-wrap items-center gap-1.5 border-b px-3 py-1.5"
+		class="border-default border-b-thin flex flex-wrap items-center gap-1.5 px-3 py-1.5"
 	>
 		<span
 			v-for="chip in chips"
 			:key="chip.field"
-			class="border-accented bg-elevated inline-flex h-7 items-center overflow-hidden rounded-md border text-xs"
+			class="border-accented bg-elevated border-thin inline-flex h-7 items-center overflow-hidden rounded-md text-xs"
 		>
-			<span class="text-toned flex items-center gap-1 px-2 font-mono">
+			<span class="text-toned font-label flex items-center gap-1 px-2">
 				<UIcon :name="chip.icon" class="text-dimmed size-3" />
 				{{ chip.field }}
 			</span>
-			<span class="text-muted border-default border-l px-2">
+			<span class="text-muted border-default border-l-thin px-2">
 				{{ t(MODE_LABELS[chip.filter.mode]) }}
 			</span>
 			<span
-				class="text-highlighted border-default max-w-48 truncate border-l px-2 font-mono"
+				class="text-highlighted border-default border-l-thin font-label max-w-48 truncate px-2"
 			>
 				{{ chip.filter.value }}
 			</span>
@@ -101,7 +101,7 @@ function add() {
 				size="xs"
 				icon="i-ph-x"
 				:ui="{ leadingIcon: 'size-3' }"
-				class="text-dimmed hover:text-highlighted hover:bg-default border-default h-full rounded-none border-l px-1.5 py-0"
+				class="text-dimmed hover:text-highlighted hover:bg-default border-default border-l-thin h-full rounded-none px-1.5 py-0"
 				:aria-label="
 					t('dms_database.data.filters.remove_chip', { column: chip.field })
 				"
@@ -126,7 +126,7 @@ function add() {
 						v-model="draftField"
 						:items="fieldItems"
 						size="xs"
-						class="w-full font-mono"
+						class="font-label w-full"
 					/>
 					<USelect
 						v-model="draftMode"

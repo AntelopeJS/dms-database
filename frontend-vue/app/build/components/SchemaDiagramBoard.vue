@@ -536,7 +536,7 @@ const isLarge = computed(
 		<DmsClientOnly v-else>
 			<div
 				ref="canvasWrapper"
-				class="diagram-board border-default relative min-h-0 flex-1 overflow-hidden rounded-xl border"
+				class="diagram-board border-default border-thin relative min-h-0 flex-1 overflow-hidden rounded-xl"
 			>
 				<DmsFlowCanvas
 					ref="canvas"
@@ -612,7 +612,7 @@ const isLarge = computed(
 								size="sm"
 								color="neutral"
 								variant="ghost"
-								class="rounded-full"
+								class="rounded-pill"
 								icon="i-ph-note-pencil"
 								:label="t('dms_database.diagram.toolbar.note')"
 								:disabled="!editable"

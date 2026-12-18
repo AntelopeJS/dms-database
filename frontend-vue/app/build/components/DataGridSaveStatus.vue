@@ -20,7 +20,7 @@ const { t } = useI18n()
 <template>
 	<div
 		v-if="pendingCount > 0 || notice"
-		class="border-default border-t px-3 py-2"
+		class="border-default border-t-thin px-3 py-2"
 	>
 		<DmsSaveBar
 			v-if="pendingCount > 0"

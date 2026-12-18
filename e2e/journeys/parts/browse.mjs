@@ -210,7 +210,7 @@ export async function sidebarTables(tab) {
 export async function openTabs(tab) {
   return tab.page.locator("[data-tab]").evaluateAll((elements) =>
     elements.map((element) => {
-      const name = element.querySelector("span.font-mono");
+      const name = element.querySelector("span.font-label");
       return {
         label: (element.querySelector("button")?.innerText ?? "").replace(/\s+/g, " ").trim(),
         preview: name?.classList.contains("italic") === true,
@@ -260,7 +260,7 @@ export async function pickPageSize(tab, size) {
  * @returns {Promise<string>} Such as `1,250 rows`
  */
 export async function toolbarCount(tab) {
-  const text = await tab.page.locator("div.border-b", { has: tab.page.getByRole("textbox", { name: "Search rows" }) }).first().locator("span.font-mono").nth(1).innerText().catch(() => "");
+  const text = await tab.page.locator("div.border-b-thin", { has: tab.page.getByRole("textbox", { name: "Search rows" }) }).first().locator("span.font-label").nth(1).innerText().catch(() => "");
   return text.trim();
 }
 
@@ -291,6 +291,6 @@ export async function addFilter(tab, column, mode, value) {
  * @returns {Promise<string[]>} Each chip as `column mode value`
  */
 export async function filterChips(tab) {
-  const chips = await tab.page.locator("span.rounded-md.border", { has: tab.page.getByRole("button", { name: /^Remove the filter on/ }) }).allInnerTexts();
+  const chips = await tab.page.locator("span.rounded-md.border-thin", { has: tab.page.getByRole("button", { name: /^Remove the filter on/ }) }).allInnerTexts();
   return chips.map((chip) => chip.replace(/\s+/g, " ").trim());
 }

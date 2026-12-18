@@ -410,7 +410,7 @@ defineExpose({ focus: () => view?.focus() })
 <template>
 	<DmsCardPanel :padded="false" class="overflow-hidden">
 		<div
-			class="border-default flex flex-wrap items-center gap-2 border-b px-3.5 py-2.5"
+			class="border-default border-b-thin flex flex-wrap items-center gap-2 px-3.5 py-2.5"
 		>
 			<span
 				v-if="savedName"
@@ -483,7 +483,7 @@ defineExpose({ focus: () => view?.focus() })
 		/>
 
 		<div
-			class="border-default text-dimmed flex flex-wrap items-center gap-2 border-t px-3.5 py-2 text-xs"
+			class="border-default text-dimmed border-t-thin flex flex-wrap items-center gap-2 px-3.5 py-2 text-xs"
 		>
 			<DmsEyebrowLabel :label="t('dms_database.query.editor.insert')" />
 			<UButton
@@ -491,7 +491,7 @@ defineExpose({ focus: () => view?.focus() })
 				:key="snippet.label"
 				color="neutral"
 				variant="ghost"
-				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted hover:bg-elevated text-2xs rounded border px-1.5 py-0.5 font-mono font-normal"
+				class="border-default bg-elevated text-toned hover:border-primary hover:text-highlighted hover:bg-elevated text-2xs border-thin font-label rounded px-1.5 py-0.5 font-normal"
 				:label="snippet.label"
 				@click="insertSnippet(snippet)"
 			/>
@@ -502,7 +502,7 @@ defineExpose({ focus: () => view?.focus() })
 				<UKbd value="space" size="sm" />
 				{{ t('dms_database.query.editor.complete') }}
 			</span>
-			<span class="font-mono">
+			<span class="font-label">
 				{{
 					t('dms_database.query.editor.position', {
 						line: cursor.line,

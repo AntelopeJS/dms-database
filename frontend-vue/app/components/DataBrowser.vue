@@ -60,7 +60,7 @@ await connectionsRead
 
 <template>
 	<div
-		class="border-default bg-default flex min-h-fit flex-1 flex-col overflow-hidden rounded-xl border md:min-h-0 md:flex-row"
+		class="border-default bg-default border-thin flex min-h-fit flex-1 flex-col overflow-hidden rounded-xl md:min-h-0 md:flex-row"
 	>
 		<DataBrowserSidebar
 			:schemas="schemas"
@@ -93,7 +93,7 @@ await connectionsRead
 							<DmsRowButton
 								v-for="entry in recent"
 								:key="`${entry.schema}.${entry.instance}.${entry.table}`"
-								class="border-default gap-2 rounded-md border px-3 py-2 font-mono text-xs"
+								class="border-default border-thin font-label gap-2 rounded-md px-3 py-2 text-xs"
 								@click="
 									openTab(entry.schema, entry.instance, entry.table, false)
 								"

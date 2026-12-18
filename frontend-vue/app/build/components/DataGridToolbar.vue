@@ -28,13 +28,13 @@ defineExpose({
 
 <template>
 	<div
-		class="border-default flex flex-wrap items-center gap-2 border-b px-3 py-2"
+		class="border-default border-b-thin flex flex-wrap items-center gap-2 px-3 py-2"
 	>
 		<div class="flex items-baseline gap-2">
-			<span class="text-highlighted font-mono text-sm font-semibold">
+			<span class="text-highlighted font-label text-sm font-semibold">
 				{{ table }}
 			</span>
-			<span class="text-dimmed font-mono text-xs tabular-nums">
+			<span class="text-dimmed font-label text-xs tabular-nums">
 				{{ t('dms_database.data.grid.rows', { count: n(total) }, total) }}
 			</span>
 		</div>

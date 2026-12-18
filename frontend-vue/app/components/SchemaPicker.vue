@@ -67,7 +67,7 @@ function pick(value: string | null | undefined) {
 		data-dms-database-schema-picker
 		@update:model-value="pick"
 	>
-		<span v-if="modelValue" class="truncate font-mono">{{ modelValue }}</span>
+		<span v-if="modelValue" class="font-label truncate">{{ modelValue }}</span>
 		<span v-else-if="allowAll" class="truncate">
 			{{ t('dms_database.pickers.schema.all') }}
 		</span>

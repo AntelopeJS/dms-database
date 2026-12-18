@@ -54,7 +54,7 @@ function diffTable(changes: StagedChange[]) {
 		'div',
 		{
 			class:
-				'border-default divide-default max-h-72 divide-y overflow-auto rounded-md border font-mono text-xs',
+				'border-default divide-default max-h-72 divide-y-thin overflow-auto rounded-md border-thin font-label text-xs',
 		},
 		changes.map((change) => {
 			const before = cellLabel(change.before)

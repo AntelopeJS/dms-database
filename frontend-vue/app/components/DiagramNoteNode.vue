@@ -67,7 +67,7 @@ onMounted(async () => {
 <template>
 	<div
 		ref="root"
-		class="bg-warning/10 border-warning/40 text-toned relative flex flex-col overflow-hidden rounded-sm border shadow-sm backdrop-blur-sm"
+		class="bg-warning/10 border-warning/40 text-toned border-thin relative flex flex-col overflow-hidden rounded-sm shadow-sm backdrop-blur-(--dms-blur-chrome)"
 		:class="{ 'ring-warning ring-2': selected || editing }"
 		:style="{ width: `${data.width}px`, height: `${data.height}px` }"
 		@dblclick="startEdit"
@@ -76,7 +76,7 @@ onMounted(async () => {
 			class="text-warning flex h-7 shrink-0 cursor-grab items-center gap-1.5 px-3"
 		>
 			<UIcon name="i-ph-note-pencil" class="size-3.5" />
-			<span class="text-3xs font-mono font-semibold tracking-widest uppercase">
+			<span class="text-3xs font-label font-semibold tracking-widest uppercase">
 				{{ $t('dms_database.diagram.notes.label') }}
 			</span>
 			<UButton

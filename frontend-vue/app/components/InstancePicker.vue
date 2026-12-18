@@ -174,7 +174,7 @@ function pick(value: unknown) {
 	>
 		<span
 			class="truncate"
-			:class="{ 'font-mono': modelValue.kind !== 'all' }"
+			:class="{ 'font-label': modelValue.kind !== 'all' }"
 			:title="
 				modelValue.kind === 'all' && allMode === 'readonly'
 					? t('dms_database.pickers.instance.read_only')

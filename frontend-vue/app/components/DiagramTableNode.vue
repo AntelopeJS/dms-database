@@ -46,11 +46,11 @@ const rows = computed(() =>
 
 <template>
 	<div
-		class="diagram-table-node bg-default w-58 cursor-grab rounded-md border text-xs transition-[border-color,box-shadow]"
+		class="diagram-table-node bg-default border-thin w-58 cursor-grab rounded-md text-xs transition-[border-color,box-shadow]"
 		:class="[
 			data.selected
 				? 'border-primary text-primary shadow-halo-sm'
-				: 'border-accented shadow-sm',
+				: 'border-accented shadow-(--dms-control-shadow)',
 		]"
 	>
 		<template v-for="side in SIDES" :key="side">
@@ -64,10 +64,10 @@ const rows = computed(() =>
 		</template>
 
 		<div
-			class="border-default flex h-9 items-center gap-2 border-b pr-2.5 pl-3"
+			class="border-default border-b-thin flex h-9 items-center gap-2 pr-2.5 pl-3"
 		>
 			<UIcon name="i-ph-table" class="text-primary size-3.75 shrink-0" />
-			<span class="text-highlighted truncate font-mono text-xs font-semibold">
+			<span class="text-highlighted font-label truncate text-xs font-semibold">
 				{{ data.tableName }}
 			</span>
 		</div>
@@ -76,7 +76,7 @@ const rows = computed(() =>
 			<li
 				v-for="row in rows"
 				:key="row.name"
-				class="relative flex h-6 items-center gap-1.5 pr-2.5 pl-3 font-mono"
+				class="font-label relative flex h-6 items-center gap-1.5 pr-2.5 pl-3"
 				:class="[
 					row.role === 'relation' ? 'text-primary' : 'text-toned',
 					row.highlighted ? 'bg-primary/10' : '',
@@ -112,7 +112,7 @@ const rows = computed(() =>
 			</li>
 			<li v-if="data.foldable" class="h-6">
 				<DmsRowButton
-					class="nodrag text-muted hover:text-highlighted text-2xs h-full gap-1.5 py-0 pr-2.5 pl-3 font-mono"
+					class="nodrag text-muted hover:text-highlighted text-2xs font-label h-full gap-1.5 py-0 pr-2.5 pl-3"
 					:aria-expanded="data.expanded"
 					@click.stop="data.onToggleColumns(data.tableName)"
 					@dblclick.stop
