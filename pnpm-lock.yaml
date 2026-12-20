@@ -40,7 +40,7 @@ importers:
         specifier: ~0.17.0
         version: 0.17.1(@antelopejs/interface-file-storage@0.1.11(@antelopejs/interface-core@0.5.5))
       '@antelopejs/dms-eslint-plugin':
-        specifier: 0.0.4
+        specifier: ~0.0.4
         version: 0.0.4
       '@antelopejs/dms-frontend':
         specifier: ~0.13.3
