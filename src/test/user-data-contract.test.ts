@@ -46,6 +46,7 @@ function userOf(subject: UserDataSubject): User {
   return Object.assign(new User(), {
     _id: subject.userId,
     email: subject.email,
+    name: subject.name,
   });
 }
 
