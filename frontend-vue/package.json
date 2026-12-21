@@ -39,7 +39,7 @@
 		"@antelopejs/tooling-configs": "~0.11.4",
 		"@intlify/message-compiler": "^11",
 		"@nuxt/eslint-config": "^1.17.0",
-		"@nuxt/ui": "4.13.1",
+		"@nuxt/ui": "4.13.3",
 		"@vitejs/plugin-vue": "^6.0.10",
 		"eslint": "^10.0.0",
 		"prettier": "^3.5.3",
