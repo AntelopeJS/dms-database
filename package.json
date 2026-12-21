@@ -114,7 +114,7 @@
     "@antelopejs/interface-dms-automation": "~0.7.5",
     "@antelopejs/interface-dms-builder": "~0.8.0"
   },
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.10",
   "antelopeJs": {
     "baseUrl": "dist",
     "implements": [],
