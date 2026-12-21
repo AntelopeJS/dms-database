@@ -1,5 +1,36 @@
 # Changelog
 
+## v0.12.1
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.12.0...v0.12.1)
+
+### 🩹 Fixes
+
+- **deps:** Fix the registry drift ([#362](https://github.com/AntelopeJS/dms-database/pull/362))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#361](https://github.com/AntelopeJS/dms-database/pull/361))
+- **deps:** Update the AntelopeJS module locks ([#367](https://github.com/AntelopeJS/dms-database/pull/367))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#358](https://github.com/AntelopeJS/dms-database/pull/358))
+- **deps:** Update antelopejs packages ([#359](https://github.com/AntelopeJS/dms-database/pull/359))
+- **deps:** Update non-major dependencies ([#365](https://github.com/AntelopeJS/dms-database/pull/365))
+- **deps:** Update node.js types ([#364](https://github.com/AntelopeJS/dms-database/pull/364))
+- **deps:** Update pnpm to v10.34.10 ([#366](https://github.com/AntelopeJS/dms-database/pull/366))
+- **deps:** Pin released interface-dms 0.21.5 and dms 0.31.13 ([#369](https://github.com/AntelopeJS/dms-database/pull/369))
+
+### ✅ Tests
+
+- Give the user-data contract bystander a name ([#363](https://github.com/AntelopeJS/dms-database/pull/363))
+- **user-data:** Pass the contract subject's name to userOf ([#368](https://github.com/AntelopeJS/dms-database/pull/368))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.12.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.11.0...v0.12.0)
