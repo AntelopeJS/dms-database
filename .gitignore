@@ -380,5 +380,6 @@ e2e/playground/.codex
 
 # pnpm store
 .pnpm-store
-# The frontend types `ajs dms prepare-types` writes for type-aware lint
-frontend-vue/.dms-types
+# The frontend types `ajs dms prepare-types` writes for type-aware lint, and the
+# .next and .previous siblings it stages them in
+frontend-vue/.dms-types*
