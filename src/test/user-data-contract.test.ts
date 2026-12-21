@@ -27,7 +27,8 @@ import { encode } from "./stagedWire";
 
 const DIAGRAM_SCHEMA = "user-data-contract-qa";
 const QUERY = encode(DiagramLayout.table());
-const BYSTANDER: UserDataSubject = {
+const BYSTANDER = {
+  name: "User Data Contract Bystander",
   userId: "user-data-contract-bystander",
   email: "user-data-contract-bystander@example.test",
   tenantId: "user-data-contract-tenant",
