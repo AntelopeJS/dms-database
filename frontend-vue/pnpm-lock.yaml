@@ -50,7 +50,7 @@ importers:
     devDependencies:
       '@antelopejs/dms-eslint-plugin':
         specifier: ~0.0.4
-        version: 0.0.5(eslint@10.17.0(jiti@2.7.0))
+        version: 0.0.6(eslint@10.17.0(jiti@2.7.0))
       '@antelopejs/tooling-configs':
         specifier: ~0.11.4
         version: 0.11.13(@nuxt/eslint-config@1.17.0(@typescript-eslint/utils@8.73.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))(@vue/compiler-sfc@3.5.48)(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3))
@@ -91,8 +91,8 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  '@antelopejs/dms-eslint-plugin@0.0.5':
-    resolution: {integrity: sha512-XXhGEQ17J4PGoxDLR5Tynw60fmhrId+Lw4YE6/Pf+PmHkk1DP6okas3af7fJdM89wRJ3Y3sgkUXWzaTZQXx91Q==}
+  '@antelopejs/dms-eslint-plugin@0.0.6':
+    resolution: {integrity: sha512-HYeSv/1+4vid7p9Y/3rHOj66YjHEf0GHZMF1c7xnhQqaPwEH3dF2CmCWGpuUUj/UBuobsGAntUlx31KKy1hX9g==}
     hasBin: true
     peerDependencies:
       eslint: ^9.24.0 || ^10.0.0
@@ -3751,7 +3751,7 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@antelopejs/dms-eslint-plugin@0.0.5(eslint@10.17.0(jiti@2.7.0))':
+  '@antelopejs/dms-eslint-plugin@0.0.6(eslint@10.17.0(jiti@2.7.0))':
     optionalDependencies:
       eslint: 10.17.0(jiti@2.7.0)
 

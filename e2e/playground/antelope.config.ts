@@ -105,7 +105,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/dms",
-        version: "0.31.14",
+        version: "0.31.16",
       },
       importOverrides: ownDatabase(),
       config: {
