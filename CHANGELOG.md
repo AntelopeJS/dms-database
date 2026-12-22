@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.12.2
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.12.1...v0.12.2)
+
+### 🩹 Fixes
+
+- **ci:** Ignore the staging siblings of frontend-vue/.dms-types ([#370](https://github.com/AntelopeJS/dms-database/pull/370))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#371](https://github.com/AntelopeJS/dms-database/pull/371))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.12.1
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.12.0...v0.12.1)
