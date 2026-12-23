@@ -155,7 +155,7 @@ const loadError = {
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const refresh = {
   id: "r-refreshes-the-rows-and-the-search-shortcut-works-from-the-grid",
-  title: "R and the Refresh button read the page again, showing a change another writer made; R typed in a field is text; Ctrl / focuses Search rows from a focused cell",
+  title: "R and the Refresh button read the page again, showing a change another writer made; R typed in a field is text; Ctrl / focuses Search rows from a focused cell; an arrow key moves the focus to the next cell",
   entryPoint: "/modules/database/data keyboard shortcuts",
   async run(/** @type {Ctx} */ ctx) {
     const tab = await signedIn(ctx);
@@ -165,6 +165,10 @@ const refresh = {
     await tab.page.waitForTimeout(1500);
     const stale = await columnValues(tab, "name");
     await tab.page.getByRole("cell", { name: "eu_sku_lamp", exact: true }).click();
+    const ringed = () => tab.page.locator("[data-cell].ring-primary").evaluateAll((cells) => cells.map((cell) => cell.getAttribute("data-cell")?.split(":").map(Number) ?? []));
+    const clicked = await settle(ringed, (cells) => cells.length === 1);
+    await tab.press("ArrowRight");
+    const moved = await settle(ringed, (cells) => cells.length === 1 && cells[0]?.[1] === (clicked[0]?.[1] ?? NaN) + 1);
     await tab.press("r");
     const afterR = await settle(() => columnValues(tab, "name"), (values) => values.includes("Reading lamp"));
     const second = await db(ctx, "another writer renames it again", "PUT", "/browse/edit?filter_schema=is:shop&filter_table=is:products&filter_instance=is:eu&id=eu_sku_lamp&connection=own", { body: { name: "Floor lamp" } });
@@ -178,6 +182,7 @@ const refresh = {
     await ctx.verify("refreshing", [
       check("the other writer's change is stored", written.status === 200 && second.status === 200 && pick(stored.body, "name") === "Floor lamp", [written.status, second.status, pick(stored.body, "name")]),
       check("the grid does not change by itself", stale.includes("Desk lamp") && !stale.includes("Reading lamp"), stale),
+      check("an arrow key rings the next cell of the row and only that one", clicked.length === 1 && moved.length === 1 && moved[0]?.[0] === clicked[0]?.[0] && moved[0]?.[1] === (clicked[0]?.[1] ?? NaN) + 1, [clicked, moved]),
       check("R on a focused cell reads the page again", afterR.includes("Reading lamp"), afterR),
       check("the Refresh button does too", afterButton.includes("Floor lamp") && !afterButton.includes("Reading lamp"), afterButton),
       check("Ctrl / from the grid focuses Search rows", focus === "Search rows", focus),

@@ -5,8 +5,7 @@ import {
 	draftText,
 	isStructured,
 } from '../build/data/cellValues'
-import { ACTIVE_CELLS } from '../build/data/activeCells'
-import type { StagedCell } from '../build/data/stagedEdits'
+import { CELL_STATES } from '../build/data/cellStates'
 import { READ_ONLY_REASON } from '../build/data/readOnlyReason'
 import {
 	type CellValue,
@@ -19,10 +18,11 @@ import type { ColumnRole } from '../build/utils/fieldTypes'
 const props = defineProps<{
 	/** Where the cell is in the page, as `cellPosition` writes it. */
 	position: string
+	/** The row's id, null when it holds none and takes no edit. */
+	rowId: string | null
 	/** The column's name, which names the editor for assistive technology. */
 	column: string
 	value: CellValue
-	staged?: StagedCell
 	role: ColumnRole
 	editable: boolean
 }>()
@@ -35,10 +35,11 @@ const emit = defineEmits<{
 }>()
 
 const readOnlyReason = inject(READ_ONLY_REASON, ref<string | null>(null))
-const activeCells = inject(ACTIVE_CELLS)
-const active = computed(() => activeCells?.get(props.position))
+const states = inject(CELL_STATES)
+const active = computed(() => states?.active.get(props.position))
 const editing = computed(() => active.value?.editing ?? false)
-const shown = computed(() => (props.staged ? props.staged.after : props.value))
+const staged = computed(() => states?.staged(props.rowId, props.column))
+const shown = computed(() => (staged.value ? staged.value.after : props.value))
 const isNull = computed(() => shown.value === null || shown.value === undefined)
 const isEmptyText = computed(() => shown.value === '')
 const structured = computed(() => isStructured(shown.value))

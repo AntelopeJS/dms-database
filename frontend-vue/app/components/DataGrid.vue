@@ -30,7 +30,7 @@ import type {
 } from '../build/composables/useDataBrowserGrid'
 import { DATABASE_PAGES, tableAccess } from '../build/utils/databaseLinks'
 import { type ColumnRole, isPrimaryKey } from '../build/utils/fieldTypes'
-import { cellPosition, provideActiveCells } from '../build/data/activeCells'
+import { cellPosition, provideCellStates } from '../build/data/cellStates'
 import {
 	DEFAULT_PRIMARY_KEY,
 	gridDataOf,
@@ -286,15 +286,14 @@ const editing = ref<{
 	field: string
 } | null>(null)
 const invalidReason = ref<string | null>(null)
-provideActiveCells(focused, editing, invalidReason)
 
-function stagedCell(row: GridRow, field: string) {
-	const rowId = rowIdOf(row)
+function stagedCell(rowId: string | null, field: string) {
 	return rowId === null ? undefined : staged.get(props.tab.id, rowId, field)
 }
+provideCellStates(focused, editing, invalidReason, stagedCell)
 
 function currentValue(row: GridRow, field: string): CellValue {
-	const cell = stagedCell(row, field)
+	const cell = stagedCell(rowIdOf(row), field)
 	return cell ? cell.after : ownValue(row, field)
 }
 
@@ -639,7 +638,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 						:position="cellPosition({ r, c })"
 						:column="column.name"
 						:value="row[column.name]"
-						:staged="stagedCell(row, column.name)"
+						:row-id="rowIdOf(row)"
 						:role="roleOf(column)"
 						:editable="isCellEditable(column.name, row)"
 						@select="focusCell(r, c)"
