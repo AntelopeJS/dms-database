@@ -1,4 +1,4 @@
-import { type GraphNode, type MarkerType, Position } from '@vue-flow/core'
+import { type EdgeMarker, type GraphNode, Position } from '@vue-flow/core'
 import type {
 	SchemaSummary,
 	TableSummary,
@@ -102,8 +102,6 @@ export interface EdgeEnds {
 	targetBase: string
 	isStubTarget: boolean
 	active: boolean
-	/** A table is selected and this relation is not attached to it. */
-	dimmed: boolean
 }
 
 export interface DiagramEdge {
@@ -115,7 +113,10 @@ export interface DiagramEdge {
 	targetHandle: string
 	label: string
 	animated: boolean
-	markerEnd: { type: MarkerType; color: string }
+	markerEnd: Pick<
+		EdgeMarker,
+		'type' | 'color' | 'width' | 'height' | 'strokeWidth'
+	>
 	data: EdgeEnds
 }
 
@@ -148,14 +149,18 @@ export interface GraphInput {
 	editNoteId?: string | null
 	/** Opens the table a stub stands for. */
 	onOpenSchema: OpenTable
-	/** Sides each edge used last, so an edge does not flip on every drag. */
-	routing: Map<string, Sides>
+	/**
+	 * Each edge as drawn last, by its id: it keeps its sides, so it does not
+	 * flip on every drag.
+	 */
+	routing: Map<string, RoutedEdge>
 	/**
 	 * Where the layout puts every table of the whole schema; computed when
 	 * absent. The canvas keeps it per schema, so a render does not lay out
 	 * again.
 	 */
 	layout?: SchemaLayout
+	relations?: Relations
 	/** Whether the canvas leaves a node out, so it cannot measure it. */
 	isOffScreen?: (nodeId: string) => boolean
 	/** Tables showing all their columns; the others are folded. */
@@ -189,6 +194,7 @@ interface InboundRelation {
 interface SchemaIndex {
 	tables: Map<string, TableSummary>
 	inboundByTable: Map<string, InboundRelation[]>
+	drawings: Map<string, TableDrawing>
 }
 
 const schemaIndexes = new WeakMap<SchemaSummary, SchemaIndex>()
@@ -196,7 +202,11 @@ const schemaIndexes = new WeakMap<SchemaSummary, SchemaIndex>()
 function schemaIndex(schema: SchemaSummary): SchemaIndex {
 	const known = schemaIndexes.get(schema)
 	if (known) return known
-	const index: SchemaIndex = { tables: new Map(), inboundByTable: new Map() }
+	const index: SchemaIndex = {
+		tables: new Map(),
+		inboundByTable: new Map(),
+		drawings: new Map(),
+	}
 	for (const table of schema.tables) {
 		index.tables.set(table.name, table)
 		for (const { toSchema, toTable, toField } of table.relations) {
@@ -316,9 +326,9 @@ export function columnHandles(
  * The size and handles of a table node as the browser draws them, for one the
  * canvas has not mounted: its arrows then end where they do once it is.
  */
-export function tableGeometry(
+function tableGeometry(
 	nodeId: string,
-	data: TableNodeData,
+	data: Pick<TableNodeData, 'table' | 'targeted' | 'columns' | 'foldable'>,
 ): Pick<GraphNode, 'dimensions' | 'handleBounds'> {
 	const rows = data.columns.length + (data.foldable ? 1 : 0)
 	const height =
@@ -351,6 +361,35 @@ export function tableGeometry(
 			target: all.filter(({ type }) => type === 'target'),
 		},
 	}
+}
+
+interface TableDrawing {
+	data: ShownColumns & Pick<TableNodeData, 'targeted'>
+	geometry: ReturnType<typeof tableGeometry>
+}
+
+export function tableDrawing(
+	schema: SchemaSummary,
+	table: TableSummary,
+	expanded: boolean,
+): TableDrawing {
+	const { drawings } = schemaIndex(schema)
+	const key = `${expanded}::${table.name}`
+	const known = drawings.get(key)
+	if (known) return known
+	const data = {
+		...shownColumns(schema, table, expanded),
+		targeted: inboundRelations(schema, table.name).map(
+			({ toField }) => toField,
+		),
+	}
+	const geometry = tableGeometry(tableNodeId(schema.id, table.name), {
+		...data,
+		table,
+	})
+	const drawing = { data, geometry }
+	drawings.set(key, drawing)
+	return drawing
 }
 
 /** Column names of `table` that hold `needle`, as the search reads it. */
@@ -429,9 +468,16 @@ export interface PendingEdge {
 	id: string
 	sourceId: string
 	targetId: string
-	ends: EdgeEnds
+	realTargetId: string
+	ends: Omit<EdgeEnds, 'active'>
 	label: string
 	many: boolean
+}
+
+export interface RoutedEdge {
+	relation: PendingEdge
+	sides: Sides
+	edge: DiagramEdge
 }
 
 export interface StubTarget {
@@ -444,11 +490,19 @@ export interface Relations {
 	pending: PendingEdge[]
 }
 
+/**
+ * The relations from the tables of `schema`, or from those of `focusIds`, and
+ * a stub for each table they point to that is not drawn.
+ */
 export function relationEdges(
 	schema: SchemaSummary,
-	selectedId: string | null,
-	visible: Set<string>,
+	focusIds: Set<string> | null = null,
 ): Relations {
+	const visible = new Set(
+		schema.tables
+			.map((table) => tableNodeId(schema.id, table.name))
+			.filter((id) => !focusIds || focusIds.has(id)),
+	)
 	const stubs = new Map<string, StubTarget>()
 	const pending: PendingEdge[] = []
 	const { tables } = schemaIndex(schema)
@@ -468,13 +522,11 @@ export function relationEdges(
 				})
 			}
 			const target = tables.get(relation.toTable)
-			const active =
-				selectedId !== null &&
-				(selectedId === sourceId || selectedId === realTargetId)
 			pending.push({
 				id: `${sourceId}::${relation.fromField}->${realTargetId}`,
 				sourceId,
 				targetId,
+				realTargetId,
 				label: relation.fromField,
 				many: relation.many,
 				ends: {
@@ -487,8 +539,6 @@ export function relationEdges(
 							? relation.toField
 							: '__node__',
 					isStubTarget,
-					active,
-					dimmed: selectedId !== null && !active,
 				},
 			})
 		}

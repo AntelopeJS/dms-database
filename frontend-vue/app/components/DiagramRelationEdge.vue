@@ -27,16 +27,11 @@ const props = defineProps<
 		>
 >()
 
-const edgeStyle = computed(() => {
-	const base = {
-		...props.style,
-		stroke: props.data?.active ? EDGE_ACTIVE_COLOR : EDGE_COLOR,
-		strokeWidth: EDGE_WIDTH,
-		transition: 'opacity 150ms',
-	}
-	if (props.data?.active) return base
-	return props.data?.dimmed ? { ...base, opacity: 0.45 } : base
-})
+const edgeStyle = computed(() => ({
+	...props.style,
+	stroke: props.data?.active ? EDGE_ACTIVE_COLOR : EDGE_COLOR,
+	strokeWidth: EDGE_WIDTH,
+}))
 
 function isSide(position: Position): boolean {
 	return position === Position.Left || position === Position.Right
@@ -73,6 +68,8 @@ const computedPath = computed<[string, number, number]>(() => {
 <template>
 	<BaseEdge
 		:id="id"
+		class="diagram-edge"
+		:class="{ 'diagram-edge--active': data?.active }"
 		:path="computedPath[0]"
 		:marker-end="markerEnd"
 		:marker-start="markerStart"
@@ -84,11 +81,8 @@ const computedPath = computed<[string, number, number]>(() => {
 	/>
 	<text
 		v-if="label"
-		class="diagram-edge-label"
-		:class="{
-			'diagram-edge-label--active': data?.active,
-			'diagram-edge-label--dimmed': data?.dimmed,
-		}"
+		class="diagram-edge diagram-edge-label"
+		:class="{ 'diagram-edge--active': data?.active }"
 		:x="computedPath[1]"
 		:y="computedPath[2]"
 		text-anchor="middle"
@@ -109,12 +103,8 @@ const computedPath = computed<[string, number, number]>(() => {
 		var(--font-mono, ui-monospace, monospace);
 	pointer-events: none;
 	user-select: none;
-	transition: opacity 150ms;
 }
-.diagram-edge-label--dimmed {
-	opacity: 0.45;
-}
-.diagram-edge-label--active {
+.diagram-edge-label.diagram-edge--active {
 	fill: var(--ui-primary);
 }
 </style>

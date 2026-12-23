@@ -36,6 +36,20 @@ async function selectTable(tab, name) {
   await tab.page.waitForTimeout(600);
 }
 
+/**
+ * @param {Tab} tab The tab
+ * @returns {Promise<string[]>} The relation arrows drawn faded, with the opacity of the line and of its label
+ */
+async function fadedArrows(tab) {
+  await tab.page.waitForTimeout(400);
+  return tab.page.evaluate(() =>
+    [...document.querySelectorAll(".vue-flow__edge")]
+      .map((edge) => [edge.getAttribute("aria-label"), ...[...edge.querySelectorAll(".vue-flow__edge-path, .diagram-edge-label")].map((part) => getComputedStyle(part).opacity)])
+      .filter(([, ...opacities]) => opacities.some((opacity) => opacity !== "1"))
+      .map((parts) => parts.join(" ")),
+  );
+}
+
 /** @type {JourneyDef} */
 const escapeLevels = {
   id: "escape-leaves-the-find-field-then-lifts-the-focus-then-clears-the-selection",
@@ -52,8 +66,10 @@ const escapeLevels = {
     await tab.page.waitForTimeout(500);
     const afterField = await activeElement(tab);
     const stillSelected = byName(await tables(tab), "orders")?.selected;
+    const faded = await fadedArrows(tab);
     await ctx.verify("Escape in the find field", [
       check("selecting orders shows its selection bar", /^orders Inspect Focus$/.test(selectedBar), selectedBar),
+      check("only the arrow that does not touch orders fades", faded.join() === "Edge from shop::order_items to shop::products 0.45 0.45", faded),
       check("F put the focus in the find field", inField === FIND_FIELD, inField),
       check("Escape took the focus out of the field", afterField !== FIND_FIELD, afterField),
       check("it did not clear the selection: orders is still selected and its bar shows", stillSelected === true && /^orders Inspect Focus$/.test(await selectionBar(tab)), [stillSelected, await selectionBar(tab)]),
@@ -73,7 +89,9 @@ const escapeLevels = {
     await tab.page.keyboard.press("Escape");
     const cleared = await tablesUntil(tab, (drawn) => drawn.every((node) => !node.selected));
     const clearedBar = await selectionBar(tab);
+    const stillFaded = await fadedArrows(tab);
     await ctx.verify("Escape on a selection", [
+      check("no arrow is faded", stillFaded.length === 0, stillFaded),
       check("no table is selected", cleared.length === 4 && cleared.every((node) => !node.selected), cleared.map((node) => [node.name, node.selected])),
       check("the selection bar is gone", clearedBar === "", clearedBar),
     ]);

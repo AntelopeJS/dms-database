@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick, watch } from 'vue'
+import { nextTick, toRaw, watch } from 'vue'
 import SchemaDiagram from '../app/components/SchemaDiagram.vue'
 import {
 	connectionsBackend,
@@ -7,42 +7,43 @@ import {
 	OWN,
 } from './fixtures/connections'
 import { diagramCanvas } from './fixtures/diagramCanvas'
+import { present } from './fixtures/present'
 import { browserMount, type JsonValue } from './fixtures/serverRender'
 
 const ORDERS = 'shop::orders'
 const CUSTOMERS = 'shop::customers'
 const NOTE = 'note::restock'
+const ARROW = 'shop::orders::customer->shop::customers'
 
-const table = (name: string, relations: Record<string, string>[] = []) => ({
+const table = (name: string, pointsAt?: string) => ({
 	name,
 	fields: { _id: { kind: 'string' }, customer: { kind: 'string' } },
 	indexes: {},
-	relations: relations.map((relation) => ({ ...relation, many: false })),
+	relations: pointsAt
+		? [
+				{
+					fromField: 'customer',
+					toSchema: 'shop',
+					toTable: pointsAt,
+					toField: '_id',
+					many: false,
+				},
+			]
+		: [],
 })
 
-const SCHEMAS = {
-	schemas: [
-		{
-			id: 'shop',
-			options: {},
-			instances: [],
-			tables: [
-				table('orders', [
-					{
-						fromField: 'customer',
-						toSchema: 'shop',
-						toTable: 'customers',
-						toField: '_id',
-					},
-				]),
-				table('customers'),
-			],
-		},
-	],
-}
+const TABLES = [
+	table('orders', 'customers'),
+	table('customers'),
+	table('invoices', 'companies'),
+	table('companies'),
+]
+const LARGE_SCHEMA = [
+	...TABLES,
+	...Array.from({ length: 40 }, (_, i) => table(`log_${i}`, 'companies')),
+]
 
 const ANSWERS = new Map<string, JsonValue>([
-	['/api/database/schemas', SCHEMAS],
 	[
 		'/api/database/diagram/layout/shop',
 		{ positions: { orders: { x: 0, y: 0 }, customers: { x: 600, y: 0 } } },
@@ -66,39 +67,79 @@ const ANSWERS = new Map<string, JsonValue>([
 	],
 ])
 
-async function openDiagram() {
+async function openDiagram(tables = TABLES) {
+	const schemas = [{ id: 'shop', options: {}, instances: [], tables }]
 	const canvas = diagramCanvas()
 	const page = browserMount(
 		SchemaDiagram,
 		connectionsBackend(connectionsState(OWN), {
-			others: ({ url }) => ANSWERS.get(url) ?? {},
+			others: ({ url }) =>
+				url === '/api/database/schemas'
+					? { schemas }
+					: (ANSWERS.get(url) ?? {}),
 		}),
 		{},
 		{ components: { DmsFlowCanvas: canvas.component } },
 	)
 	await page.shown
-	await vi.waitFor(() => expect(canvas.flow().nodes.value).toHaveLength(3))
+	await vi.waitFor(() =>
+		expect(canvas.flow().nodes.value).toHaveLength(tables.length + 1),
+	)
 	expect(page.errors).toEqual([])
 
-	let draws = 0
-	watch(canvas.flow().edges, () => draws++, { flush: 'sync' })
+	const flow = canvas.flow()
+	const redrawn = new Set<string>()
+	for (const { id } of [...flow.nodes.value, ...flow.edges.value])
+		watch(
+			() => ({ ...(flow.findNode(id) ?? flow.findEdge(id)) }),
+			() => redrawn.add(id),
+			{ flush: 'sync' },
+		)
+
+	async function drop(held: string, x: number, others: string[] = []) {
+		redrawn.clear()
+		canvas.lookups().length = 0
+		canvas.drag(held, x, others)
+		await nextTick()
+	}
 	return {
-		async drawsOfDrop(held: string, x: number, others: string[] = []) {
-			draws = 0
-			canvas.drag(held, x, others)
+		measure(id: string, offBy: number) {
+			const node = present(flow.findNode(id), id)
+			const { source, target } = structuredClone(toRaw(node).handleBounds)
+			for (const handle of source ?? []) handle.y += offBy
+			node.handleBounds = { source, target }
+		},
+		async drawsOfDrop(...dropped: Parameters<typeof drop>) {
+			await drop(...dropped)
+			return canvas.lookups().filter((id) => id === ORDERS).length
+		},
+		async redrawnByDrop(...dropped: Parameters<typeof drop>) {
+			await drop(...dropped)
+			return [...redrawn].sort()
+		},
+		async nodesOnceNoteDeleted() {
+			present(flow.findNode(NOTE), NOTE).data.onDelete('restock')
 			await nextTick()
-			return draws
+			return flow.nodes.value.map(({ id }) => id)
 		},
 		arrowSides: () =>
-			canvas
-				.flow()
-				.edges.value.map(({ sourceHandle, targetHandle }) =>
-					[sourceHandle, targetHandle].map((id) => id?.split('::')[1]),
+			[flow.findEdge(ARROW)].map((arrow) =>
+				[arrow?.sourceHandle, arrow?.targetHandle].map(
+					(id) => id?.split('::')[1],
 				),
-		litArrows: () =>
-			canvas.flow().edges.value.filter(({ data }) => data.active).length,
+			),
+		litArrows: () => flow.edges.value.filter(({ data }) => data.active).length,
 	}
 }
+
+describe('deleting a note of the diagram', () => {
+	it('takes it off and leaves the tables', async () => {
+		const diagram = await openDiagram()
+		expect(await diagram.nodesOnceNoteDeleted()).toEqual(
+			TABLES.map(({ name }) => `shop::${name}`),
+		)
+	})
+})
 
 describe('dropping on the diagram', () => {
 	it('draws once when the drop selects another table, and lights its arrows', async () => {
@@ -131,5 +172,33 @@ describe('dropping on the diagram', () => {
 		expect(diagram.arrowSides()).toEqual([['left', 'right']])
 		expect(await diagram.drawsOfDrop(ORDERS, -1200, [NOTE])).toBe(1)
 		expect(diagram.arrowSides()).toEqual([['right', 'left']])
+	})
+
+	it.each([
+		{ size: 'small', tables: TABLES, arrows: [ARROW] },
+		{ size: 'large', tables: LARGE_SCHEMA, arrows: [] },
+	])(
+		'draws again only what the drop moves, lights or fades, on a $size schema',
+		async ({ tables, arrows }) => {
+			const diagram = await openDiagram(tables)
+			const linked = [CUSTOMERS, ORDERS]
+			expect(await diagram.redrawnByDrop(ORDERS, 40)).toEqual(
+				[...linked, ...arrows].sort(),
+			)
+			expect(await diagram.redrawnByDrop(ORDERS, 40)).toEqual([ORDERS])
+			expect(await diagram.redrawnByDrop(CUSTOMERS, 40)).toEqual(linked)
+			expect(await diagram.redrawnByDrop(NOTE, 40)).toEqual(
+				[NOTE, ...linked, ...arrows].sort(),
+			)
+		},
+	)
+
+	it('leaves alone a table out of view that the browser measured a hair off, not one measured wrong', async () => {
+		const diagram = await openDiagram(LARGE_SCHEMA)
+		diagram.measure('shop::log_1', 1 / 64)
+		diagram.measure('shop::log_2', 12)
+		expect(await diagram.redrawnByDrop(ORDERS, 40)).toEqual(
+			[CUSTOMERS, ORDERS, 'shop::log_2'].sort(),
+		)
 	})
 })

@@ -26,13 +26,13 @@ import {
 	RELATION_EDGE_TYPE,
 	relationEdges,
 	type SchemaLayout,
-	shownColumns,
+	type Sides,
 	STUB_NODE_TYPE,
 	STUB_NODE_WIDTH,
 	type StubNodeData,
 	type StubTarget,
-	tableGeometry,
 	tableNodeId,
+	tableDrawing,
 	TABLE_NODE_TYPE,
 	type TableNodeData,
 } from './graphModel'
@@ -65,7 +65,6 @@ export type {
 	NoteNodeData,
 	OpenTable,
 	SchemaLayout,
-	Sides,
 	StubNodeData,
 	TableNodeData,
 } from './graphModel'
@@ -105,27 +104,24 @@ function tablePosition(
 	)
 }
 
-function tableNodes(
-	input: GraphInput,
-	layout: SchemaLayout,
-	visible: Set<string>,
-): DiagramNode[] {
-	return input.schema.tables
-		.filter((table) => visible.has(tableNodeId(input.schema.id, table.name)))
+function tableNodes(input: GraphInput, layout: SchemaLayout): DiagramNode[] {
+	const { focusIds, schema } = input
+	return schema.tables
+		.filter(
+			({ name }) => !focusIds || focusIds.has(tableNodeId(schema.id, name)),
+		)
 		.map((table) => {
-			const id = tableNodeId(input.schema.id, table.name)
+			const id = tableNodeId(schema.id, table.name)
 			const highlighted = highlightedColumns(input, table)
 			const expanded = input.expanded?.has(table.name) ?? false
+			const drawing = tableDrawing(schema, table, expanded)
 			const data: TableNodeData = {
-				schemaId: input.schema.id,
+				schemaId: schema.id,
 				tableName: table.name,
 				table,
 				highlighted,
-				targeted: inboundRelations(input.schema, table.name).map(
-					({ toField }) => toField,
-				),
 				selected: input.selectedId === id,
-				...shownColumns(input.schema, table, expanded),
+				...drawing.data,
 				expanded,
 				onToggleColumns: input.onToggleColumns ?? (() => undefined),
 			}
@@ -138,7 +134,10 @@ function tableNodes(
 				data,
 			}
 			if (expanded) node.zIndex = 1
-			if (input.isOffScreen?.(id)) Object.assign(node, tableGeometry(id, data))
+			if (input.isOffScreen?.(id)) {
+				node.dimensions = drawing.geometry.dimensions
+				node.handleBounds = { ...drawing.geometry.handleBounds }
+			}
 			return node
 		})
 }
@@ -202,8 +201,29 @@ function nodeWidth(node: DiagramNode): number {
 	return node.type === STUB_NODE_TYPE ? STUB_NODE_WIDTH : NODE_WIDTH
 }
 
-function edgeColor(edge: PendingEdge): string {
-	return edge.ends.active ? EDGE_ACTIVE_COLOR : EDGE_COLOR
+function relationEdge(
+	{ id, sourceId, targetId, label, ends }: PendingEdge,
+	sides: Sides,
+	active: boolean,
+): DiagramEdge {
+	return {
+		id,
+		type: RELATION_EDGE_TYPE,
+		source: sourceId,
+		target: targetId,
+		sourceHandle: `${ends.sourceBase}::${sides.source}::source`,
+		targetHandle: `${ends.targetBase}::${sides.target}::target`,
+		label,
+		animated: false,
+		markerEnd: {
+			type: MarkerType.ArrowClosed,
+			color: active ? EDGE_ACTIVE_COLOR : EDGE_COLOR,
+			width: EDGE_HEAD_SIZE,
+			height: EDGE_HEAD_SIZE,
+			strokeWidth: 1,
+		},
+		data: { ...ends, active },
+	}
 }
 
 function routeEdges(
@@ -212,36 +232,29 @@ function routeEdges(
 	nodes: DiagramNode[],
 ): DiagramEdge[] {
 	const byId = new Map(nodes.map((node) => [node.id, node]))
-	return pending.flatMap((edge) => {
-		const source = byId.get(edge.sourceId)
-		const target = byId.get(edge.targetId)
+	return pending.flatMap((relation) => {
+		const source = byId.get(relation.sourceId)
+		const target = byId.get(relation.targetId)
 		if (!source || !target) return []
 		const dx =
 			target.position.x +
 			nodeWidth(target) / 2 -
 			(source.position.x + nodeWidth(source) / 2)
-		const sides = pickSides(dx, NODE_WIDTH, input.routing.get(edge.id))
-		input.routing.set(edge.id, sides)
-		return [
-			{
-				id: edge.id,
-				type: RELATION_EDGE_TYPE,
-				source: edge.sourceId,
-				target: edge.targetId,
-				sourceHandle: `${edge.ends.sourceBase}::${sides.source}::source`,
-				targetHandle: `${edge.ends.targetBase}::${sides.target}::target`,
-				label: edge.label,
-				animated: false,
-				markerEnd: {
-					type: MarkerType.ArrowClosed,
-					color: edgeColor(edge),
-					width: EDGE_HEAD_SIZE,
-					height: EDGE_HEAD_SIZE,
-					strokeWidth: 1,
-				},
-				data: edge.ends,
-			},
-		]
+		const last = input.routing.get(relation.id)
+		const sides = pickSides(dx, NODE_WIDTH, last?.sides)
+		const active =
+			input.selectedId === relation.sourceId ||
+			input.selectedId === relation.realTargetId
+		if (
+			last?.relation === relation &&
+			last.edge.data.active === active &&
+			last.sides.source === sides.source &&
+			last.sides.target === sides.target
+		)
+			return [last.edge]
+		const edge = relationEdge(relation, sides, active)
+		input.routing.set(relation.id, { relation, sides, edge })
+		return [edge]
 	})
 }
 
@@ -255,19 +268,11 @@ function routeEdges(
  * groups and the tables on their own in rows shaped like the canvas.
  */
 export function buildGraph(input: GraphInput): BuiltGraph {
-	const visible = new Set(
-		input.schema.tables
-			.map((table) => tableNodeId(input.schema.id, table.name))
-			.filter((id) => !input.focusIds || input.focusIds.has(id)),
-	)
 	const layout = input.layout ?? layOutSchema(input.schema)
-	const { stubs, pending } = relationEdges(
-		input.schema,
-		input.selectedId,
-		visible,
-	)
+	const { stubs, pending } =
+		input.relations ?? relationEdges(input.schema, input.focusIds)
 	const nodes = [
-		...tableNodes(input, layout, visible),
+		...tableNodes(input, layout),
 		...stubNodes(input, layout, stubs),
 		...noteNodes(input),
 	]
