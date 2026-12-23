@@ -227,6 +227,7 @@
         "frontend-vue/app/build/query/csv.ts",
         "frontend-vue/app/build/query/examples.ts",
         "frontend-vue/app/build/query/failures.ts",
+        "frontend-vue/app/build/query/interpreter.ts",
         "frontend-vue/app/build/query/tableColumns.ts",
         "frontend-vue/app/build/query/target.ts",
         "frontend-vue/app/build/composables/useQueryRuntime.ts"

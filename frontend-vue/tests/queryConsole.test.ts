@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
-import {
-	findSyntaxPlace,
-	prepareQueryPayload,
-	QueryInputError,
-} from '../app/build/composables/useQueryRuntime'
+import { prepareQueryPayload } from '../app/build/composables/useQueryRuntime'
 import {
 	buildCompletionIndex,
 	fieldsAt,
@@ -12,6 +8,10 @@ import {
 } from '../app/build/query/completion'
 import { latestOrderField } from '../app/build/query/examples'
 import { sqlFailure } from '../app/build/query/failures'
+import {
+	findSyntaxPlace,
+	QueryInputError,
+} from '../app/build/query/interpreter'
 import {
 	closestName,
 	replaceName,

@@ -518,8 +518,8 @@
 				"confirm": "Vider l'historique"
 			},
 			"errors": {
-				"syntax": "Erreur de syntaxe : {detail}. Vérifiez les parenthèses, les guillemets et les virgules.",
 				"syntax_at": "Erreur de syntaxe ligne {line}, colonne {column}. Vérifiez les parenthèses, les guillemets et les virgules.",
+				"not_allowed": "« {text} » n'est pas autorisé ici (ligne {line}, colonne {column}). Une requête part de schemas et enchaîne des opérations de table.",
 				"unknown_schema": "Schéma inconnu « {schema} »."
 			}
 		},
