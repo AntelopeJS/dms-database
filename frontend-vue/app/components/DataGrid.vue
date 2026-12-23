@@ -30,6 +30,7 @@ import type {
 } from '../build/composables/useDataBrowserGrid'
 import { DATABASE_PAGES, tableAccess } from '../build/utils/databaseLinks'
 import { type ColumnRole, isPrimaryKey } from '../build/utils/fieldTypes'
+import { cellPosition, provideActiveCells } from '../build/data/activeCells'
 import {
 	DEFAULT_PRIMARY_KEY,
 	gridDataOf,
@@ -285,6 +286,7 @@ const editing = ref<{
 	field: string
 } | null>(null)
 const invalidReason = ref<string | null>(null)
+provideActiveCells(focused, editing, invalidReason)
 
 function stagedCell(row: GridRow, field: string) {
 	const rowId = rowIdOf(row)
@@ -631,19 +633,12 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 					#[`${column.name}-cell`]="{ row: { original: row, index: r } }"
 				>
 					<DataGridCell
-						:data-cell="`${r}:${c}`"
+						:position="cellPosition({ r, c })"
 						:column="column.name"
 						:value="row[column.name]"
 						:staged="stagedCell(row, column.name)"
 						:role="roleOf(column)"
 						:editable="isCellEditable(column.name, row)"
-						:editing="editing?.r === r && editing?.c === c"
-						:invalid="
-							editing?.r === r && editing?.c === c
-								? (invalidReason ?? undefined)
-								: undefined
-						"
-						:focused="focused?.r === r && focused?.c === c"
 						@select="focusCell(r, c)"
 						@start-edit="openEditorAt(r, c)"
 						@commit="commitCell"
