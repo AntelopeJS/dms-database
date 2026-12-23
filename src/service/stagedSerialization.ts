@@ -133,17 +133,44 @@ function isConstantBody(body: JsonValue | undefined): boolean {
 }
 
 /**
+ * Whether a function body is a value a row can hold: a staged value, a
+ * constant, or a record or a list of these. A name that starts with `$` is not
+ * a field name.
+ */
+function isRowValue(body: JsonValue | undefined): boolean {
+  if (isConstantBody(body) || isSerializedStaged(body)) return true;
+  if (Array.isArray(body)) return body.every(isRowValue);
+  return (
+    body !== undefined &&
+    isJsonObjectValue(body) &&
+    !looksStaged(body) &&
+    Object.entries(body).every(
+      ([name, value]) => !name.startsWith("$") && isRowValue(value),
+    )
+  );
+}
+
+const MAPPER_POSITIONS = new Map([
+  ["map", 0],
+  ["arr_map", 0],
+  ["group", 0],
+  ["update", 0],
+  ["join", 2],
+]);
+
+/**
  * A function argument (a filter's predicate, a map's projection) travels as
  * `{ stage: "func", args: [argIds, body] }`; its body is what the driver
- * compiles, so it must be a staged value or a constant.
+ * compiles. A predicate must be a staged value or a constant: the driver
+ * reads any record as true.
  */
-function decodeStageArg(arg: JsonValue): Decoded {
+function decodeStageArg(arg: JsonValue, isMapper: boolean): Decoded {
   if (!isJsonObjectValue(arg) || arg.stage !== "func") return decodeStaged(arg);
   const [argIds, body] = Array.isArray(arg.args) ? arg.args : [];
-  if (
-    !Array.isArray(argIds) ||
-    !(isConstantBody(body) || isSerializedStaged(body))
-  ) {
+  const isBody = isMapper
+    ? isRowValue(body)
+    : isConstantBody(body) || isSerializedStaged(body);
+  if (!Array.isArray(argIds) || !isBody) {
     throw new StagedDecodeError("Malformed query: invalid function body");
   }
   return { stage: "func", args: [argIds, decodeStaged(body)] };
@@ -159,7 +186,9 @@ interface DecodedStage {
 function decodeStage(stage: SerializedStage): DecodedStage {
   const decoded: DecodedStage = {
     stage: stage.stage,
-    args: stage.args.map(decodeStageArg),
+    args: stage.args.map((arg, position) =>
+      decodeStageArg(arg, MAPPER_POSITIONS.get(stage.stage) === position),
+    ),
   };
   if (stage.options !== undefined)
     decoded.options = decodeStaged(stage.options);
