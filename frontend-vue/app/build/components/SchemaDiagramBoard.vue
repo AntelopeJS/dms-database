@@ -15,6 +15,7 @@ import type { ShallowUnwrapRef } from 'vue'
 import { DiagramAutosave } from '../diagram/autosave'
 import {
 	buildGraph,
+	type DiagramNode,
 	type LayoutOptions,
 	layOutSchema,
 	NOTE_NODE_TYPE,
@@ -227,10 +228,11 @@ function setExpanded(next: Set<string>) {
 }
 
 function render() {
-	if (!canvas.value) return
+	const flow = canvas.value
+	if (!flow) return
 	if (!schema.value || !loaded.value) {
-		canvas.value.setNodes([])
-		canvas.value.setEdges([])
+		flow.setNodes([])
+		flow.setEdges([])
 		return
 	}
 	const built = buildGraph({
@@ -251,8 +253,22 @@ function render() {
 		expanded: expanded.value,
 		onToggleColumns: toggleColumns,
 	})
-	canvas.value.setNodes(built.nodes)
-	canvas.value.setEdges(built.edges)
+	showNodes(flow, built.nodes)
+	flow.setEdges(built.edges)
+}
+
+/**
+ * Vue Flow's `setNodes` compares each node with all the others, so it runs
+ * only when nodes come or go.
+ */
+function showNodes(flow: ShallowUnwrapRef<VueFlowStore>, nodes: DiagramNode[]) {
+	const known = nodes.flatMap((node) => {
+		const shown = flow.findNode(node.id)
+		return shown ? [{ shown, node }] : []
+	})
+	if (known.length === nodes.length && known.length === flow.nodes.length)
+		for (const { shown, node } of known) Object.assign(shown, node)
+	else flow.setNodes(nodes)
 }
 
 watch([canvas, schema, selectedId, focusIds, loaded], render)
