@@ -14,6 +14,7 @@ import {
 	type DiagramEdge,
 	type DiagramNode,
 	type GraphInput,
+	inboundRelations,
 	matchingColumns,
 	NODE_WIDTH,
 	NOTE_NODE_TYPE,
@@ -85,14 +86,9 @@ function highlightedColumns(input: GraphInput, table: TableSummary): string[] {
 		const target = tableNodeId(relation.toSchema, relation.toTable)
 		if (own === selected || target === selected) columns.add(relation.fromField)
 	}
-	for (const other of schema.tables) {
-		const from = tableNodeId(schema.id, other.name)
-		for (const relation of other.relations) {
-			const pointsHere =
-				relation.toSchema === schema.id && relation.toTable === table.name
-			if (pointsHere && (from === selected || own === selected))
-				columns.add(relation.toField)
-		}
+	for (const { fromTable, toField } of inboundRelations(schema, table.name)) {
+		const from = tableNodeId(schema.id, fromTable)
+		if (from === selected || own === selected) columns.add(toField)
 	}
 	return [...columns]
 }

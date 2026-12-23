@@ -170,6 +170,44 @@ export function noteNodeId(noteId: string): string {
 	return `note::${noteId}`
 }
 
+/** A relation seen from the table it points at. */
+interface InboundRelation {
+	fromTable: string
+	toField: string
+}
+
+interface SchemaIndex {
+	tables: Map<string, TableSummary>
+	inboundByTable: Map<string, InboundRelation[]>
+}
+
+const schemaIndexes = new WeakMap<SchemaSummary, SchemaIndex>()
+
+function schemaIndex(schema: SchemaSummary): SchemaIndex {
+	const known = schemaIndexes.get(schema)
+	if (known) return known
+	const index: SchemaIndex = { tables: new Map(), inboundByTable: new Map() }
+	for (const table of schema.tables) {
+		index.tables.set(table.name, table)
+		for (const { toSchema, toTable, toField } of table.relations) {
+			if (toSchema !== schema.id) continue
+			const inbound = index.inboundByTable.get(toTable) ?? []
+			inbound.push({ fromTable: table.name, toField })
+			index.inboundByTable.set(toTable, inbound)
+		}
+	}
+	schemaIndexes.set(schema, index)
+	return index
+}
+
+/** The relations of `schema` that point at one of its tables. */
+export function inboundRelations(
+	schema: SchemaSummary,
+	tableName: string,
+): InboundRelation[] {
+	return schemaIndex(schema).inboundByTable.get(tableName) ?? []
+}
+
 /**
  * Columns of `table` an arrow ends on: its primary key, its relation
  * columns, and the columns relations of `schema` point at.
@@ -181,12 +219,8 @@ function anchorColumns(
 	const anchors = new Set(table.relations.map((r) => r.fromField))
 	for (const field of Object.keys(table.fields))
 		if (isPrimaryKey(field, table.indexes ?? {})) anchors.add(field)
-	for (const other of schema.tables) {
-		for (const relation of other.relations) {
-			if (relation.toSchema === schema.id && relation.toTable === table.name)
-				anchors.add(relation.toField)
-		}
-	}
+	for (const { toField } of inboundRelations(schema, table.name))
+		anchors.add(toField)
 	return anchors
 }
 
@@ -328,6 +362,7 @@ export function relationEdges(
 ): Relations {
 	const stubs = new Map<string, StubTarget>()
 	const pending: PendingEdge[] = []
+	const { tables } = schemaIndex(schema)
 	for (const table of schema.tables) {
 		const sourceId = tableNodeId(schema.id, table.name)
 		if (!visible.has(sourceId)) continue
@@ -343,7 +378,7 @@ export function relationEdges(
 					table: relation.toTable,
 				})
 			}
-			const target = schema.tables.find((t) => t.name === relation.toTable)
+			const target = tables.get(relation.toTable)
 			const active =
 				selectedId !== null &&
 				(selectedId === sourceId || selectedId === realTargetId)
