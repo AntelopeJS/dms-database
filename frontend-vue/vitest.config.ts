@@ -49,6 +49,7 @@ export default defineConfig({
 				testFile('lockedPages.test.ts'),
 				testFile('externalBrowser.test.ts'),
 				testFile('editRequest.test.ts'),
+				testFile('diagramDrop.test.ts'),
 			],
 		},
 	},
