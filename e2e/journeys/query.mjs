@@ -67,12 +67,14 @@ export const journeys = [
   },
   {
     id: "a-failed-query-says-what-failed-and-offers-the-nearest-name",
-    title: "a syntax error names its line and column, an unknown schema and an unknown table are named with a Replace offer for the closest name, and nothing was changed",
+    title: "a syntax error and a part the query language does not have name their line and column, an unknown schema and an unknown table are named with a Replace offer for the closest name, and nothing was changed",
     entryPoint: "/modules/database/query",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openConsole(ctx);
       const syntax = await runSource(tab, 'schemas.shop.instance().table("orders"');
       await ctx.verify("syntax", [check("line 1, column 39 with the advice", syntax.includes("Syntax error at line 1, column 39. Check parentheses, quotes and commas."), syntax.slice(-250)), check("nothing was changed and the query was not sent", syntax.includes("Query failed The query was not sent · nothing was changed"), syntax.slice(-250))]);
+      const refused = await runSource(tab, 'schemas.shop.instance().table("orders").get(window.name)');
+      await ctx.verify("a part outside the language", [check("it is named at line 1, column 45, and the query was not sent", refused.includes("“window” is not allowed here (line 1, column 45).") && refused.includes("The query was not sent"), refused.slice(-250))]);
       const schema = await runSource(tab, 'schemas.nope.instance().table("x")');
       await ctx.verify("unknown schema", [check("the schema is named and the nearest offered", schema.includes("Unknown schema “nope”.") && schema.includes("Replace with “core”"), schema.slice(-200))]);
       const table = await runSource(tab, 'schemas.shop.instance().table("ordres")');
