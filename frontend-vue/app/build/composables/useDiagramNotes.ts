@@ -59,7 +59,7 @@ export function useDiagramNotes({
 	render,
 }: NotesContext) {
 	function takenRects(): Rect[] {
-		const tables = (canvas.value?.getNodes ?? []).flatMap((node) => {
+		const tables = (canvas.value?.nodes ?? []).flatMap((node) => {
 			if (node.type !== TABLE_NODE_TYPE || !schema.value) return []
 			if (!isTableNodeData(node.data)) return []
 			const table = findTableIn(

@@ -31,6 +31,7 @@ import {
 	STUB_NODE_WIDTH,
 	type StubNodeData,
 	type StubTarget,
+	tableGeometry,
 	tableNodeId,
 	TABLE_NODE_TYPE,
 	type TableNodeData,
@@ -137,6 +138,7 @@ function tableNodes(
 				data,
 			}
 			if (expanded) node.zIndex = 1
+			if (input.isOffScreen?.(id)) Object.assign(node, tableGeometry(id, data))
 			return node
 		})
 }

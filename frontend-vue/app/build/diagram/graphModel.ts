@@ -1,4 +1,4 @@
-import { type MarkerType, Position } from '@vue-flow/core'
+import { type GraphNode, type MarkerType, Position } from '@vue-flow/core'
 import type {
 	SchemaSummary,
 	TableSummary,
@@ -9,6 +9,9 @@ import { isPrimaryKey } from '../utils/fieldTypes'
 export const NODE_WIDTH = 232
 const NODE_HEIGHT_PER_FIELD = 24
 const NODE_HEIGHT_HEADER = 44
+const NODE_BORDER = 1
+const NODE_ROWS_TOP = NODE_BORDER + 40
+const HANDLE_SIZE = 9
 export const STUB_NODE_WIDTH = 180
 export const STUB_NODE_HEIGHT = 28
 export const LAYOUT = { rankdir: 'LR', nodesep: 48, ranksep: 120 } as const
@@ -88,6 +91,9 @@ export interface DiagramNode {
 	draggable?: boolean
 	deletable?: boolean
 	zIndex?: number
+	/** Set on a table the canvas leaves out, which it cannot measure. */
+	dimensions?: GraphNode['dimensions']
+	handleBounds?: GraphNode['handleBounds']
 	data: DiagramNodeData
 }
 
@@ -150,6 +156,8 @@ export interface GraphInput {
 	 * again.
 	 */
 	layout?: SchemaLayout
+	/** Whether the canvas leaves a node out, so it cannot measure it. */
+	isOffScreen?: (nodeId: string) => boolean
 	/** Tables showing all their columns; the others are folded. */
 	expanded?: Set<string>
 	onToggleColumns?: (tableName: string) => void
@@ -302,6 +310,47 @@ export function columnHandles(
 		column,
 		HANDLE_TYPES.filter((type) => linked[type]),
 	)
+}
+
+/**
+ * The size and handles of a table node as the browser draws them, for one the
+ * canvas has not mounted: its arrows then end where they do once it is.
+ */
+export function tableGeometry(
+	nodeId: string,
+	data: TableNodeData,
+): Pick<GraphNode, 'dimensions' | 'handleBounds'> {
+	const rows = data.columns.length + (data.foldable ? 1 : 0)
+	const height =
+		2 * NODE_BORDER + NODE_HEIGHT_HEADER + rows * NODE_HEIGHT_PER_FIELD
+	const bounds = (handles: TableHandle[], inset: number, middle: number) =>
+		handles.map((handle) => ({
+			...handle,
+			nodeId,
+			x:
+				(handle.position === Position.Left ? inset : NODE_WIDTH - inset) -
+				HANDLE_SIZE / 2,
+			y: middle - HANDLE_SIZE / 2,
+			width: HANDLE_SIZE,
+			height: HANDLE_SIZE,
+		}))
+	const all = [
+		...bounds(TABLE_HANDLES, 0, height / 2),
+		...data.columns.flatMap((column, row) =>
+			bounds(
+				columnHandles(data, column),
+				NODE_BORDER,
+				NODE_ROWS_TOP + (row + 0.5) * NODE_HEIGHT_PER_FIELD,
+			),
+		),
+	]
+	return {
+		dimensions: { width: NODE_WIDTH, height },
+		handleBounds: {
+			source: all.filter(({ type }) => type === 'source'),
+			target: all.filter(({ type }) => type === 'target'),
+		},
+	}
 }
 
 /** Column names of `table` that hold `needle`, as the search reads it. */
