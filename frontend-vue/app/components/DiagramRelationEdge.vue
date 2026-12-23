@@ -13,7 +13,19 @@ import {
 import { relationCurve } from '../build/diagram/curve'
 import { EDGE_WIDTH } from '../build/diagram/graphModel'
 
-const props = defineProps<EdgeProps<EdgeEnds>>()
+const props = defineProps<
+	Partial<EdgeProps<EdgeEnds>> &
+		Pick<
+			EdgeProps<EdgeEnds>,
+			| 'id'
+			| 'sourceX'
+			| 'sourceY'
+			| 'sourcePosition'
+			| 'targetX'
+			| 'targetY'
+			| 'targetPosition'
+		>
+>()
 
 const edgeStyle = computed(() => {
 	const base = {
