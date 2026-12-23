@@ -742,7 +742,7 @@
 					"description": "Lance sur la base du projet une requête enregistrée dans la console de base de données. Une requête qui écrit ne s'exécute que si elle est autorisée ; une exécution de test mesure une écriture sans la faire",
 					"fields": {
 						"queryId": "Id d'une requête enregistrée dans la console de base de données",
-						"allowWrite": "Laisse s'exécuter une requête qui insère, modifie, remplace ou supprime ; sans cela, une telle requête fait échouer l'étape",
+						"allowWrite": "Laisse s'exécuter une requête qui insère, modifie, remplace ou supprime des lignes, ou qui crée ou supprime une instance ; sans cela, une telle requête fait échouer l'étape",
 						"maxRows": "Lignes renvoyées au plus, de 1 à 1000"
 					},
 					"outputs": {

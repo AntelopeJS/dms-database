@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import type { HTTPResult } from "@antelopejs/interface-api";
 import { CROSS_INSTANCE, Schema } from "@antelopejs/interface-database";
+import type { StagedObject } from "@antelopejs/interface-database/common";
 import {
   GetModel,
   RegisterSchema,
@@ -12,7 +13,9 @@ import { QueryHistoryModel } from "../db";
 import { DatabaseQueryController } from "../routes/query";
 import {
   affectedRows,
+  containsMutation,
   describeUnknownQueryTarget,
+  dryRun,
   readQueryTarget,
 } from "../service/queryInspection";
 import {
@@ -20,6 +23,7 @@ import {
   type JsonObject,
   type JsonValue,
 } from "../types/json";
+import { isFunction, isObject } from "../utils/guards";
 import { queryFailure } from "./refusal";
 import { encode } from "./stagedWire";
 
@@ -232,6 +236,182 @@ describe("[integration] query console", () => {
     const run = await lastRun();
     assert.equal(run?.status, "error");
     assert.match(run?.error ?? "", /Unknown instance/);
+  });
+});
+
+const NOT_OPERATIONS = new Set([
+  "constructor",
+  "build",
+  "stage",
+  "callfunc",
+  "run",
+  "cursor",
+]);
+
+const READS = [
+  "avg",
+  "between",
+  "cast",
+  "changes",
+  "count",
+  "default",
+  "distinct",
+  "do",
+  "filter",
+  "get",
+  "getAll",
+  "group",
+  "instance",
+  "join",
+  "joinInner",
+  "key",
+  "listInstances",
+  "lookup",
+  "map",
+  "max",
+  "min",
+  "nth",
+  "orderBy",
+  "pluck",
+  "slice",
+  "sum",
+  "table",
+  "union",
+  "without",
+];
+
+const REVISION = {
+  type: "delete",
+  revisionField: "label",
+  expectedRevision: "qa",
+} as const;
+
+type Argument =
+  | string
+  | typeof REVISION
+  | ((value: StagedObject) => StagedObject);
+
+type Operation = (this: StagedObject, ...values: Argument[]) => StagedObject;
+
+function isOperation(value: unknown): value is Operation {
+  return isFunction(value);
+}
+
+function operationsOf(staged: StagedObject): [string, Operation][] {
+  const operations: [string, Operation][] = [];
+  for (
+    let owner: unknown = Object.getPrototypeOf(staged);
+    isObject(owner) && owner !== Object.prototype;
+    owner = Object.getPrototypeOf(owner)
+  ) {
+    for (const [name, { value }] of Object.entries(
+      Object.getOwnPropertyDescriptors(owner),
+    )) {
+      if (isOperation(value) && !NOT_OPERATIONS.has(name)) {
+        operations.push([name, value]);
+      }
+    }
+  }
+  return operations;
+}
+
+function apply(
+  staged: StagedObject,
+  name: string,
+  operation: Operation,
+): StagedObject {
+  const callback = (value: StagedObject) => value;
+  return name === "atomicMutation"
+    ? operation.call(staged, "t1", REVISION)
+    : operation.call(staged, callback, callback, callback);
+}
+
+describe("[integration] query console: what counts as a write", () => {
+  const KEPT = "kept";
+  const ADDED = "added";
+  const controller = new DatabaseQueryController();
+  const instances = async () => (await schema().listInstances().run()).sort();
+  const send = (staged: StagedObject, source: string) =>
+    controller.execute(USER, {
+      query: encode(staged),
+      source,
+      language: "aql",
+    });
+  const measure = (staged: StagedObject) =>
+    controller.dryRun(USER, {
+      query: encode(staged),
+      source: "measure",
+      language: "aql",
+    });
+
+  beforeEach(async () => {
+    await schema().createInstance(KEPT).run();
+    await tags(KEPT).insert({ _id: "k1", label: "kept" }).run();
+  });
+
+  afterEach(async () => {
+    await schema().destroyInstance(KEPT).run();
+    await schema().destroyInstance(ADDED).run();
+  });
+
+  it("holds every operation of the Database interface but the reads listed here", () => {
+    const starts = [
+      schema(),
+      schema().instance(),
+      tags(),
+      tags().get("t1"),
+      tags().count(),
+    ];
+    const reads = starts.flatMap((staged) =>
+      operationsOf(staged)
+        .filter(
+          ([name, operation]) =>
+            !containsMutation(apply(staged, name, operation)),
+        )
+        .map(([name]) => name),
+    );
+    assert.deepEqual([...new Set(reads)].sort(), READS);
+  });
+
+  it("measures a created instance as an insert and a removed one as a delete, names it, and changes nothing", async () => {
+    const before = await instances();
+    const added = await measure(schema().createInstance(ADDED));
+    assert.equal(added.operation, "insert");
+    assert.equal(added.rows, null);
+    assert.equal(added.instance, ADDED);
+    const removed = await measure(schema().destroyInstance(KEPT));
+    assert.equal(removed.operation, "delete");
+    assert.equal(removed.rows, null);
+    assert.equal(removed.instance, KEPT);
+    assert.deepEqual(await instances(), before);
+    assert.equal(await tags(KEPT).count().run(), 1);
+  });
+
+  it("runs a created and a removed instance as writes, in the answer and in the history", async () => {
+    const added = await send(schema().createInstance(ADDED), "create");
+    assert.equal(added.mutation, true);
+    assert.equal((await lastRun())?.mutation, true);
+    assert.ok((await instances()).includes(ADDED));
+    const removed = await send(schema().destroyInstance(KEPT), "destroy");
+    assert.equal(removed.mutation, true);
+    assert.equal((await lastRun())?.mutation, true);
+    assert.ok(!(await instances()).includes(KEPT));
+  });
+
+  it("measures an atomic mutation as the update or the delete it asks for", async () => {
+    const removal = await dryRun(tags(KEPT).atomicMutation("k1", REVISION));
+    assert.equal(removal.operation, "delete");
+    assert.equal(removal.rows, null);
+    const change = await dryRun(
+      tags(KEPT).atomicMutation("k1", {
+        ...REVISION,
+        type: "update",
+        nextRevision: "changed",
+        patch: {},
+      }),
+    );
+    assert.equal(change.operation, "update");
+    assert.equal(change.rows, null);
   });
 });
 

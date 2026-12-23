@@ -11,6 +11,7 @@ import {
   operationOf,
   type QueryOperation,
   readQueryTarget,
+  readWriteTarget,
 } from "../service/queryInspection";
 import {
   decodeRunnable,
@@ -19,7 +20,7 @@ import {
   runQuery,
 } from "../service/queryRun";
 import type { JsonObject } from "../types/json";
-import { isFiniteNumber } from "../utils/guards";
+import { isFiniteNumber, isString } from "../utils/guards";
 import { asStep } from "./errors";
 import {
   booleanInput,
@@ -111,9 +112,13 @@ async function assertKnownTarget(query: PreparedQuery): Promise<void> {
   if (unknownTarget) throw new Error(unknownTarget);
 }
 
-/** Rows a write's answer says it changed: a count, or the keys it inserted. */
+/**
+ * Rows a write's answer says it changed: a count, the keys it inserted, one
+ * for an atomic mutation it applied, or none for the id of a created instance.
+ */
 function changedRows(raw: QueryAnswer): number | undefined {
   if (isFiniteNumber(raw)) return raw;
+  if (isString(raw)) return raw === "applied" ? 1 : 0;
   return Array.isArray(raw) ? raw.length : undefined;
 }
 
@@ -125,7 +130,7 @@ async function runWrite(query: PreparedQuery): ReturnType<typeof runQuery> {
   if (!origin) return write();
   return runAsProcedureWrite(
     origin,
-    readQueryTarget(query.root),
+    readWriteTarget(query.root),
     write,
     ({ raw }) => changedRows(raw),
   );
