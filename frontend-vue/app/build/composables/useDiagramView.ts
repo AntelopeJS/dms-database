@@ -89,7 +89,7 @@ export function useDiagramView({
 		const pane = canvasWrapper.value?.querySelector<HTMLElement>('.vue-flow')
 		const size = pane?.getBoundingClientRect()
 		if (!flow || !pane || !size?.width || !size.height) return null
-		const nodes = flow.getNodes
+		const { nodes } = flow
 		if (!nodes.length) return null
 		const bounds = boundsOf(
 			nodes.map((node) => ({

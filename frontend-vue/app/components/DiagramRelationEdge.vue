@@ -10,9 +10,22 @@ import {
 	EDGE_COLOR,
 	type EdgeEnds,
 } from '../build/diagram/graph'
+import { relationCurve } from '../build/diagram/curve'
 import { EDGE_WIDTH } from '../build/diagram/graphModel'
 
-const props = defineProps<EdgeProps<EdgeEnds>>()
+const props = defineProps<
+	Partial<EdgeProps<EdgeEnds>> &
+		Pick<
+			EdgeProps<EdgeEnds>,
+			| 'id'
+			| 'sourceX'
+			| 'sourceY'
+			| 'sourcePosition'
+			| 'targetX'
+			| 'targetY'
+			| 'targetPosition'
+		>
+>()
 
 const edgeStyle = computed(() => {
 	const base = {
@@ -25,29 +38,25 @@ const edgeStyle = computed(() => {
 	return props.data?.dimmed ? { ...base, opacity: 0.45 } : base
 })
 
-const ARC_MIN_OFFSET = 60
-const ARC_DY_FACTOR = 0.35
-
-function sideSign(position: Position): 1 | -1 | 0 {
-	if (position === Position.Right) return 1
-	if (position === Position.Left) return -1
-	return 0
+function isSide(position: Position): boolean {
+	return position === Position.Left || position === Position.Right
 }
 
 const computedPath = computed<[string, number, number]>(() => {
-	const sourceSign = sideSign(props.sourcePosition)
-	const targetSign = sideSign(props.targetPosition)
-	if (sourceSign !== 0 && targetSign !== 0) {
-		const dy = Math.abs(props.targetY - props.sourceY)
-		const offset = Math.max(ARC_MIN_OFFSET, dy * ARC_DY_FACTOR)
-		const cx1 = props.sourceX + sourceSign * offset
-		const cy1 = props.sourceY
-		const cx2 = props.targetX + targetSign * offset
-		const cy2 = props.targetY
-		const d = `M${props.sourceX},${props.sourceY} C${cx1},${cy1} ${cx2},${cy2} ${props.targetX},${props.targetY}`
-		const labelX = (props.sourceX + 3 * cx1 + 3 * cx2 + props.targetX) / 8
-		const labelY = (props.sourceY + 3 * cy1 + 3 * cy2 + props.targetY) / 8
-		return [d, labelX, labelY]
+	if (isSide(props.sourcePosition) && isSide(props.targetPosition)) {
+		const { path, labelX, labelY } = relationCurve(
+			{
+				x: props.sourceX,
+				y: props.sourceY,
+				position: props.sourcePosition,
+			},
+			{
+				x: props.targetX,
+				y: props.targetY,
+				position: props.targetPosition,
+			},
+		)
+		return [path, labelX, labelY]
 	}
 	const [d, lx, ly] = getBezierPath({
 		sourceX: props.sourceX,

@@ -15,6 +15,7 @@ import type { ShallowUnwrapRef } from 'vue'
 import { DiagramAutosave } from '../diagram/autosave'
 import {
 	buildGraph,
+	type DiagramNode,
 	type LayoutOptions,
 	layOutSchema,
 	NOTE_NODE_TYPE,
@@ -37,6 +38,8 @@ import {
 	diagramCommand,
 } from '../diagram/shortcuts'
 import { DiagramSync, noteFromStored } from '../diagram/sync'
+import type { DiagramEdge } from '../diagram/graphModel'
+import DiagramArrowLayer from './DiagramArrowLayer.vue'
 import DiagramLegend from './DiagramLegend.vue'
 import DiagramSearchBar from './DiagramSearchBar.vue'
 import DiagramStatusBar from './DiagramStatusBar.vue'
@@ -79,6 +82,7 @@ const state = reactive<DiagramState>({ positions: {}, notes: [] })
 const history = new DiagramHistory()
 const historyRevision = ref(0)
 const routing = new Map<string, Sides>()
+const largeSchemaArrows = shallowRef<DiagramEdge[]>([])
 
 const selectedId = ref<string | null>(null)
 const focusId = ref<string | null>(null)
@@ -227,12 +231,15 @@ function setExpanded(next: Set<string>) {
 }
 
 function render() {
-	if (!canvas.value) return
+	const flow = canvas.value
+	if (!flow) return
 	if (!schema.value || !loaded.value) {
-		canvas.value.setNodes([])
-		canvas.value.setEdges([])
+		flow.setNodes([])
+		flow.setEdges([])
+		largeSchemaArrows.value = []
 		return
 	}
+	const drawn = new Set(flow.getNodes.map(({ id }) => id))
 	const built = buildGraph({
 		schema: schema.value,
 		positions: state.positions,
@@ -248,11 +255,33 @@ function render() {
 		onOpenSchema: openTable,
 		routing,
 		layout: fullLayout.value,
+		isOffScreen: (id) => isLarge.value && !drawn.has(id),
 		expanded: expanded.value,
 		onToggleColumns: toggleColumns,
 	})
-	canvas.value.setNodes(built.nodes)
-	canvas.value.setEdges(built.edges)
+	showNodes(flow, built.nodes)
+	flow.setEdges(isLarge.value ? [] : built.edges)
+	largeSchemaArrows.value = isLarge.value ? built.edges : []
+}
+
+/**
+ * Vue Flow's `setNodes` compares each node with all the others, so it runs
+ * only when nodes come or go. Vue Flow also moves only the nodes it draws:
+ * this moves the others too.
+ */
+function showNodes(flow: ShallowUnwrapRef<VueFlowStore>, nodes: DiagramNode[]) {
+	const known = nodes.flatMap((node) => {
+		const shown = flow.findNode(node.id)
+		return shown ? [{ shown, node }] : []
+	})
+	if (known.length === nodes.length && known.length === flow.nodes.length)
+		for (const { shown, node } of known) Object.assign(shown, node)
+	else flow.setNodes(nodes)
+	for (const node of flow.nodes) {
+		const { x, y } = node.position
+		if (node.computedPosition.x === x && node.computedPosition.y === y) continue
+		node.computedPosition = { ...node.computedPosition, x, y }
+	}
 }
 
 watch([canvas, schema, selectedId, focusIds, loaded], render)
@@ -519,8 +548,7 @@ const isEmpty = computed(
 )
 const editable = computed(() => loaded.value && !isEmpty.value)
 const isLarge = computed(
-	() =>
-		!focusId.value && (schema.value?.tables.length ?? 0) > LARGE_SCHEMA_TABLES,
+	() => (schema.value?.tables.length ?? 0) > LARGE_SCHEMA_TABLES,
 )
 </script>
 
@@ -549,6 +577,7 @@ const isLarge = computed(
 					deletable-nodes
 					:delete-badge="false"
 					:select-nodes-on-drag="false"
+					:only-render-visible-elements="isLarge"
 					@undo="undo"
 					@redo="redo"
 					@delete-nodes="onDeleteNodes"
@@ -560,6 +589,10 @@ const isLarge = computed(
 					@node-double-click="onNodeDoubleClick"
 					@pane-click="onPaneClick"
 				>
+					<template #zoom-pane>
+						<DiagramArrowLayer v-if="isLarge" :edges="largeSchemaArrows" />
+					</template>
+
 					<template #top-left>
 						<DiagramSearchBar
 							ref="searchBar"
@@ -590,7 +623,7 @@ const isLarge = computed(
 							:moved-count="movedCount"
 							:selected-table="selectedTable"
 							:focus-id="focusId"
-							:is-large="isLarge"
+							:is-large="isLarge && !focusId"
 							:table-count="schema?.tables.length ?? 0"
 							@discard-layout="discardLayout"
 							@keep-layout="keepLayout"

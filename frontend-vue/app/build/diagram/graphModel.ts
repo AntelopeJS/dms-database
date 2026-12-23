@@ -1,4 +1,4 @@
-import type { MarkerType } from '@vue-flow/core'
+import { type GraphNode, type MarkerType, Position } from '@vue-flow/core'
 import type {
 	SchemaSummary,
 	TableSummary,
@@ -9,6 +9,9 @@ import { isPrimaryKey } from '../utils/fieldTypes'
 export const NODE_WIDTH = 232
 const NODE_HEIGHT_PER_FIELD = 24
 const NODE_HEIGHT_HEADER = 44
+const NODE_BORDER = 1
+const NODE_ROWS_TOP = NODE_BORDER + 40
+const HANDLE_SIZE = 9
 export const STUB_NODE_WIDTH = 180
 export const STUB_NODE_HEIGHT = 28
 export const LAYOUT = { rankdir: 'LR', nodesep: 48, ranksep: 120 } as const
@@ -50,6 +53,8 @@ export interface TableNodeData {
 	table: TableSummary
 	/** Columns of the selected table's relations, drawn highlighted. */
 	highlighted: string[]
+	/** Columns the schema's relations point at: an arrow may end on them. */
+	targeted: string[]
 	/** Picked on the canvas, by a search or from a link. */
 	selected: boolean
 	/** The columns drawn, in the table's order: all of them when unfolded. */
@@ -86,6 +91,9 @@ export interface DiagramNode {
 	draggable?: boolean
 	deletable?: boolean
 	zIndex?: number
+	/** Set on a table the canvas leaves out, which it cannot measure. */
+	dimensions?: GraphNode['dimensions']
+	handleBounds?: GraphNode['handleBounds']
 	data: DiagramNodeData
 }
 
@@ -148,6 +156,8 @@ export interface GraphInput {
 	 * again.
 	 */
 	layout?: SchemaLayout
+	/** Whether the canvas leaves a node out, so it cannot measure it. */
+	isOffScreen?: (nodeId: string) => boolean
 	/** Tables showing all their columns; the others are folded. */
 	expanded?: Set<string>
 	onToggleColumns?: (tableName: string) => void
@@ -170,6 +180,44 @@ export function noteNodeId(noteId: string): string {
 	return `note::${noteId}`
 }
 
+/** A relation seen from the table it points at. */
+interface InboundRelation {
+	fromTable: string
+	toField: string
+}
+
+interface SchemaIndex {
+	tables: Map<string, TableSummary>
+	inboundByTable: Map<string, InboundRelation[]>
+}
+
+const schemaIndexes = new WeakMap<SchemaSummary, SchemaIndex>()
+
+function schemaIndex(schema: SchemaSummary): SchemaIndex {
+	const known = schemaIndexes.get(schema)
+	if (known) return known
+	const index: SchemaIndex = { tables: new Map(), inboundByTable: new Map() }
+	for (const table of schema.tables) {
+		index.tables.set(table.name, table)
+		for (const { toSchema, toTable, toField } of table.relations) {
+			if (toSchema !== schema.id) continue
+			const inbound = index.inboundByTable.get(toTable) ?? []
+			inbound.push({ fromTable: table.name, toField })
+			index.inboundByTable.set(toTable, inbound)
+		}
+	}
+	schemaIndexes.set(schema, index)
+	return index
+}
+
+/** The relations of `schema` that point at one of its tables. */
+export function inboundRelations(
+	schema: SchemaSummary,
+	tableName: string,
+): InboundRelation[] {
+	return schemaIndex(schema).inboundByTable.get(tableName) ?? []
+}
+
 /**
  * Columns of `table` an arrow ends on: its primary key, its relation
  * columns, and the columns relations of `schema` point at.
@@ -181,12 +229,8 @@ function anchorColumns(
 	const anchors = new Set(table.relations.map((r) => r.fromField))
 	for (const field of Object.keys(table.fields))
 		if (isPrimaryKey(field, table.indexes ?? {})) anchors.add(field)
-	for (const other of schema.tables) {
-		for (const relation of other.relations) {
-			if (relation.toSchema === schema.id && relation.toTable === table.name)
-				anchors.add(relation.toField)
-		}
-	}
+	for (const { toField } of inboundRelations(schema, table.name))
+		anchors.add(toField)
 	return anchors
 }
 
@@ -228,6 +272,85 @@ export function nodeHeight(
 	const shown = shownColumns(schema, table, expanded)
 	const rows = shown.columns.length + (shown.foldable ? 1 : 0)
 	return NODE_HEIGHT_HEADER + rows * NODE_HEIGHT_PER_FIELD
+}
+
+const SIDES = { left: Position.Left, right: Position.Right }
+const HANDLE_TYPES = ['source', 'target'] as const
+
+/** A point of a table node an arrow starts or ends on. */
+interface TableHandle {
+	id: string
+	type: (typeof HANDLE_TYPES)[number]
+	position: Position
+}
+
+function handlesOf(base: string, types: readonly TableHandle['type'][]) {
+	return Object.entries(SIDES).flatMap(([side, position]) =>
+		types.map((type): TableHandle => ({
+			id: `${base}::${side}::${type}`,
+			type,
+			position,
+		})),
+	)
+}
+
+/** The handles of a table as a whole, for a relation whose column it lacks. */
+export const TABLE_HANDLES = handlesOf('__node__', HANDLE_TYPES)
+
+/** The handles of a column: none unless a relation starts or ends on it. */
+export function columnHandles(
+	{ table, targeted }: Pick<TableNodeData, 'table' | 'targeted'>,
+	column: string,
+): TableHandle[] {
+	const linked = {
+		source: table.relations.some(({ fromField }) => fromField === column),
+		target: targeted.includes(column),
+	}
+	return handlesOf(
+		column,
+		HANDLE_TYPES.filter((type) => linked[type]),
+	)
+}
+
+/**
+ * The size and handles of a table node as the browser draws them, for one the
+ * canvas has not mounted: its arrows then end where they do once it is.
+ */
+export function tableGeometry(
+	nodeId: string,
+	data: TableNodeData,
+): Pick<GraphNode, 'dimensions' | 'handleBounds'> {
+	const rows = data.columns.length + (data.foldable ? 1 : 0)
+	const height =
+		2 * NODE_BORDER + NODE_HEIGHT_HEADER + rows * NODE_HEIGHT_PER_FIELD
+	const bounds = (handles: TableHandle[], inset: number, middle: number) =>
+		handles.map((handle) => ({
+			...handle,
+			nodeId,
+			x:
+				(handle.position === Position.Left ? inset : NODE_WIDTH - inset) -
+				HANDLE_SIZE / 2,
+			y: middle - HANDLE_SIZE / 2,
+			width: HANDLE_SIZE,
+			height: HANDLE_SIZE,
+		}))
+	const all = [
+		...bounds(TABLE_HANDLES, 0, height / 2),
+		...data.columns.flatMap((column, row) =>
+			bounds(
+				columnHandles(data, column),
+				NODE_BORDER,
+				NODE_ROWS_TOP + (row + 0.5) * NODE_HEIGHT_PER_FIELD,
+			),
+		),
+	]
+	return {
+		dimensions: { width: NODE_WIDTH, height },
+		handleBounds: {
+			source: all.filter(({ type }) => type === 'source'),
+			target: all.filter(({ type }) => type === 'target'),
+		},
+	}
 }
 
 /** Column names of `table` that hold `needle`, as the search reads it. */
@@ -328,6 +451,7 @@ export function relationEdges(
 ): Relations {
 	const stubs = new Map<string, StubTarget>()
 	const pending: PendingEdge[] = []
+	const { tables } = schemaIndex(schema)
 	for (const table of schema.tables) {
 		const sourceId = tableNodeId(schema.id, table.name)
 		if (!visible.has(sourceId)) continue
@@ -343,7 +467,7 @@ export function relationEdges(
 					table: relation.toTable,
 				})
 			}
-			const target = schema.tables.find((t) => t.name === relation.toTable)
+			const target = tables.get(relation.toTable)
 			const active =
 				selectedId !== null &&
 				(selectedId === sourceId || selectedId === realTargetId)

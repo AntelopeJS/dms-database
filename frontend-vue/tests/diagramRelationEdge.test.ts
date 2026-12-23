@@ -9,7 +9,9 @@ import {
 	type EdgeEnds,
 	type GraphInput,
 } from '../app/build/diagram/graph'
+import { relationCurve } from '../app/build/diagram/curve'
 import DiagramRelationEdge from '../app/components/DiagramRelationEdge.vue'
+import DiagramTableNode from '../app/components/DiagramTableNode.vue'
 import { serverRender } from './fixtures/serverRender'
 
 function table(name: string, to?: string): SchemaSummary['tables'][number] {
@@ -39,8 +41,12 @@ const SCHEMA: SchemaSummary = {
 	tables: [table('a'), table('b', 'a'), table('c', 'b')],
 }
 
-function edgesFor(selectedId: string | null) {
+function graphFor(
+	selectedId: string | null,
+	isOffScreen?: GraphInput['isOffScreen'],
+) {
 	const input: GraphInput = {
+		isOffScreen,
 		schema: SCHEMA,
 		positions: {},
 		notes: [],
@@ -54,7 +60,11 @@ function edgesFor(selectedId: string | null) {
 		onOpenSchema: () => undefined,
 		routing: new Map(),
 	}
-	return buildGraph(input).edges
+	return buildGraph(input)
+}
+
+function edgesFor(selectedId: string | null) {
+	return graphFor(selectedId).edges
 }
 
 async function pathStyle(data: EdgeEnds): Promise<string> {
@@ -102,5 +112,39 @@ describe('relation edges are drawn one way', () => {
 		const { default: source } =
 			await import('../app/components/DiagramRelationEdge.vue?raw')
 		expect(source).not.toContain(':hover')
+	})
+})
+
+describe('the arrows of a schema too large to draw whole', () => {
+	it('start and end on points a table has both when it is drawn and when it is left out', async () => {
+		const { nodes, edges } = graphFor(null, () => true)
+		expect(edges).toHaveLength(2)
+		for (const edge of edges) {
+			const ends = [
+				{ type: 'source', nodeId: edge.source, handle: edge.sourceHandle },
+				{ type: 'target', nodeId: edge.target, handle: edge.targetHandle },
+			] as const
+			for (const { type, nodeId, handle } of ends) {
+				const node = nodes.find(({ id }) => id === nodeId)
+				const leftOut = node?.handleBounds?.[type]?.map(({ id }) => id)
+				expect(leftOut).toContain(handle)
+				const { html } = await serverRender(DiagramTableNode, {
+					data: { ...node?.data },
+				})
+				expect(html).toContain(`data-handleid="${handle}"`)
+			}
+		}
+	})
+
+	it('are placed by their whole curve, which bows out past both of its tables', () => {
+		const { bounds, labelX, labelY } = relationCurve(
+			{ x: 0, y: 0, position: Position.Right },
+			{ x: 0, y: 1000, position: Position.Right },
+		)
+		expect(labelX).toBeGreaterThan(200)
+		expect(bounds.x + bounds.width).toBeGreaterThanOrEqual(labelX)
+		expect(bounds.x).toBeLessThanOrEqual(0)
+		expect(labelY).toBe(500)
+		expect(bounds).toMatchObject({ y: 0, height: 1000 })
 	})
 })

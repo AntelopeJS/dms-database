@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useNode } from '@vue-flow/core'
 import { onClickOutside } from '@vueuse/core'
 import type { NoteNodeData } from '../build/diagram/graph'
 
@@ -22,6 +23,18 @@ watch(
 		if (!editing.value) textBuffer.value = value
 	},
 )
+
+const { node } = useNode()
+
+/**
+ * Keeps a note mounted while it is written, even out of view: Vue Flow
+ * unmounts every node out of view but a dragged one.
+ */
+function keepMounted(isEditing: boolean) {
+	node.dragging = isEditing
+}
+
+watch(editing, keepMounted)
 
 let focusPending = false
 
