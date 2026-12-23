@@ -10,7 +10,7 @@ const LABEL_OVERHANG = 120
 
 const props = defineProps<{ edges: DiagramEdge[] }>()
 
-const { viewport, dimensions, findNode } = useVueFlow()
+const { viewport, dimensions, paneDragging, findNode } = useVueFlow()
 const layerId = useId()
 const heads = [
 	{ id: `${layerId}-arrow`, color: EDGE_COLOR },
@@ -52,13 +52,23 @@ const arrowPerEdge = computed(() =>
 	props.edges.map((edge) => computed(() => arrowOf(edge))),
 )
 
+function drawnSpan(offset: number, size: number, zoom: number) {
+	const step = size / zoom / 2
+	return {
+		start: Math.floor(-offset / zoom / step) * step,
+		length: 3 * step,
+	}
+}
+
 const arrowsNearView = computed(() => {
 	const { x, y, zoom } = viewport.value
+	const across = drawnSpan(x, dimensions.value.width, zoom)
+	const down = drawnSpan(y, dimensions.value.height, zoom)
 	const view = {
-		x: -x / zoom,
-		y: -y / zoom,
-		width: dimensions.value.width / zoom,
-		height: dimensions.value.height / zoom,
+		x: across.start,
+		y: down.start,
+		width: across.length,
+		height: down.length,
 	}
 	return arrowPerEdge.value.flatMap(({ value: arrow }) =>
 		arrow && overlaps(arrow.bounds, view, LABEL_OVERHANG) ? [arrow] : [],
@@ -76,7 +86,10 @@ const repaintLayers = computed(() => [
 		v-for="{ id, arrows: drawn } in repaintLayers"
 		:key="id"
 		class="vue-flow__edges vue-flow__container -z-1"
-		:class="{ 'will-change-transform': id === 'moving' && drawn.length }"
+		:class="{
+			'will-change-transform':
+				paneDragging || (id === 'moving' && drawn.length),
+		}"
 	>
 		<defs v-if="id === 'still'">
 			<marker
