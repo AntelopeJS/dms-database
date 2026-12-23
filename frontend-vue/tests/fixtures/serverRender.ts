@@ -353,6 +353,7 @@ interface MountNode {
 	children: MountNode[]
 	parent: MountNode | null
 	getBoundingClientRect: () => { width: number; height: number }
+	querySelector: () => null
 }
 
 const mountNode = (fields: Partial<MountNode>): MountNode => ({
@@ -360,6 +361,7 @@ const mountNode = (fields: Partial<MountNode>): MountNode => ({
 	children: [],
 	parent: null,
 	getBoundingClientRect: () => ({ width: 0, height: 0 }),
+	querySelector: () => null,
 	...fields,
 })
 

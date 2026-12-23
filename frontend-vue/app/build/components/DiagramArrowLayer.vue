@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { type HandleType, useVueFlow } from '@vue-flow/core'
-import DiagramRelationEdge from '../../components/DiagramRelationEdge.vue'
+import type { ComputedRef } from 'vue'
 import { type CurveEnd, relationCurve } from '../diagram/curve'
 import { EDGE_ACTIVE_COLOR, EDGE_COLOR } from '../diagram/graph'
 import { type DiagramEdge, EDGE_HEAD_SIZE } from '../diagram/graphModel'
 import { overlaps } from '../diagram/packing'
+import DiagramArrow from './DiagramArrow.vue'
 
 const LABEL_OVERHANG = 120
 
@@ -48,9 +49,20 @@ function arrowOf(edge: DiagramEdge) {
 	}
 }
 
-const arrowPerEdge = computed(() =>
-	props.edges.map((edge) => computed(() => arrowOf(edge))),
-)
+const arrowByEdge = new WeakMap<
+	DiagramEdge,
+	ComputedRef<ReturnType<typeof arrowOf>>
+>()
+
+function keptArrow(edge: DiagramEdge) {
+	const known = arrowByEdge.get(edge)
+	if (known) return known
+	const arrow = computed(() => arrowOf(edge))
+	arrowByEdge.set(edge, arrow)
+	return arrow
+}
+
+const arrowPerEdge = computed(() => props.edges.map(keptArrow))
 
 function drawnSpan(offset: number, size: number, zoom: number) {
 	const step = size / zoom / 2
@@ -113,27 +125,11 @@ const repaintLayers = computed(() => [
 				/>
 			</marker>
 		</defs>
-		<g
-			v-for="{ edge, source, target } in drawn"
-			:key="edge.id"
-			:data-id="edge.id"
-			class="vue-flow__edge nopan"
-			role="img"
-			aria-roledescription="edge"
-			:aria-label="`Edge from ${edge.source} to ${edge.target}`"
-		>
-			<DiagramRelationEdge
-				:id="edge.id"
-				:source-x="source.x"
-				:source-y="source.y"
-				:source-position="source.position"
-				:target-x="target.x"
-				:target-y="target.y"
-				:target-position="target.position"
-				:label="edge.label"
-				:data="edge.data"
-				:marker-end="`url('#${heads[edge.data.active ? 1 : 0]?.id}')`"
-			/>
-		</g>
+		<DiagramArrow
+			v-for="arrow in drawn"
+			:key="arrow.edge.id"
+			:arrow="arrow"
+			:head-id="heads[arrow.edge.data.active ? 1 : 0]?.id"
+		/>
 	</svg>
 </template>

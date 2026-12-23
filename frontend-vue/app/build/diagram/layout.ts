@@ -87,7 +87,7 @@ export function layOutSchema(
 		names.set(id, table.name)
 		sizes.set(id, { width: NODE_WIDTH, height: nodeHeight(schema, table) })
 	}
-	const { stubs, pending } = relationEdges(schema, null, new Set(names.keys()))
+	const { stubs, pending } = relationEdges(schema)
 	for (const id of stubs.keys())
 		sizes.set(id, { width: STUB_NODE_WIDTH, height: STUB_NODE_HEIGHT })
 	const links = pending.map((e): [string, string] => [e.sourceId, e.targetId])

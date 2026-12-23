@@ -21,7 +21,6 @@ import {
 	NOTE_NODE_TYPE,
 	neighbourIds,
 	RELATION_EDGE_TYPE,
-	type Sides,
 	STUB_NODE_TYPE,
 	TABLE_NODE_TYPE,
 	tableNodeId,
@@ -37,8 +36,13 @@ import {
 	type DiagramCommand,
 	diagramCommand,
 } from '../diagram/shortcuts'
+import { redraw } from '../diagram/redraw'
 import { DiagramSync, noteFromStored } from '../diagram/sync'
-import type { DiagramEdge } from '../diagram/graphModel'
+import {
+	type DiagramEdge,
+	relationEdges,
+	type RoutedEdge,
+} from '../diagram/graphModel'
 import DiagramArrowLayer from './DiagramArrowLayer.vue'
 import DiagramLegend from './DiagramLegend.vue'
 import DiagramSearchBar from './DiagramSearchBar.vue'
@@ -81,7 +85,7 @@ const searchBar = useTemplateRef<{ focus: () => void; blur: () => void }>(
 const state = reactive<DiagramState>({ positions: {}, notes: [] })
 const history = new DiagramHistory()
 const historyRevision = ref(0)
-const routing = new Map<string, Sides>()
+const routing = new Map<string, RoutedEdge>()
 const largeSchemaArrows = shallowRef<DiagramEdge[]>([])
 
 const selectedId = ref<string | null>(null)
@@ -205,6 +209,10 @@ const fullLayout = computed(() =>
 	schema.value ? layOutSchema(schema.value, layoutBasis.value) : undefined,
 )
 
+const relations = computed(() =>
+	schema.value ? relationEdges(schema.value, focusIds.value) : undefined,
+)
+
 function currentLayoutBasis(): LayoutOptions {
 	const rect = canvasWrapper.value?.getBoundingClientRect()
 	return {
@@ -255,12 +263,15 @@ function render() {
 		onOpenSchema: openTable,
 		routing,
 		layout: fullLayout.value,
+		relations: relations.value,
 		isOffScreen: (id) => isLarge.value && !drawn.has(id),
 		expanded: expanded.value,
 		onToggleColumns: toggleColumns,
 	})
-	showNodes(flow, built.nodes)
-	flow.setEdges(isLarge.value ? [] : built.edges)
+	const sameNodes = showNodes(flow, built.nodes)
+	const edges = isLarge.value ? [] : built.edges
+	if (!sameNodes || !redraw(flow.edges, edges, flow.findEdge))
+		flow.setEdges(edges)
 	largeSchemaArrows.value = isLarge.value ? built.edges : []
 }
 
@@ -270,21 +281,23 @@ function render() {
  * this moves the others too.
  */
 function showNodes(flow: ShallowUnwrapRef<VueFlowStore>, nodes: DiagramNode[]) {
-	const known = nodes.flatMap((node) => {
-		const shown = flow.findNode(node.id)
-		return shown ? [{ shown, node }] : []
-	})
-	if (known.length === nodes.length && known.length === flow.nodes.length)
-		for (const { shown, node } of known) Object.assign(shown, node)
-	else flow.setNodes(nodes)
+	const sameNodes = redraw(flow.nodes, nodes, flow.findNode)
+	if (!sameNodes) flow.setNodes(nodes)
 	for (const node of flow.nodes) {
-		const { x, y } = node.position
-		if (node.computedPosition.x === x && node.computedPosition.y === y) continue
-		node.computedPosition = { ...node.computedPosition, x, y }
+		const { position, computedPosition } = toRaw(node)
+		const { x, y } = position
+		if (computedPosition.x === x && computedPosition.y === y) continue
+		node.computedPosition = { ...computedPosition, x, y }
 	}
+	return sameNodes
 }
 
 watch([canvas, schema, selectedId, focusIds, loaded], render)
+
+const arrowsFade = ref<'together' | 'apart'>()
+watch(selectedId, (selected, before) => {
+	arrowsFade.value = selected ? (before ? 'apart' : 'together') : undefined
+})
 
 const { search, searchIndex, searchMissed, searchPosition, runSearch } =
 	useDiagramSearch({
@@ -565,6 +578,7 @@ const isLarge = computed(
 			<div
 				ref="canvasWrapper"
 				class="diagram-board border-default border-thin relative min-h-0 flex-1 overflow-hidden rounded-xl"
+				:data-arrows-fade="arrowsFade"
 			>
 				<DmsFlowCanvas
 					ref="canvas"
@@ -672,6 +686,28 @@ const isLarge = computed(
 </template>
 
 <style scoped>
+@property --diagram-arrow-fade {
+	syntax: '<number>';
+	inherits: true;
+	initial-value: 1;
+}
+.diagram-board :deep(.vue-flow__edges) {
+	transition: --diagram-arrow-fade 150ms;
+}
+.diagram-board[data-arrows-fade] :deep(.vue-flow__edges) {
+	--diagram-arrow-fade: 0.45;
+}
+.diagram-board :deep(.diagram-edge) {
+	transition: opacity 150ms;
+}
+.diagram-board[data-arrows-fade]
+	:deep(.diagram-edge:not(.diagram-edge--active)) {
+	opacity: var(--diagram-arrow-fade);
+}
+.diagram-board[data-arrows-fade='together']
+	:deep(.diagram-edge:not(.diagram-edge--active)) {
+	transition: none;
+}
 @media (max-width: 1279.98px) {
 	.diagram-board :deep(.vue-flow__minimap) {
 		display: none;

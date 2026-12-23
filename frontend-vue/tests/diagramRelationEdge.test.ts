@@ -10,6 +10,7 @@ import {
 	type GraphInput,
 } from '../app/build/diagram/graph'
 import { relationCurve } from '../app/build/diagram/curve'
+import { relationEdges } from '../app/build/diagram/graphModel'
 import DiagramRelationEdge from '../app/components/DiagramRelationEdge.vue'
 import DiagramTableNode from '../app/components/DiagramTableNode.vue'
 import { serverRender } from './fixtures/serverRender'
@@ -43,12 +44,11 @@ const SCHEMA: SchemaSummary = {
 
 function graphFor(
 	selectedId: string | null,
-	isOffScreen?: GraphInput['isOffScreen'],
+	{ positions = {}, ...options }: Partial<GraphInput> = {},
 ) {
 	const input: GraphInput = {
-		isOffScreen,
 		schema: SCHEMA,
-		positions: {},
+		positions,
 		notes: [],
 		selectedId,
 		focusIds: null,
@@ -59,6 +59,7 @@ function graphFor(
 		},
 		onOpenSchema: () => undefined,
 		routing: new Map(),
+		...options,
 	}
 	return buildGraph(input)
 }
@@ -117,7 +118,7 @@ describe('relation edges are drawn one way', () => {
 
 describe('the arrows of a schema too large to draw whole', () => {
 	it('start and end on points a table has both when it is drawn and when it is left out', async () => {
-		const { nodes, edges } = graphFor(null, () => true)
+		const { nodes, edges } = graphFor(null, { isOffScreen: () => true })
 		expect(edges).toHaveLength(2)
 		for (const edge of edges) {
 			const ends = [
@@ -134,6 +135,35 @@ describe('the arrows of a schema too large to draw whole', () => {
 				expect(html).toContain(`data-handleid="${handle}"`)
 			}
 		}
+	})
+
+	it('keep the points computed for a table, whatever the canvas measures on it', () => {
+		const isOffScreen = () => true
+		const computed = graphFor(null, { isOffScreen }).nodes[0]?.handleBounds
+		const expected = structuredClone(computed)
+		if (computed) computed.source = []
+		expect(graphFor(null, { isOffScreen }).nodes[0]?.handleBounds).toEqual(
+			expected,
+		)
+	})
+
+	it('stay the same object until their sides or their light change', () => {
+		const known: Partial<GraphInput> = {
+			routing: new Map(),
+			relations: relationEdges(SCHEMA),
+		}
+		const at = (x: number, selectedId: string | null = null) =>
+			graphFor(selectedId, {
+				...known,
+				positions: { a: { x, y: 0 }, b: { x: 0, y: 0 }, c: { x: 0, y: 400 } },
+			}).edges
+		const [toA, toB] = at(600)
+		expect(at(700)).toEqual([toA, toB])
+		expect(at(700)[0]).toBe(toA)
+		expect(at(-600)[0]).not.toBe(toA)
+		expect(at(-600)[1]).toBe(toB)
+		expect(at(-600, tableNodeId('s', 'a'))[0]?.data.active).toBe(true)
+		expect(at(-600, tableNodeId('s', 'a'))[1]).toBe(toB)
 	})
 
 	it('are placed by their whole curve, which bows out past both of its tables', () => {

@@ -1,4 +1,4 @@
-import { defineComponent } from 'vue'
+import { defineComponent, watch } from 'vue'
 import {
 	type NodeDragEvent,
 	useVueFlow,
@@ -10,6 +10,7 @@ type Drag = Pick<NodeDragEvent, 'node' | 'nodes'>
 
 interface MountedCanvas {
 	flow: VueFlowStore
+	lookups: string[]
 	emit: (event: 'nodeDragStart' | 'nodeDragStop', drag: Drag) => void
 }
 
@@ -17,11 +18,24 @@ export function diagramCanvas() {
 	let mounted: MountedCanvas | undefined
 	const component = defineComponent({
 		name: 'DmsFlowCanvas',
+		props: { onlyRenderVisibleElements: Boolean },
 		emits: ['nodeDragStart', 'nodeDragStop'],
-		setup(_, { emit, expose }) {
+		setup(props, { emit, expose }) {
 			const flow = useVueFlow()
-			expose(flow)
-			mounted = { flow, emit }
+			const lookups: string[] = []
+			watch(
+				() => props.onlyRenderVisibleElements,
+				(only) => (flow.onlyRenderVisibleElements.value = only),
+				{ immediate: true },
+			)
+			expose({
+				...flow,
+				findNode(id: string) {
+					lookups.push(id)
+					return flow.findNode(id)
+				},
+			})
+			mounted = { flow, lookups, emit }
 			return () => null
 		},
 	})
@@ -29,6 +43,7 @@ export function diagramCanvas() {
 	return {
 		component,
 		flow: () => canvas().flow,
+		lookups: () => canvas().lookups,
 		drag(held: string, x: number, others: string[]) {
 			const { flow, emit } = canvas()
 			const find = (id: string) => present(flow.findNode(id), id)
