@@ -56,40 +56,50 @@ function clearOf(rect: Rect, obstacles: Rect[]): Rect {
 	}
 }
 
+/** Blocks one under the other, with a gap between them. */
 interface Column extends Size {
 	blocks: Block[]
 }
 
-/**
- * The columns of a row: its tallest block first, on its own, as it sets the
- * row's height; then the others in order, each under the one before while
- * the column stays within the row's height and `stack`, so short tables can
- * fill the room beside a tall group instead of leaving it empty.
- */
-function rowColumns(row: Block[], stack: number): Column[] {
-	const tallest = row.reduce((a, b) => (b.height > a.height ? b : a))
-	const limit = Math.min(tallest.height, stack)
-	const columns: Column[] = [{ blocks: [tallest], ...sizeOf(tallest) }]
-	let current: Column | null = null
-	for (const block of row) {
-		if (block === tallest) continue
-		if (current && current.height + PACK_GAP + block.height <= limit) {
-			current.blocks.push(block)
-			current.height += PACK_GAP + block.height
-			current.width = Math.max(current.width, block.width)
-			continue
-		}
-		current = { blocks: [block], ...sizeOf(block) }
-		columns.push(current)
-	}
-	return columns
+type PlacedColumn = Column & Rect
+
+/** As high as its tallest block, as wide as its columns and the gaps between them. */
+interface Row extends Size {
+	columns: Column[]
 }
 
-function widthOf(columns: Column[]): number {
-	return (
-		columns.reduce((sum, c) => sum + c.width, 0) +
-		PACK_GAP * (columns.length - 1)
-	)
+function columnOf(block: Block): Column {
+	return { blocks: [block], width: block.width, height: block.height }
+}
+
+/**
+ * Adds a block no taller than `row` to it: under the last column while that
+ * stays within the row's height and `stack`, so short tables can fill the room
+ * beside a tall group instead of leaving it empty, else in a new column.
+ */
+function addToRow(row: Row, block: Block, stack: number): void {
+	const last = row.columns.at(-1)
+	const limit = Math.min(row.height, stack)
+	if (last && last.height + PACK_GAP + block.height <= limit) {
+		row.width += Math.max(block.width - last.width, 0)
+		last.width = Math.max(last.width, block.width)
+		last.height += PACK_GAP + block.height
+		last.blocks.push(block)
+		return
+	}
+	row.columns.push(columnOf(block))
+	row.width += PACK_GAP + block.width
+}
+
+/**
+ * The row of `blocks`: its tallest block first, on its own, as it sets the
+ * row's height, then the others in order.
+ */
+function rowOf(blocks: Block[], stack: number): Row {
+	const tallest = blocks.reduce((a, b) => (b.height > a.height ? b : a))
+	const row: Row = { columns: [columnOf(tallest)], ...sizeOf(tallest) }
+	for (const block of blocks) if (block !== tallest) addToRow(row, block, stack)
+	return row
 }
 
 /**
@@ -102,15 +112,19 @@ export function shelfRows(
 	stack = Infinity,
 ): Block[][] {
 	const rows: Block[][] = []
-	let row: Block[] = []
+	let members: Block[] = []
+	let row: Row | null = null
 	for (const block of blocks) {
-		if (row.length && widthOf(rowColumns([...row, block], stack)) > rowWidth) {
-			rows.push(row)
-			row = []
+		if (row && block.height <= row.height) addToRow(row, block, stack)
+		else row = rowOf([...members, block], stack)
+		if (members.length && row.width > rowWidth) {
+			rows.push(members)
+			members = []
+			row = rowOf([block], stack)
 		}
-		row.push(block)
+		members.push(block)
 	}
-	if (row.length) rows.push(row)
+	if (members.length) rows.push(members)
 	return rows
 }
 
@@ -123,19 +137,15 @@ function packRows(
 	rowWidth: number,
 	stack: number,
 	obstacles: Rect[],
-): Map<string, Rect> {
-	const placed = new Map<string, Rect>()
+): PlacedColumn[] {
+	const placed: PlacedColumn[] = []
 	let y = 0
 	for (const row of shelfRows(blocks, rowWidth, stack)) {
 		let x = 0
 		let bottom = y
-		for (const column of rowColumns(row, stack)) {
+		for (const column of rowOf(row, stack).columns) {
 			const spot = clearOf({ x, y, ...sizeOf(column) }, obstacles)
-			let top = y
-			for (const block of column.blocks) {
-				placed.set(block.id, { x: spot.x, y: top, ...sizeOf(block) })
-				top += block.height + PACK_GAP
-			}
+			placed.push({ ...spot, blocks: column.blocks })
 			x = spot.x + column.width + PACK_GAP
 			bottom = Math.max(bottom, y + column.height)
 		}
@@ -178,11 +188,11 @@ export function packBlocks(
 	}
 	const tries = [...widths].flatMap((width) =>
 		[0, width / aspect, Infinity].map((stack) => {
-			const placed = packRows(blocks, width, stack, obstacles)
-			const bounds = boundsOf([...placed.values()])
+			const bounds = boundsOf(packRows(blocks, width, stack, obstacles))
 			const aspectRatio = bounds.width / Math.max(bounds.height, 1) / aspect
 			return {
-				placed,
+				width,
+				stack,
 				score: Math.abs(Math.log(aspectRatio)),
 				area: bounds.width * bounds.height,
 			}
@@ -193,8 +203,13 @@ export function packBlocks(
 		.filter((t) => t.score <= closest + ASPECT_TOLERANCE)
 		.reduce((a, b) => (b.area < a.area ? b : a))
 	const positions = new Map<string, DiagramPosition>()
-	for (const [id, rect] of best.placed)
-		positions.set(id, { x: rect.x, y: rect.y })
+	for (const column of packRows(blocks, best.width, best.stack, obstacles)) {
+		let top = column.y
+		for (const block of column.blocks) {
+			positions.set(block.id, { x: column.x, y: top })
+			top += block.height + PACK_GAP
+		}
+	}
 	return positions
 }
 

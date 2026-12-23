@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { present } from './fixtures/present'
 import { tableView } from './fixtures/diagramNodes'
+import {
+	LINKED_PLACES,
+	LONE_PLACES,
+	MIXED_PLACES,
+} from './fixtures/diagramPlaces'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
 import { ownValue } from '../app/build/utils/values'
 import {
@@ -104,6 +109,33 @@ const APP: SchemaSummary = {
 		]),
 	],
 }
+
+/** A table, and `count` others that point at it. */
+function star(name: string, count: number, step: number): Table[] {
+	const points = Array.from({ length: count }, (_, i) =>
+		table(`${name}_${i}`, 1 + ((i * step) % 5), [to('center_id', name)]),
+	)
+	return [table(name, 2), ...points]
+}
+
+/** `count` tables, each pointing at the one before. */
+function chain(name: string, count: number): Table[] {
+	return Array.from({ length: count }, (_, i) =>
+		table(`${name}_${i}`, 2, i ? [to('previous_id', `${name}_${i - 1}`)] : []),
+	)
+}
+
+/** Groups of several widths and heights, so that some stack beside others. */
+const LINKED = [
+	...star('account', 5, 3),
+	...star('order', 4, 2),
+	...chain('step', 2),
+	...chain('page', 4),
+]
+/** Three of the short tables stacked are exactly as high as a tall one. */
+const LONE = Array.from({ length: 22 }, (_, i) =>
+	table(`lone_${String(i).padStart(2, '0')}`, i % 4 ? 1 : 12),
+)
 
 const tableOf = (name: string) =>
 	present(
@@ -281,6 +313,22 @@ describe('diagram layout', () => {
 		expect(packed.get('short2')?.y).toBe(100 + PACK_GAP)
 		expect(packed.get('short3')?.y).toBe(2 * (100 + PACK_GAP))
 	})
+})
+
+describe('the place of every table of a schema', () => {
+	it.each([
+		['with relations', LINKED, LINKED_PLACES],
+		['without relations', LONE, LONE_PLACES],
+		['with both', [...LINKED, ...LONE], MIXED_PLACES],
+	])(
+		'stays the same %s, where a row measured wrong moves some',
+		(_, tables, places) => {
+			const laid = Object.entries(layOutSchema({ ...APP, tables }).tables)
+			expect(
+				Object.fromEntries(laid.map(([name, { x, y }]) => [name, [x, y]])),
+			).toEqual(places)
+		},
+	)
 })
 
 describe('folded tables', () => {
