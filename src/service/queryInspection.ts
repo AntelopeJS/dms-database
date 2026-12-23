@@ -8,17 +8,9 @@ import {
   StagedObject,
 } from "@antelopejs/interface-database/common";
 import { CROSS_INSTANCE_SENTINEL } from "../types/constants";
-import { isNumber, isObject, isString } from "../utils/guards";
+import { isNumber, isObject, isRecord, isString } from "../utils/guards";
 import { OWN_DATABASE } from "./database";
 import { listSchemaInstances } from "./introspect";
-
-const MUTATING_STAGES = ["insert", "update", "replace", "delete"] as const;
-
-function isMutatingStage(
-  name: string,
-): name is (typeof MUTATING_STAGES)[number] {
-  return MUTATING_STAGES.some((mutating) => mutating === name);
-}
 
 export type QueryOperation =
   | "read"
@@ -39,10 +31,33 @@ export interface DryRunResult extends QueryTarget {
   operation: QueryOperation;
   /**
    * Rows the write would touch: the documents an insert carries, or the rows
-   * its selection matches. Null when the write is nested in another stage and
-   * cannot be measured on its own.
+   * its selection matches. Null when they are not measured: the write is
+   * nested in another stage, creates or removes an instance, or is an atomic
+   * mutation, which depends on the row's revision.
    */
   rows: number | null;
+}
+
+function writeOf(stage: QueryStage): QueryOperation | undefined {
+  switch (stage.stage) {
+    case "insert":
+    case "update":
+    case "replace":
+    case "delete":
+      return stage.stage;
+    case "createInstance":
+      return "insert";
+    case "destroyInstance":
+      return "delete";
+    case "atomicMutation": {
+      const request: unknown = stage.args[1];
+      return isRecord(request) && request.type === "update"
+        ? "update"
+        : "delete";
+    }
+    default:
+      return undefined;
+  }
 }
 
 function optionId(
@@ -80,13 +95,26 @@ export function readQueryTarget(root: StagedObject): QueryTarget {
   };
 }
 
+/** Where a query writes: its target, with the instance it creates or removes. */
+export function readWriteTarget(root: StagedObject): QueryTarget {
+  const target = readQueryTarget(root);
+  const lifecycle = root
+    .build()
+    .find(
+      ({ stage }) => stage === "createInstance" || stage === "destroyInstance",
+    );
+  return lifecycle
+    ? { ...target, instance: instanceLabel(optionId(lifecycle)) ?? "" }
+    : target;
+}
+
 /** Whether any stage of the chain, or of a query it embeds, writes. */
 export function containsMutation(root: StagedObject): boolean {
   return root
     .build()
     .some(
       (stage) =>
-        isMutatingStage(stage.stage) ||
+        writeOf(stage) !== undefined ||
         stage.args.some((arg) => IsStagedObject(arg) && containsMutation(arg)),
     );
 }
@@ -96,11 +124,8 @@ export function containsMutation(root: StagedObject): boolean {
  * a write nested in another stage, else `read`.
  */
 export function operationOf(root: StagedObject): QueryOperation {
-  const stage = root
-    .build()
-    .find((candidate) => isMutatingStage(candidate.stage));
-  if (stage && isMutatingStage(stage.stage)) return stage.stage;
-  return containsMutation(root) ? "update" : "read";
+  const [operation] = root.build().flatMap((stage) => writeOf(stage) ?? []);
+  return operation ?? (containsMutation(root) ? "update" : "read");
 }
 
 /** The query a non-empty chain of stages describes. */
@@ -130,27 +155,33 @@ function insertedDocuments(stage: QueryStage): number {
   return Array.isArray(documents) ? documents.length : 1;
 }
 
+async function countWritten(root: StagedObject): Promise<number | null> {
+  const stages = root.build();
+  const index = stages.findIndex((stage) => writeOf(stage) !== undefined);
+  if (index < 0) return containsMutation(root) ? null : 0;
+  const stage = stages[index];
+  switch (stage.stage) {
+    case "insert":
+      return insertedDocuments(stage);
+    case "update":
+    case "replace":
+    case "delete":
+      return countSelected(stages.slice(0, index));
+    default:
+      return null;
+  }
+}
+
 /**
  * Measures what a query would write without writing: the operation of its
  * first mutating stage and the rows that stage would touch.
  */
 export async function dryRun(root: StagedObject): Promise<DryRunResult> {
-  const stages = root.build();
-  const target = readQueryTarget(root);
-  const index = stages.findIndex((stage) => isMutatingStage(stage.stage));
-  const stage = stages[index];
-  if (index < 0 || !isMutatingStage(stage.stage)) {
-    const nested = containsMutation(root);
-    return nested
-      ? { ...target, operation: "update", rows: null }
-      : { ...target, operation: "read", rows: 0 };
-  }
-  const operation = stage.stage;
-  const rows =
-    operation === "insert"
-      ? insertedDocuments(stage)
-      : await countSelected(stages.slice(0, index));
-  return { ...target, operation, rows };
+  return {
+    ...readWriteTarget(root),
+    operation: operationOf(root),
+    rows: await countWritten(root),
+  };
 }
 
 /**

@@ -288,6 +288,65 @@ function procedureWriteTests(): void {
   });
 }
 
+function procedureInstanceTests(): void {
+  it("ignores the rows of an instance a procedure removes, and still fires on what a person changes in the other instances and in one it creates", async () => {
+    await schema.createInstance("closing").run();
+    await schema
+      .instance("closing")
+      .table("rows")
+      .insert({ _id: "c1", name: "closing" })
+      .run();
+    const queryIds = [
+      await saveQuery("close", schema.destroyInstance("closing")),
+      await saveQuery("open", schema.createInstance("opening")),
+    ];
+    const events: Emitted[] = [];
+    const handle = await watch(
+      { schema: SCHEMA, table: "rows", allInstances: true },
+      events,
+    );
+    const origin = {
+      procedureId: "proc-instances",
+      procedureName: "Instances",
+      runId: "run-instances",
+      chain: [],
+    };
+    try {
+      for (const queryId of queryIds) {
+        await runUnder(origin, () =>
+          runSavedQueryAction.execute(
+            { queryId, allowWrite: true },
+            ctxOf("proc-instances", "run-instances"),
+          ),
+        );
+      }
+      await schema
+        .instance("opening")
+        .table("rows")
+        .insert({ _id: "n1", name: "by hand" })
+        .run();
+      await schema
+        .instance()
+        .table("rows")
+        .insert({ _id: "n2", name: "by hand" })
+        .run();
+      await until(events, 2);
+      await delay(500);
+      assert.deepEqual(
+        events.map(({ type, instance }) => ({ type, instance })),
+        [
+          { type: "insert", instance: "opening" },
+          { type: "insert", instance: "" },
+        ],
+      );
+    } finally {
+      await tableWatchTrigger.deactivate(handle);
+      await schema.destroyInstance("opening").run();
+      await schema.instance().table("rows").get("n2").delete().run();
+    }
+  });
+}
+
 describe("[integration] the table watch", function () {
   this.timeout(30_000);
 
@@ -347,6 +406,10 @@ describe("[integration] the table watch", function () {
 
   describe("on instances", () => {
     instanceWatchTests();
+  });
+
+  describe("on instances a procedure creates or removes", () => {
+    procedureInstanceTests();
   });
 
   describe("on changes a procedure makes", () => {

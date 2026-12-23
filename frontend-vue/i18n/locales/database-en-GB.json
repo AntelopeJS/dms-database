@@ -742,7 +742,7 @@
 					"description": "Runs a query saved in the database console on the project's database. A query that writes runs only when allowed; a test run measures a write without making it",
 					"fields": {
 						"queryId": "Id of a query saved in the database console",
-						"allowWrite": "Lets a query that inserts, updates, replaces or deletes run; without it such a query fails the step",
+						"allowWrite": "Lets a query that inserts, updates, replaces or deletes rows, or creates or removes an instance, run; without it such a query fails the step",
 						"maxRows": "Rows returned at most, 1 to 1000"
 					},
 					"outputs": {

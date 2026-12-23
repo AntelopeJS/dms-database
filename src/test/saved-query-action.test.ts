@@ -176,3 +176,43 @@ describe("[integration] the run saved query action", () => {
     assert.equal(await historyRows(), before);
   });
 });
+
+describe("[integration] the run saved query action on an instance", () => {
+  after(() => schema.destroyInstance("eu").run());
+
+  it("creates and removes an instance only with allowWrite, and changes neither in a test run", async () => {
+    const instances = () => schema.listInstances().run();
+    const create = await save("open eu", schema.createInstance("eu"));
+    const destroy = await save("close eu", schema.destroyInstance("eu"));
+    const steps = [
+      { queryId: create, name: "open eu", operation: "insert", after: ["eu"] },
+      { queryId: destroy, name: "close eu", operation: "delete", after: [] },
+    ];
+    for (const { queryId, name, operation, after } of steps) {
+      const before = await instances();
+      const refusal = {
+        message: `Saved query "${name}" writes: turn on Allow write to run it`,
+      };
+      await assert.rejects(
+        runSavedQueryAction.execute({ queryId }, CTX),
+        refusal,
+      );
+      await assert.rejects(dryRunOf({ queryId }), refusal);
+      const measured = await dryRunOf({ queryId, allowWrite: true });
+      assert.equal(measured.operation, operation);
+      assert.equal(measured.mutation, true);
+      assert.equal(measured.simulated, true);
+      assert.equal(measured.rowCount, null);
+      assert.deepEqual(await instances(), before);
+
+      const answer = await runSavedQueryAction.execute(
+        { queryId, allowWrite: true },
+        CTX,
+      );
+      assert.equal(answer.operation, operation);
+      assert.equal(answer.mutation, true);
+      assert.equal(answer.simulated, false);
+      assert.deepEqual(await instances(), after);
+    }
+  });
+});
