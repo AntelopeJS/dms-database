@@ -1,12 +1,8 @@
 <script setup lang="ts">
-import type { TableColumn } from '@nuxt/ui'
 import { useClipboard } from '@vueuse/core'
-import { isNumber, isObject, isScalar, ownValue } from '../build/utils/values'
+import { isNumber, ownValue } from '../build/utils/values'
 import { downloadText, resultColumns, toCsv } from '../build/query/csv'
-import {
-	filledColumns,
-	numericColumns as numericOnly,
-} from '../build/query/tableColumns'
+import { renderCell } from '../build/query/tableColumns'
 import { latestOrderField } from '../build/query/examples'
 import {
 	closestName,
@@ -14,11 +10,7 @@ import {
 	type UnknownKind,
 	type UnknownName,
 } from '../build/query/runs'
-import {
-	describeTarget,
-	rowInstance,
-	type QueryTarget,
-} from '../build/query/target'
+import { describeTarget, type QueryTarget } from '../build/query/target'
 import type { SchemaSummary } from '../build/composables/useDatabaseSchemas'
 import type { ExecuteResult } from '../build/composables/useQueryStore'
 import {
@@ -26,14 +18,9 @@ import {
 	tableAccess,
 	tableLink,
 } from '../build/utils/databaseLinks'
+import QueryResultTable from '../build/components/QueryResultTable.vue'
 
 type ResultMode = 'table' | 'json' | 'chart'
-
-type ResultRow = ExecuteResult['rows'][number]
-
-function isRowId(value: unknown): value is string | number {
-	return typeof value === 'string' || typeof value === 'number'
-}
 
 export interface QueryFailure {
 	message: string
@@ -100,80 +87,11 @@ const modeItems = computed(() => [
 
 const rows = computed(() => props.result?.rows ?? [])
 const columns = computed(() => resultColumns(rows.value))
-const tableColumns = computed(() => filledColumns(rows.value, columns.value))
-const rightAligned = computed(
-	() => new Set(numericOnly(rows.value, tableColumns.value)),
-)
 const targetLabel = computed(() => describeTarget(props.target))
-
-function renderCell(value: unknown): string {
-	if (isObject(value)) return JSON.stringify(value)
-	if (isScalar(value)) return String(value)
-	return 'null'
-}
 
 const browsable = computed(() =>
 	Boolean(props.target.schema && props.target.table),
 )
-
-function rowLink(row: ResultRow): string | null {
-	const id = row._id
-	if (!browsable.value || !isRowId(id)) return null
-	const instance = rowInstance(props.target, row)
-	if (instance === null) return null
-	return tableLink('data', {
-		schema: props.target.schema ?? '',
-		table: props.target.table ?? '',
-		instance: instance || undefined,
-		match: { field: '_id', value: String(id) },
-	})
-}
-
-const RESULT_LINK_COLUMN = '__result_link'
-const RESULT_META = {
-	class: {
-		tr: 'group/result border-default/60 hover:bg-elevated/40 border-b-thin last:border-0',
-	},
-}
-const RESULT_UI = {
-	root: 'overflow-visible',
-	base: 'w-full text-sm',
-	thead: 'bg-elevated sticky top-0',
-	tbody: 'divide-y-0',
-	th: 'text-dimmed h-auto bg-transparent px-3 py-2 font-label text-xs font-semibold tracking-normal whitespace-nowrap normal-case first:ps-3 last:pe-3',
-	td: 'h-auto max-w-80 truncate px-3 py-1.5 font-label text-xs whitespace-nowrap first:ps-3 last:pe-3',
-}
-
-const resultTable = computed<TableColumn<ResultRow>[]>(() => [
-	...tableColumns.value.map((column): TableColumn<ResultRow> => ({
-		id: column,
-		header: column,
-		accessorFn: (row) => ownValue(row, column),
-		cell: ({ row }) => renderCell(ownValue(row.original, column)),
-		meta: {
-			class: {
-				th: rightAligned.value.has(column) ? 'text-right' : '',
-				td: ({ row }) => {
-					const value = ownValue(row.original, column)
-					return [
-						value === null || value === undefined
-							? 'text-dimmed'
-							: 'text-toned',
-						isNumber(value) ? 'text-right tabular-nums' : '',
-					].join(' ')
-				},
-			},
-		},
-	})),
-	...(browsable.value
-		? [
-				{
-					id: RESULT_LINK_COLUMN,
-					meta: { class: { th: 'w-8', td: 'px-1 py-0 last:pe-1' } },
-				},
-			]
-		: []),
-])
 
 const tableBrowserLink = computed(() =>
 	browsable.value && props.target.instance !== '*'
@@ -503,25 +421,7 @@ const suggestion = computed(() => {
 			</div>
 
 			<div v-else-if="mode === 'table'" class="max-h-112 overflow-auto">
-				<UTable
-					:data="rows"
-					:columns="resultTable"
-					:meta="RESULT_META"
-					:ui="RESULT_UI"
-				>
-					<template #[`${RESULT_LINK_COLUMN}-cell`]="{ row }">
-						<ULink
-							v-if="rowLink(row.original)"
-							:to="rowLink(row.original) ?? undefined"
-							raw
-							class="text-default hover:bg-elevated hover:text-highlighted outline-inverted/25 inline-flex size-6 items-center justify-center rounded-sm text-xs opacity-0 transition group-hover/result:opacity-100 focus-visible:opacity-100 focus-visible:outline-3 active:scale-[0.98]"
-							:aria-label="t('dms_database.query.result.open_row')"
-							:title="t('dms_database.query.result.open_row')"
-						>
-							<UIcon name="i-ph-arrow-square-out" class="size-3.5 shrink-0" />
-						</ULink>
-					</template>
-				</UTable>
+				<QueryResultTable :rows="rows" :columns="columns" :target="target" />
 			</div>
 
 			<pre

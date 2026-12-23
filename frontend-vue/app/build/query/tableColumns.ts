@@ -1,4 +1,10 @@
-import { type CellRow, type CellValue, isNumber } from '../utils/values'
+import {
+	type CellRow,
+	type CellValue,
+	isNumber,
+	isObject,
+	isScalar,
+} from '../utils/values'
 
 function isEmpty(value: CellValue | undefined): boolean {
 	return value === null || value === undefined
@@ -23,4 +29,10 @@ export function numericColumns(rows: CellRow[], columns: string[]): string[] {
 			rows.some((row) => isNumber(row[column])) &&
 			rows.every((row) => isEmpty(row[column]) || isNumber(row[column])),
 	)
+}
+
+export function renderCell(value: unknown): string {
+	if (isObject(value)) return JSON.stringify(value)
+	if (isScalar(value)) return String(value)
+	return 'null'
 }

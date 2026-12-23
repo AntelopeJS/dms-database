@@ -54,7 +54,9 @@ const { schemas, ready: schemasRead } = useDatabaseSchemas()
 
 const source = ref('')
 const executing = ref(false)
-const result = ref<Awaited<ReturnType<typeof store.executeQuery>> | null>(null)
+const result = shallowRef<Awaited<
+	ReturnType<typeof store.executeQuery>
+> | null>(null)
 const failure = ref<QueryFailure | null>(null)
 const target = ref<QueryTarget>({})
 const loadedSaved = ref<SavedQuery | null>(null)
