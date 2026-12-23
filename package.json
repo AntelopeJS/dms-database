@@ -24,6 +24,8 @@
     "!dist/test",
     "!dist/.tsbuildinfo",
     "frontend-vue",
+    "!frontend-vue/.dms-types*",
+    "!frontend-vue/tsconfig.json",
     "skills"
   ],
   "main": "dist/index.js",
