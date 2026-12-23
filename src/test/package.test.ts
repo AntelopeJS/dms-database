@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { isRecord, isString } from "../utils/guards";
 import {
   type Json,
+  packedAmong,
   packModule,
   type PackedModule,
   repositoryJson,
@@ -42,6 +43,17 @@ function emptyTexts(locale: Json, keys: readonly string[]): string[] {
 
 function packedPath(value: Json | undefined): string {
   return isString(value) ? value.replace(/^\.\//, "") : "(not a path)";
+}
+
+function generatedTypes(): string {
+  const script = pick(
+    repositoryJson("frontend-vue/package.json"),
+    "scripts",
+    "types",
+  );
+  const folder = isString(script) ? /--out (\S+)/.exec(script)?.[1] : undefined;
+  assert.ok(folder, "the types script of the layer names the folder it writes");
+  return folder;
 }
 
 describe("Package", () => {
@@ -102,6 +114,20 @@ describe("Package", () => {
         [],
       );
     });
+
+    it("leaves out the types a frontend lint writes, and the config that extends them", () => {
+      const types = generatedTypes();
+      assert.deepEqual(
+        packedAmong([
+          "frontend-vue/dms.frontend.ts",
+          "frontend-vue/tsconfig.json",
+          `${types}/tsconfig.json`,
+          `${types}.next/tsconfig.json`,
+          `${types}.previous/tsconfig.json`,
+        ]),
+        ["frontend-vue/dms.frontend.ts"],
+      );
+    }).timeout(120_000);
   });
 
   it("both locales hold the same texts, none empty", () => {

@@ -1,6 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import {
   isBoolean,
   isFiniteNumber,
@@ -66,11 +74,10 @@ export function repositoryJson(file: string): Json {
   return parseJson(repositoryText(file), file);
 }
 
-/** What `npm pack` would put in the tarball, listed without writing it, and the manifest it packs. */
-export function packModule(): PackedModule {
+function packedFiles(directory: string): string[] {
   const report = parseJson(
     execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], {
-      cwd: REPOSITORY,
+      cwd: directory,
       encoding: "utf8",
       shell: process.platform === "win32",
     }),
@@ -78,8 +85,35 @@ export function packModule(): PackedModule {
   );
   const entry = isJsonArray(report) ? report.at(0) : undefined;
   const listed = isRecord(entry) ? entry["files"] : undefined;
-  const files = (isJsonArray(listed) ? listed : []).flatMap((file) =>
+  return (isJsonArray(listed) ? listed : []).flatMap((file) =>
     isRecord(file) && isString(file["path"]) ? [file["path"]] : [],
   );
-  return { files, manifest: repositoryJson("package.json") };
+}
+
+/** What `npm pack` would put in the tarball, listed without writing it, and the manifest it packs. */
+export function packModule(): PackedModule {
+  return {
+    files: packedFiles(REPOSITORY),
+    manifest: repositoryJson("package.json"),
+  };
+}
+
+/**
+ * The files `npm pack` would keep, with this module's manifest, of a folder that holds only them.
+ *
+ * @param files The paths of the files, from the root of the folder
+ */
+export function packedAmong(files: readonly string[]): string[] {
+  const folder = mkdtempSync(join(tmpdir(), "dms-database-pack-"));
+  try {
+    cpSync(join(REPOSITORY, "package.json"), join(folder, "package.json"));
+    for (const file of files) {
+      mkdirSync(join(folder, dirname(file)), { recursive: true });
+      writeFileSync(join(folder, file), "");
+    }
+    const packed = packedFiles(folder);
+    return files.filter((file) => packed.includes(file));
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 }
