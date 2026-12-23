@@ -87,9 +87,11 @@ export function useDiagramDrag({
 			if (dragged.type === TABLE_NODE_TYPE) tableMoved(dragged, from)
 			else if (dragged.type === NOTE_NODE_TYPE) noteMoved(dragged, from)
 		}
-		selectedId.value = node.type === TABLE_NODE_TYPE ? node.id : null
 		if (node.type === NOTE_NODE_TYPE && !node.selected) selectNode(node.id)
-		render()
+		const dropped = node.type === TABLE_NODE_TYPE ? node.id : null
+		const selectionDraws = dropped !== selectedId.value
+		selectedId.value = dropped
+		if (!selectionDraws) render()
 	}
 
 	return { onNodeDragStart, onNodeDragStop }

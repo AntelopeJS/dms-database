@@ -352,12 +352,14 @@ interface MountNode {
 	props: MountProps
 	children: MountNode[]
 	parent: MountNode | null
+	getBoundingClientRect: () => { width: number; height: number }
 }
 
 const mountNode = (fields: Partial<MountNode>): MountNode => ({
 	props: {},
 	children: [],
 	parent: null,
+	getBoundingClientRect: () => ({ width: 0, height: 0 }),
 	...fields,
 })
 
