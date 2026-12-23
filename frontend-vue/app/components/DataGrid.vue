@@ -481,6 +481,7 @@ function openRow(index: number) {
 
 const ROW_NUMBER_COLUMN = '__row_number'
 const GRID_SORTING_OPTIONS = { manualSorting: true }
+const GRID_WATCH_OPTIONS = { deep: false }
 const GRID_META = { class: { tr: 'group/row' } }
 const GRID_UI = {
 	root: 'overflow-visible',
@@ -587,7 +588,9 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 		>
 			<UTable
 				v-if="visibleColumns.length > 0 && rows.length > 0"
+				v-memo="[rows, gridColumns, gridSorting]"
 				:data="rows"
+				:watch-options="GRID_WATCH_OPTIONS"
 				:columns="gridColumns"
 				:get-row-id="gridRowId"
 				:sorting="gridSorting"
