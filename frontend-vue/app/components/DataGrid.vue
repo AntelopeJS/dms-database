@@ -30,6 +30,7 @@ import type {
 } from '../build/composables/useDataBrowserGrid'
 import { DATABASE_PAGES, tableAccess } from '../build/utils/databaseLinks'
 import { type ColumnRole, isPrimaryKey } from '../build/utils/fieldTypes'
+import { cellPosition, provideCellStates } from '../build/data/cellStates'
 import {
 	DEFAULT_PRIMARY_KEY,
 	gridDataOf,
@@ -286,13 +287,13 @@ const editing = ref<{
 } | null>(null)
 const invalidReason = ref<string | null>(null)
 
-function stagedCell(row: GridRow, field: string) {
-	const rowId = rowIdOf(row)
+function stagedCell(rowId: string | null, field: string) {
 	return rowId === null ? undefined : staged.get(props.tab.id, rowId, field)
 }
+provideCellStates(focused, editing, invalidReason, stagedCell)
 
 function currentValue(row: GridRow, field: string): CellValue {
-	const cell = stagedCell(row, field)
+	const cell = stagedCell(rowIdOf(row), field)
 	return cell ? cell.after : ownValue(row, field)
 }
 
@@ -479,6 +480,7 @@ function openRow(index: number) {
 
 const ROW_NUMBER_COLUMN = '__row_number'
 const GRID_SORTING_OPTIONS = { manualSorting: true }
+const GRID_WATCH_OPTIONS = { deep: false }
 const GRID_META = { class: { tr: 'group/row' } }
 const GRID_UI = {
 	root: 'overflow-visible',
@@ -585,7 +587,9 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 		>
 			<UTable
 				v-if="visibleColumns.length > 0 && rows.length > 0"
+				v-memo="[rows, gridColumns, gridSorting]"
 				:data="rows"
+				:watch-options="GRID_WATCH_OPTIONS"
 				:columns="gridColumns"
 				:get-row-id="gridRowId"
 				:sorting="gridSorting"
@@ -631,19 +635,12 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 					#[`${column.name}-cell`]="{ row: { original: row, index: r } }"
 				>
 					<DataGridCell
-						:data-cell="`${r}:${c}`"
+						:position="cellPosition({ r, c })"
 						:column="column.name"
 						:value="row[column.name]"
-						:staged="stagedCell(row, column.name)"
+						:row-id="rowIdOf(row)"
 						:role="roleOf(column)"
 						:editable="isCellEditable(column.name, row)"
-						:editing="editing?.r === r && editing?.c === c"
-						:invalid="
-							editing?.r === r && editing?.c === c
-								? (invalidReason ?? undefined)
-								: undefined
-						"
-						:focused="focused?.r === r && focused?.c === c"
 						@select="focusCell(r, c)"
 						@start-edit="openEditorAt(r, c)"
 						@commit="commitCell"

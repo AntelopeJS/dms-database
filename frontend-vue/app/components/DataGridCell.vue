@@ -5,7 +5,7 @@ import {
 	draftText,
 	isStructured,
 } from '../build/data/cellValues'
-import type { StagedCell } from '../build/data/stagedEdits'
+import { CELL_STATES } from '../build/data/cellStates'
 import { READ_ONLY_REASON } from '../build/data/readOnlyReason'
 import {
 	type CellValue,
@@ -16,16 +16,15 @@ import {
 import type { ColumnRole } from '../build/utils/fieldTypes'
 
 const props = defineProps<{
+	/** Where the cell is in the page, as `cellPosition` writes it. */
+	position: string
+	/** The row's id, null when it holds none and takes no edit. */
+	rowId: string | null
 	/** The column's name, which names the editor for assistive technology. */
 	column: string
 	value: CellValue
-	staged?: StagedCell
 	role: ColumnRole
 	editable: boolean
-	editing: boolean
-	/** Why the draft was refused, shown under the editor. */
-	invalid?: string
-	focused: boolean
 }>()
 
 const emit = defineEmits<{
@@ -36,7 +35,11 @@ const emit = defineEmits<{
 }>()
 
 const readOnlyReason = inject(READ_ONLY_REASON, ref<string | null>(null))
-const shown = computed(() => (props.staged ? props.staged.after : props.value))
+const states = inject(CELL_STATES)
+const active = computed(() => states?.active.get(props.position))
+const editing = computed(() => active.value?.editing ?? false)
+const staged = computed(() => states?.staged(props.rowId, props.column))
+const shown = computed(() => (staged.value ? staged.value.after : props.value))
 const isNull = computed(() => shown.value === null || shown.value === undefined)
 const isEmptyText = computed(() => shown.value === '')
 const structured = computed(() => isStructured(shown.value))
@@ -59,19 +62,16 @@ const BOOLEAN_ITEMS = [
 ]
 const cancelling = ref(false)
 
-watch(
-	() => props.editing,
-	async (editing) => {
-		if (!editing) return
-		cancelling.value = false
-		if (isBoolean(shown.value)) boolDraft.value = shown.value
-		else draft.value = draftText(shown.value)
-		await nextTick()
-		const field = textInput.value?.inputRef
-		field?.focus()
-		field?.select()
-	},
-)
+watch(editing, async (isEditing) => {
+	if (!isEditing) return
+	cancelling.value = false
+	if (isBoolean(shown.value)) boolDraft.value = shown.value
+	else draft.value = draftText(shown.value)
+	await nextTick()
+	const field = textInput.value?.inputRef
+	field?.focus()
+	field?.select()
+})
 
 function commit(source: 'enter' | 'blur') {
 	if (cancelling.value) return
@@ -86,11 +86,12 @@ function cancel() {
 
 <template>
 	<div
+		:data-cell="position"
 		class="relative"
 		:class="[
-			invalid
+			active?.invalid
 				? 'ring-error ring-2 ring-inset'
-				: focused
+				: active?.focused
 					? 'ring-primary ring-2 ring-inset'
 					: '',
 			staged ? 'bg-warning/10' : editing ? 'bg-primary/5' : '',
@@ -131,17 +132,17 @@ function cancel() {
 				}"
 				:aria-label="$t('dms_database.data.grid.edit_cell', { column })"
 				:title="$t('dms_database.data.grid.null_hint')"
-				:aria-invalid="invalid ? true : undefined"
+				:aria-invalid="active?.invalid ? true : undefined"
 				@keydown.enter.prevent="commit('enter')"
 				@keydown.esc.stop="cancel"
 				@keydown.stop
 				@blur="commit('blur')"
 			/>
 			<span
-				v-if="invalid"
+				v-if="active?.invalid"
 				class="bg-error text-inverted text-2xs absolute top-full left-0 z-20 mt-1 rounded px-2 py-1 whitespace-nowrap shadow"
 			>
-				{{ invalid }}
+				{{ active.invalid }}
 			</span>
 		</template>
 		<div
