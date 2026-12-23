@@ -15,10 +15,8 @@ import {
 	withInstance,
 	type QueryTarget,
 } from '../query/target'
-import {
-	prepareQueryPayload,
-	QueryInputError,
-} from '../composables/useQueryRuntime'
+import { prepareQueryPayload } from '../composables/useQueryRuntime'
+import { QueryInputError } from '../query/interpreter'
 import type {
 	DryRunResult,
 	HistoryEntry,
@@ -190,11 +188,14 @@ function describeInputError(error: Error | null): QueryFailure {
 			durationMs: null,
 			unknown: { kind: 'schema', name: problem.schema },
 		}
-	const { place, detail } = problem
 	return {
-		message: place
-			? t('dms_database.query.errors.syntax_at', { ...place })
-			: t('dms_database.query.errors.syntax', { detail }),
+		message:
+			problem.kind === 'syntax'
+				? t('dms_database.query.errors.syntax_at', { ...problem.place })
+				: t('dms_database.query.errors.not_allowed', {
+						text: problem.text,
+						...problem.place,
+					}),
 		durationMs: null,
 	}
 }

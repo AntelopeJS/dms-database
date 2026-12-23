@@ -518,8 +518,8 @@
 				"confirm": "Clear history"
 			},
 			"errors": {
-				"syntax": "Syntax error: {detail}. Check parentheses, quotes and commas.",
 				"syntax_at": "Syntax error at line {line}, column {column}. Check parentheses, quotes and commas.",
+				"not_allowed": "“{text}” is not allowed here (line {line}, column {column}). A query starts from schemas and chains table operations.",
 				"unknown_schema": "Unknown schema “{schema}”."
 			}
 		},
