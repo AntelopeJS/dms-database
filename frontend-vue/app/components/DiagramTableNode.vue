@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { Handle, Position } from '@vue-flow/core'
+import { Handle } from '@vue-flow/core'
 import type { TableNodeData } from '../build/diagram/graph'
+import { columnHandles, TABLE_HANDLES } from '../build/diagram/graphModel'
 import {
 	COLUMN_ROLE_CLASSES,
 	type ColumnRole,
@@ -10,10 +11,6 @@ import {
 } from '../build/utils/fieldTypes'
 
 const props = defineProps<{ data: TableNodeData }>()
-
-const SIDES = ['left', 'right'] as const
-const KINDS = ['source', 'target'] as const
-const HANDLE_POSITIONS = { left: Position.Left, right: Position.Right } as const
 
 const relationTargets = computed(
 	() =>
@@ -39,6 +36,7 @@ const rows = computed(() =>
 			type: relation ? relation.toTable : type.label,
 			modifiers: columnModifiers(props.data.table.modifiers, name),
 			highlighted: props.data.highlighted.includes(name),
+			handles: columnHandles(props.data, name),
 		}
 	}),
 )
@@ -53,15 +51,7 @@ const rows = computed(() =>
 				: 'border-accented shadow-(--dms-control-shadow)',
 		]"
 	>
-		<template v-for="side in SIDES" :key="side">
-			<Handle
-				v-for="kind in KINDS"
-				:id="`__node__::${side}::${kind}`"
-				:key="kind"
-				:type="kind"
-				:position="HANDLE_POSITIONS[side]"
-			/>
-		</template>
+		<Handle v-for="handle in TABLE_HANDLES" :key="handle.id" v-bind="handle" />
 
 		<div
 			class="border-default border-b-thin flex h-9 items-center gap-2 pr-2.5 pl-3"
@@ -82,15 +72,11 @@ const rows = computed(() =>
 					row.highlighted ? 'bg-primary/10' : '',
 				]"
 			>
-				<template v-for="side in SIDES" :key="side">
-					<Handle
-						v-for="kind in KINDS"
-						:id="`${row.name}::${side}::${kind}`"
-						:key="kind"
-						:type="kind"
-						:position="HANDLE_POSITIONS[side]"
-					/>
-				</template>
+				<Handle
+					v-for="handle in row.handles"
+					:key="handle.id"
+					v-bind="handle"
+				/>
 				<UIcon
 					:name="row.icon"
 					class="size-3 shrink-0"

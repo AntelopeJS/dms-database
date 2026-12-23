@@ -120,6 +120,9 @@ function tableNodes(
 				tableName: table.name,
 				table,
 				highlighted,
+				targeted: inboundRelations(input.schema, table.name).map(
+					({ toField }) => toField,
+				),
 				selected: input.selectedId === id,
 				...shownColumns(input.schema, table, expanded),
 				expanded,

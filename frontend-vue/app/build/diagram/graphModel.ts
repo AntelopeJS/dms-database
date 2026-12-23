@@ -1,4 +1,4 @@
-import type { MarkerType } from '@vue-flow/core'
+import { type MarkerType, Position } from '@vue-flow/core'
 import type {
 	SchemaSummary,
 	TableSummary,
@@ -50,6 +50,8 @@ export interface TableNodeData {
 	table: TableSummary
 	/** Columns of the selected table's relations, drawn highlighted. */
 	highlighted: string[]
+	/** Columns the schema's relations point at: an arrow may end on them. */
+	targeted: string[]
 	/** Picked on the canvas, by a search or from a link. */
 	selected: boolean
 	/** The columns drawn, in the table's order: all of them when unfolded. */
@@ -262,6 +264,44 @@ export function nodeHeight(
 	const shown = shownColumns(schema, table, expanded)
 	const rows = shown.columns.length + (shown.foldable ? 1 : 0)
 	return NODE_HEIGHT_HEADER + rows * NODE_HEIGHT_PER_FIELD
+}
+
+const SIDES = { left: Position.Left, right: Position.Right }
+const HANDLE_TYPES = ['source', 'target'] as const
+
+/** A point of a table node an arrow starts or ends on. */
+interface TableHandle {
+	id: string
+	type: (typeof HANDLE_TYPES)[number]
+	position: Position
+}
+
+function handlesOf(base: string, types: readonly TableHandle['type'][]) {
+	return Object.entries(SIDES).flatMap(([side, position]) =>
+		types.map((type): TableHandle => ({
+			id: `${base}::${side}::${type}`,
+			type,
+			position,
+		})),
+	)
+}
+
+/** The handles of a table as a whole, for a relation whose column it lacks. */
+export const TABLE_HANDLES = handlesOf('__node__', HANDLE_TYPES)
+
+/** The handles of a column: none unless a relation starts or ends on it. */
+export function columnHandles(
+	{ table, targeted }: Pick<TableNodeData, 'table' | 'targeted'>,
+	column: string,
+): TableHandle[] {
+	const linked = {
+		source: table.relations.some(({ fromField }) => fromField === column),
+		target: targeted.includes(column),
+	}
+	return handlesOf(
+		column,
+		HANDLE_TYPES.filter((type) => linked[type]),
+	)
 }
 
 /** Column names of `table` that hold `needle`, as the search reads it. */
