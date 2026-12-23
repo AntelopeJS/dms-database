@@ -20,7 +20,7 @@ export const journeys = [
   {
     id: "a-query-returns-its-rows-in-the-order-it-asks",
     tag: "@smoke",
-    title: "a query chained on shop.products returns the rows the chain selects, in the order orderBy gives, with the row count, a duration, read-only and the target in the result header",
+    title: "a query chained on shop.products returns the rows the chain selects, in the order orderBy gives, or the records its callback writes, with the row count, a duration, read-only and the target in the result header",
     entryPoint: "/modules/database/query, Ctrl+Enter",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openConsole(ctx);
@@ -34,6 +34,10 @@ export const journeys = [
       await runSource(tab, 'schemas.shop.instance().table("products").orderBy("price", "desc").slice(0, 2)');
       const desc = await firstColumn(tab);
       await ctx.verify("descending and sliced", [check("the two dearest, dearest first", JSON.stringify(desc) === JSON.stringify(["sku_desk", "sku_chair"]), desc), check("the ascending run is in the page text only once the new one replaced it", !ascending.includes("2 rows"), "2 rows")]);
+      await runSource(tab, 'schemas.shop.instance("eu").table("orders").map((row) => ({ id: row.key("_id") }))');
+      const ids = await firstColumn(tab);
+      const mapped = await resultText(tab);
+      await ctx.verify("a record per row", [check("every order as its id alone", /^Result 80 rows\b/.test(mapped) && ids.length > 0 && ids.every((id) => /^eu_ord_\d+$/.test(id ?? "")), { ids: ids.slice(0, 3), result: mapped.slice(0, 160) })]);
       await runSource(tab, 'schemas.shop.instance().table("products").count()', { button: true });
       const count = await resultText(tab);
       await ctx.verify("count, run with the Run button", [check("one row holding 6", /1 row \d+ ms · read-only · shop\.products .*value 6\b/.test(count), count.slice(0, 200))]);
