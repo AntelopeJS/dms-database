@@ -11,6 +11,11 @@ export interface ExternalConnectionConfig {
 }
 
 export interface DmsDatabaseConfig {
+  /**
+   * The badges of the schemas, keyed by exact schema ID or by a pattern where `*` matches any run
+   * of characters. An exact key wins over a pattern, and the first matching pattern wins over the
+   * built-in labels.
+   */
   schemaLabels?: SchemaLabelOverrides;
   /**
    * The external connections the DMS maps tables from, keyed by connection id. A `null` entry
