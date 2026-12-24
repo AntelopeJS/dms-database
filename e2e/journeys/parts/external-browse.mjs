@@ -229,7 +229,7 @@ async function tabsAndRecents(ctx, tab) {
   await closeTabs(tab);
   const offered = await settle(() => recentEntries(tab), (entries) => entries.length === 1);
   await pickDatabase(tab, ERP, "Project database");
-  await tab.goto(`${DATA_PAGE}?schema=demo`);
+  await tab.goto(DATA_PAGE);
   const own = await settle(() => pageText(tab), (content) => /Pick a table to browse/.test(content));
   await ctx.verify("back on the project database", [
     check("the switcher names it and the access bar is gone", (await accessBar(tab)) === "" && /Database\s+This project\s+Project database/i.test(own), own),

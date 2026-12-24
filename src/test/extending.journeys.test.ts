@@ -291,6 +291,31 @@ async function tableWatch(): Promise<void> {
   }
 }
 
+async function projectFirst(): Promise<void> {
+  const answer = await call(owner, "GET", "/database/schemas");
+  const project = [SHOP, VAULT, PLAIN];
+  const platform = [
+    "dms-core",
+    "dms-database",
+    "dms-tenant",
+    "dms_automation",
+    "event-store-database",
+  ];
+  const listed = itemsAt(answer.body, "schemas")
+    .map((row) => textAt(row, "id"))
+    .filter((id) => [...project, ...platform].includes(id));
+  assert.deepEqual(
+    listed.slice(0, project.length),
+    project,
+    "the console opens on the first schema: the project's, in the order it registered them",
+  );
+  assert.deepEqual(
+    listed.slice(project.length).sort(),
+    platform,
+    "the platform's schemas stay in the list",
+  );
+}
+
 describe("[integration] extending journeys", function () {
   this.timeout(60_000);
 
@@ -310,6 +335,7 @@ describe("[integration] extending journeys", function () {
     "a-registered-schema-shows-its-tables-columns-indexes-relations-and-modifiers",
     introspection,
   );
+  it("the-project-schemas-are-listed-before-the-platform-ones", projectFirst);
   it(
     "the-table-watch-hands-a-procedure-each-insert-update-and-delete",
     tableWatch,
