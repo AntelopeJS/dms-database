@@ -13,7 +13,7 @@
 
 ## Versioning
 
-- `@antelopejs/dms-frontend` is capped below the next minor (`<0.12.0`), in `package.json`, `frontend-vue/package.json` (`engines`), `playground/package.json` and the README compatibility table. Move the four together.
+- `@antelopejs/dms-frontend` is capped below the next minor (`<0.15.0`), in `package.json`, `frontend-vue/package.json` (`engines`), `playground/package.json` and the README compatibility table. Move the four together.
 - The release commit writes `CHANGELOG.md`. Upgrade notes for that version follow in a separate `docs(changelog)` pull request, under `### Upgrade notes`.
 
 ## Tests
