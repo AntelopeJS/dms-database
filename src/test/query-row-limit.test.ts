@@ -108,10 +108,6 @@ const QUERIES: [string, () => ConsoleQuery][] = [
     "a filter over the cap",
     () => items().filter((row) => row.key("rank").ne(0)),
   ],
-  [
-    "a filter under the cap",
-    () => items().filter((row) => row.key("rank").eq(3)),
-  ],
   ["the query's own slice", () => items().orderBy("rank").slice(100, 1200)],
   ["a projection", () => items().orderBy("rank").pluck("_id", "label")],
 ];
@@ -137,6 +133,18 @@ describe("[integration] query console row limit", () => {
       );
     });
   }
+
+  it("answers every row of an unsorted filter under the cap, in any order", async () => {
+    const query = () => items().filter((row) => row.key("rank").eq(3));
+    const before = await answerBefore(query());
+    const { answer, mostRowsRead } = await answerNow(query());
+    assert.deepEqual(
+      { ...answer, rows: new Set(answer.rows) },
+      { ...before, rows: new Set(before.rows) },
+    );
+    assert.equal(answer.rows.length, before.rows.length);
+    assert.equal(mostRowsRead, before.rowCount);
+  });
 
   it("keeps the total of a cut result in the run's history", async () => {
     await answerNow(items());

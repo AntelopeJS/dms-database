@@ -81,18 +81,19 @@
     "@antelopejs/interface-database": "~0.4.6",
     "@antelopejs/interface-database-catalog": "~0.1.1",
     "@antelopejs/interface-database-decorators": "~0.6.0",
-    "@antelopejs/interface-dms": "~0.21.5"
+    "@antelopejs/interface-dms": "~0.22.0"
   },
   "devDependencies": {
     "@antelopejs/core": "~1.26.0",
-    "@antelopejs/dms": "~0.31.13",
-    "@antelopejs/dms-automation": "~0.17.0",
+    "@antelopejs/dms": "~0.32.0",
+    "@antelopejs/dms-automation": "~0.18.0",
     "@antelopejs/dms-eslint-plugin": "~0.0.4",
     "@antelopejs/dms-frontend": "~0.13.3",
+    "@antelopejs/event-store-database": "~0.1.0",
     "@antelopejs/interface-data-api": "~0.9.2",
-    "@antelopejs/mongodb": "~1.9.0",
+    "@antelopejs/mongodb": "~1.9.4",
     "@antelopejs/tooling-configs": "~0.11.4",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "~1.66.0",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
     "@types/node": "^24.19.5",
@@ -115,6 +116,9 @@
   "optionalDependencies": {
     "@antelopejs/interface-dms-automation": "~0.7.5",
     "@antelopejs/interface-dms-builder": "~0.8.0"
+  },
+  "engines": {
+    "node": ">=24"
   },
   "packageManager": "pnpm@10.34.10",
   "antelopeJs": {

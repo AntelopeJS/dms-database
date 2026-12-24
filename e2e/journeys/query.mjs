@@ -142,21 +142,27 @@ export const journeys = [
     entryPoint: "/modules/database/query",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openConsole(ctx);
+      const schemas = list((await db(ctx, "schemas", "GET", "/schemas")).body, "schemas");
+      const schema = schemas.find((candidate) => list(candidate, "tables").length > 1);
+      const id = text(schema, "id");
+      const [sampled, counted] = list(schema, "tables").map((table) => text(table, "name"));
+      const sample = `First 10 rows of ${id}.${sampled}`;
+      const total = `Count ${id}.${counted}`;
       const body = flat(await tab.page.locator("body").innerText());
-      await ctx.verify("the examples", [check("Run a query to see results and the two examples", body.includes("Run a query to see results") && body.includes("First 10 rows of demo.tags") && body.includes("Count demo.posts"), body.slice(-300))]);
-      await tab.page.getByRole("button", { name: "First 10 rows of demo.tags" }).click();
+      await ctx.verify("the examples", [check("Run a query to see results and the two examples", body.includes("Run a query to see results") && body.includes(sample) && body.includes(total), body.slice(-300))]);
+      await tab.page.getByRole("button", { name: sample }).click();
       await tab.page.waitForTimeout(1000);
       const filled = await editorText(tab);
       await runSource(tab, filled, { button: true });
       const first = await resultText(tab);
-      await ctx.verify("the first example", [check("its query is in the editor", filled.includes('schemas.demo.instance().table("tags")') && filled.includes("slice(0, 10)"), filled), check("the three tags", /^Result 3 rows \d+ ms · read-only · demo\.tags/.test(first), first.slice(0, 160))]);
+      await ctx.verify("the first example", [check("its query is in the editor", filled.includes(`.instance().table("${sampled}")`) && filled.includes("slice(0, 10)"), filled), check("its table answers", /^Result \d+ rows? \d+ ms · read-only/.test(first) && first.includes(`${id}.${sampled}`), first.slice(0, 160))]);
       await tab.page.getByRole("button", { name: "New", exact: true }).click();
       await tab.page.waitForTimeout(500);
-      await tab.page.getByRole("button", { name: "Count demo.posts" }).click();
+      await tab.page.getByRole("button", { name: total }).click();
       await tab.page.waitForTimeout(1000);
       await runSource(tab, await editorText(tab), { button: true });
       const count = await resultText(tab);
-      await ctx.verify("the second example runs", [check("a count of 3", /1 row \d+ ms · read-only · demo\.posts .*value 3\b/.test(count), count.slice(0, 200))]);
+      await ctx.verify("the second example runs", [check("one count of its table", /1 row \d+ ms · read-only/.test(count) && count.includes(`${id}.${counted}`) && /value \d+\b/.test(count), count.slice(0, 200))]);
     },
   },
   {
