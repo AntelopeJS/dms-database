@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.13.0
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.12.2...v0.13.0)
+
+### 🚀 Enhancements
+
+- **query:** The console interprets queries ([#381](https://github.com/AntelopeJS/dms-database/pull/381))
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#387](https://github.com/AntelopeJS/dms-database/pull/387))
+
+### 🔥 Performance
+
+- **data:** Render only the cells of the grid that change ([#377](https://github.com/AntelopeJS/dms-database/pull/377))
+- **diagram:** Draw only the tables and arrows in view ([#376](https://github.com/AntelopeJS/dms-database/pull/376))
+- **diagram:** Measure a row of tables once as they join it ([#379](https://github.com/AntelopeJS/dms-database/pull/379))
+- **diagram:** Draw the diagram once per drop ([#384](https://github.com/AntelopeJS/dms-database/pull/384))
+- **diagram:** Redraw only what a drop changes ([#385](https://github.com/AntelopeJS/dms-database/pull/385))
+
+### 🩹 Fixes
+
+- **package:** Leave the generated frontend types out of the npm package ([#380](https://github.com/AntelopeJS/dms-database/pull/380))
+- **query:** Count instance operations as writes ([#382](https://github.com/AntelopeJS/dms-database/pull/382))
+- **query:** Run callbacks that return a record ([#383](https://github.com/AntelopeJS/dms-database/pull/383))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#378](https://github.com/AntelopeJS/dms-database/pull/378))
+
+### 🏡 Chore
+
+- Org performance gains ([#373](https://github.com/AntelopeJS/dms-database/pull/373))
+- **lint:** Drop the suppression budgets already at zero ([#374](https://github.com/AntelopeJS/dms-database/pull/374))
+- **deps:** Update antelopejs packages ([#375](https://github.com/AntelopeJS/dms-database/pull/375))
+
+#### ⚠️ Breaking Changes
+
+- **query:** The console interprets queries ([#381](https://github.com/AntelopeJS/dms-database/pull/381))
+- **query:** Count instance operations as writes ([#382](https://github.com/AntelopeJS/dms-database/pull/382))
+- Run on dms 0.32.0 and interface-dms 0.22.0 ([#387](https://github.com/AntelopeJS/dms-database/pull/387))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.12.2
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.12.1...v0.12.2)
