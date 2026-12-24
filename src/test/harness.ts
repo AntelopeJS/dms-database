@@ -85,6 +85,13 @@ export default defineConfig({
     mongodb: {
       source: { type: "local", path: "node_modules/@antelopejs/mongodb" },
     },
+    "event-store-database": {
+      source: {
+        type: "local",
+        path: "node_modules/@antelopejs/event-store-database",
+      },
+      importOverrides: [{ interface: DATABASE, source: "mongodb" }],
+    },
     "dms-automation": {
       source: {
         type: "package",
@@ -126,7 +133,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "1.8.1",
+        version: "1.9.0",
       },
       config: {
         servers: [{ protocol: "http", host: "127.0.0.1", port: API_PORT }],

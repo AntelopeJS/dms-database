@@ -105,7 +105,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/dms",
-        version: "0.31.16",
+        version: "0.32.0",
       },
       importOverrides: ownDatabase(),
       config: {
@@ -134,6 +134,13 @@ export default defineConfig({
       },
       importOverrides: [],
       disabledExports: [],
+    },
+    "event-store-database": {
+      source: {
+        type: "local",
+        path: "../../node_modules/@antelopejs/event-store-database",
+      },
+      importOverrides: ownDatabase(),
     },
     "auth-jwt": {
       source: {
@@ -170,7 +177,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "1.8.1",
+        version: "1.9.0",
       },
       config: {
         servers: [{ protocol: "http", port: preferredApiPort }],

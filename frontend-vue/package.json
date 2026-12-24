@@ -6,7 +6,7 @@
 	"main": "./dms.frontend.ts",
 	"packageManager": "pnpm@10.34.10",
 	"engines": {
-		"@antelopejs/dms-frontend": ">=0.13.3 <0.14.0"
+		"@antelopejs/dms-frontend": ">=0.13.3 <0.15.0"
 	},
 	"scripts": {
 		"dev": "pnpm --dir ../playground frontend:dev",
