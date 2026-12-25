@@ -181,6 +181,26 @@ describe('query console helpers', () => {
 			]),
 		).toBe('a,b,d\n"x,y","{""c"":1}",\n,,"say ""hi"""\n')
 	})
+
+	it.each([
+		['=1+1', "'=1+1"],
+		['+A1', "'+A1"],
+		['-1+A1', "'-1+A1"],
+		['@SUM(1)', "'@SUM(1)"],
+		['\t=1', "'\t=1"],
+		['\r=1', '"\'\r=1"'],
+		['-1\n=1', '"\'-1\n=1"'],
+		['=a,b', '"\'=a,b"'],
+	])('exports %j as text, in a cell and in a header', (text, cell) => {
+		expect(toCsv([{ [text]: text }])).toBe(`${cell}\n${cell}\n`)
+	})
+
+	it.each([-5, -1e-7, '-12.50', '+32470123456', 'a=1', 'x@example.test'])(
+		'exports %j unchanged',
+		(value) => {
+			expect(toCsv([{ a: value }])).toBe(`a\n${value}\n`)
+		},
+	)
 })
 
 describe('links', () => {

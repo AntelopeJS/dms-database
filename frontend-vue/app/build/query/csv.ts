@@ -1,10 +1,13 @@
 import { type CellRow, type CellValue, isObject } from '../utils/values'
 
 const NEEDS_QUOTES = /[",\n\r]/
+/** Text a spreadsheet calculates when it opens the file; a plain number is not. */
+const FORMULA = /^(?![+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$)[=+\-@\t\r]/i
 
 function csvCell(value: CellValue | undefined): string {
 	if (value === null || value === undefined) return ''
-	const text = isObject(value) ? JSON.stringify(value) : String(value)
+	const plain = isObject(value) ? JSON.stringify(value) : String(value)
+	const text = FORMULA.test(plain) ? `'${plain}` : plain
 	return NEEDS_QUOTES.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
