@@ -526,12 +526,22 @@ async function getInsights(
   return insights;
 }
 
-/** Every schema of a database, with its row counts and named instances. */
+/** The schemas of the DMS, its modules and the event store. */
+const PLATFORM_SCHEMA = /^(dms[-_]|event-store(-database)?$)/;
+
+/**
+ * Every schema of a database, with its row counts and named instances. The
+ * console opens on the first one, so the project's schemas come before the
+ * platform's, each group in the order it registered.
+ */
 export async function listSchemaSummariesWithStats(
   db: Database,
 ): Promise<SchemaSummaryWithStats[]> {
   const overrides = getModuleConfig().schemaLabels;
-  const entries = Array.from(db.schemas().entries());
+  const entries = Array.from(db.schemas().entries()).sort(
+    ([left], [right]) =>
+      Number(PLATFORM_SCHEMA.test(left)) - Number(PLATFORM_SCHEMA.test(right)),
+  );
   const summaries = await Promise.all(
     entries.map(async ([id, schema]) => {
       const [base, insights] = await Promise.all([

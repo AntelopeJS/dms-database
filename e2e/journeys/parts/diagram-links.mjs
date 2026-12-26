@@ -116,7 +116,7 @@ export const deepLinks = {
     const gone = await noSchema.shows(/Schema nowhere not found/);
     await ctx.verify("a schema that does not exist", [
       gone,
-      check("it leaves the URL and the first schema is drawn", !new URL(noSchema.page.url()).searchParams.has("schema") && (await tables(noSchema)).length > 0, noSchema.page.url()),
+      check("it leaves the URL and the project's first schema, demo, is drawn", !new URL(noSchema.page.url()).searchParams.has("schema") && (await noSchema.page.getByRole("combobox", { name: "Schema" }).innerText()).trim() === "demo" && (await tables(noSchema)).length > 0, noSchema.page.url()),
     ]);
 
     const start = await openDiagram(ctx, "?schema=shop", tab);

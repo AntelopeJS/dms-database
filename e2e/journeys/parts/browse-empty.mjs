@@ -57,6 +57,11 @@ const recent = {
     await tab.visible({ role: "textbox", name: "Find a table" }, { timeoutMs: 60_000 });
     const first = await tab.shows(/Pick a table to browse[\s\S]*Choose a table on the left to see its rows\./);
     const noHistory = await tab.shows(/Recently opened/, { not: true, timeoutMs: 3_000 });
+    const picker = tab.page.getByRole("button", { name: "Schema", exact: true });
+    const openedOn = (await picker.innerText()).trim();
+    await picker.click();
+    const eventStore = await tab.visible({ role: "option", name: "event-store-database" });
+    await tab.page.keyboard.press("Escape");
     /** @type {[string, string, string | undefined][]} */
     const opened = [["shop", "products", undefined], ["shop", "orders", "eu"], ["shop", "customers", "us"], ["metrics", "readings", undefined], ["demo", "posts", undefined], ["metrics", "empty_log", undefined]];
     for (const [schema, table, instance] of opened) await openTable(tab, schema, table, instance);
@@ -71,6 +76,8 @@ const recent = {
     await ctx.verify("the history", [
       check("a first visit asks to pick a table", first.pass, first.detail),
       check("no history yet: no Recently opened", noHistory.pass, noHistory.detail),
+      check("it opens on the project's first schema, demo", openedOn === "demo", openedOn),
+      check("the event store's schema is one pick away", eventStore.pass, eventStore.detail),
       check("with a history the text offers the tables opened lately", /Pick a table to browse Choose a table on the left, or start from one you opened lately\. Recently opened/i.test(empty), empty.slice(-400)),
       check("five entries, most recent first, the oldest of six dropped", show(entries) === '["metrics.empty_log","demo.posts","metrics.readings","shop.customers @us","shop.orders @eu"]', entries),
       check("a reload keeps the list", show(afterReload) === show(entries), afterReload),
