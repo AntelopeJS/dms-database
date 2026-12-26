@@ -189,6 +189,7 @@ describe('the query language', () => {
 				'createInstance',
 				'destroyInstance',
 				'stage',
+				'waitForIndexes',
 				'withTimezone',
 			]),
 		)
