@@ -1,7 +1,9 @@
 import type { SchemaLabel, SchemaLabelColor } from "./types";
 
 interface SchemaLabelOverride {
+  /** The text of the badge shown next to the schema. */
   label: string;
+  /** The DMS tone of the badge. */
   color?: SchemaLabelColor;
 }
 

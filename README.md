@@ -71,16 +71,19 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 
 <!-- antelopejs-docs-compat:end -->
 
-The module also needs a DMS backend in a release that implements the `@antelopejs/interface-dms` range above, and DMS 0.31 or later, the first stable release that implements `@antelopejs/interface-dms` 0.21, and the `@antelopejs/dms-frontend` renderer 0.13.3 or later, in the range its frontend module declares in `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json`; the `ajs dms` CLI refuses to build it with a renderer outside that range, and an `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
+The module also needs:
+
+- DMS 0.32 or later, the first stable release that implements `@antelopejs/interface-dms` 0.22.
+- The `@antelopejs/dms-frontend` renderer 0.13.3 or later, in the range that `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json` declares. The `ajs dms` CLI refuses to build the module with a renderer outside that range.
+- An `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
 
 ## Documentation
 
-- [Introduction](https://dms.antelopejs.com/docs/modules/database/introduction)
-- [Installation](https://dms.antelopejs.com/docs/modules/database/installation)
-- [Configuration](https://dms.antelopejs.com/docs/modules/database/configuration)
-- [Usage](https://dms.antelopejs.com/docs/modules/database/usage/overview)
+- [Introduction and install](https://dms.antelopejs.com/docs/modules/database/introduction)
+- [Schemas and diagram](https://dms.antelopejs.com/docs/modules/database/schemas)
+- [Data browser](https://dms.antelopejs.com/docs/modules/database/data-browser)
+- [Query console](https://dms.antelopejs.com/docs/modules/database/query-console)
 - [Extending](https://dms.antelopejs.com/docs/modules/database/extending)
-- [FAQ](https://dms.antelopejs.com/docs/modules/database/faq)
 
 The canonical guide lives in [`docs/`](./docs), including the [supported extension boundary](./docs/5.extending.md#supported-extension-boundary). There is no separate DMS Database interface package. The package also ships the `dms-database` Claude Code skill in [`skills/`](./skills), declared under `antelopeJs.skills`.
 

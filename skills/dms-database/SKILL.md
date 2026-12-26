@@ -8,18 +8,16 @@ tags: [database, schemas, aql, data-browser, automation]
 
 # dms-database
 
-A read-mostly database console for the platform owner. It has no API for other modules: it introspects every schema registered through `@antelopejs/interface-database-decorators`, so a table appears once its module calls `RegisterSchema(<id>)` and declares `@RegisterTable(<table>, <id>)`. User docs: https://dms.antelopejs.com/docs/modules/database (source: `docs/` of this package).
+A read-mostly database console for the platform owner. It has no API for other modules: it introspects every schema registered through `@antelopejs/interface-database-decorators`, so a table appears once its module calls `RegisterSchema(<id>)` and declares `@RegisterTable(<table>, <id>)`. User docs: https://dms.antelopejs.com/docs/modules/database.
 
 ## When to reach for it
 
 - A user wants to look at, fix or query raw rows: point them to the console instead of writing a throwaway admin page.
 - A procedure must react to row changes: use the `database.table-watch` trigger (`schema`, `table`, optional `eventTypes`, `instance` or `allInstances`, `includeAutomationWrites`), loaded only with `@antelopejs/dms-automation`. It ignores the changes a procedure's `database.run-saved-query` makes unless `includeAutomationWrites` is on.
-- Other nodes, same condition: trigger `database.connection-status`; reads `database.get-row`, `database.count-rows`, `database.health`; `database.run-saved-query` (writes only with `allowWrite`); data nodes `database.row-diff`, `database.field-changed` on a Table watch event's `old` and `new`. Reference: `docs/5.extending.md`, "Automation nodes".
+- Other nodes, same condition: trigger `database.connection-status`; reads `database.get-row`, `database.count-rows`, `database.health`; `database.run-saved-query` (writes only with `allowWrite`); data nodes `database.row-diff`, `database.field-changed` on a Table watch event's `old` and `new`. Reference: https://dms.antelopejs.com/docs/modules/database/extending#automation-nodes
 - Never build a business screen on it: saved edits bypass every module's logic. Build a DMS page for that.
 
 ## Config (`antelope.config.ts`, all optional)
-
-- It needs `@antelopejs/dms` 0.11 (`interface-dms` 0.9) and `@antelopejs/dms-frontend` 0.9; 0.3 is the DMS 0.10 line.
 
 - `driverLabel: "MongoDB 8.0"`: the database name on the Overview (the interface cannot discover it).
 - `schemaLabels: { "<schemaId or glob*>": { label, color?: Tone } }`: badges; built-in patterns cover `app*`, `core*`, `global*`, `staging*`, `review*`, `prod*`.

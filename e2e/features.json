@@ -19,11 +19,11 @@
         "src/routes/health.ts",
         "src/routes/data.ts"
       ],
-      "docs": ["docs/1.introduction.md", "docs/6.faq.md", "README.md"]
+      "docs": ["docs/1.introduction.md", "README.md"]
     },
     "config": {
       "covers": ["src/config.ts", "src/service/schemaLabels.ts"],
-      "docs": ["docs/3.configuration.md", "docs/5.extending.md"]
+      "docs": ["docs/1.introduction.md", "docs/5.extending.md"]
     },
     "data": {
       "covers": [
@@ -62,7 +62,7 @@
         "frontend-vue/app/build/data/recentTables.ts"
       ],
       "docs": [
-        "docs/4.usage/4.data-browser.md",
+        "docs/3.data-browser.md",
         "docs/design/redesign-v2-grill.md",
         "docs/5.extending.md",
         "README.md"
@@ -86,7 +86,7 @@
         "frontend-vue/app/build/composables/useCatalogReferences.ts",
         "frontend-vue/app/build/composables/useDiagram*.ts"
       ],
-      "docs": ["docs/4.usage/3.diagram.md"]
+      "docs": ["docs/2.schemas.md"]
     },
     "editing": {
       "covers": [
@@ -104,7 +104,7 @@
         "frontend-vue/app/build/composables/browserInstance.ts",
         "frontend-vue/app/build/components/DataGridSaveStatus.vue"
       ],
-      "docs": ["docs/4.usage/4.data-browser.md", "docs/6.faq.md", "README.md"]
+      "docs": ["docs/3.data-browser.md", "README.md"]
     },
     "extending": {
       "covers": [
@@ -117,7 +117,7 @@
         "src/types/**",
         "src/service/introspect.ts"
       ],
-      "docs": ["docs/5.extending.md", "docs/6.faq.md"]
+      "docs": ["docs/5.extending.md"]
     },
     "external": {
       "covers": [
@@ -148,10 +148,7 @@
         "frontend-vue/app/build/composables/useLockedPages.ts",
         "frontend-vue/app/build/composables/useSelectionRecheck.ts"
       ],
-      "docs": [
-        "docs/4.usage/6.external-databases.md",
-        "docs/3.configuration.md"
-      ]
+      "docs": ["docs/3.data-browser.md", "docs/1.introduction.md"]
     },
     "guard": {
       "covers": [
@@ -161,11 +158,7 @@
         "frontend-vue/app/build/components/QueryConsoleBoard.vue",
         "frontend-vue/app/components/QueryResultPanel.vue"
       ],
-      "docs": [
-        "docs/4.usage/5.query-console.md",
-        "docs/6.faq.md",
-        "docs/1.introduction.md"
-      ]
+      "docs": ["docs/4.query-console.md", "docs/1.introduction.md"]
     },
     "library": {
       "covers": [
@@ -175,7 +168,7 @@
         "frontend-vue/app/build/composables/useQueryStore.ts",
         "frontend-vue/app/build/query/runs.ts"
       ],
-      "docs": ["docs/4.usage/5.query-console.md", "docs/6.faq.md", "README.md"]
+      "docs": ["docs/4.query-console.md", "README.md"]
     },
     "overview": {
       "covers": [
@@ -189,11 +182,7 @@
         "frontend-vue/app/build/composables/useDatabaseHealth.ts",
         "frontend-vue/app/build/utils/relativeTime.ts"
       ],
-      "docs": [
-        "docs/4.usage/1.overview.md",
-        "docs/3.configuration.md",
-        "docs/6.faq.md"
-      ]
+      "docs": ["docs/2.schemas.md", "docs/1.introduction.md"]
     },
     "package": {
       "covers": [
@@ -208,7 +197,7 @@
         "src/frontend-module.ts",
         "src/i18n/**"
       ],
-      "docs": ["README.md", "docs/2.installation.md", "docs/5.extending.md"]
+      "docs": ["README.md", "docs/1.introduction.md", "docs/5.extending.md"]
     },
     "query": {
       "covers": [
@@ -232,7 +221,7 @@
         "frontend-vue/app/build/query/target.ts",
         "frontend-vue/app/build/composables/useQueryRuntime.ts"
       ],
-      "docs": ["docs/4.usage/5.query-console.md", "README.md"]
+      "docs": ["docs/4.query-console.md", "README.md"]
     },
     "schemas": {
       "covers": [
@@ -259,11 +248,11 @@
         "frontend-vue/app/build/utils/fieldTypes.ts",
         "frontend-vue/app/build/utils/databaseLinks.ts"
       ],
-      "docs": ["docs/4.usage/2.schemas.md"]
+      "docs": ["docs/2.schemas.md"]
     },
     "smoke": {
       "covers": ["src/index.ts", "src/module.ts"],
-      "docs": ["docs/1.introduction.md", "docs/2.installation.md"]
+      "docs": ["docs/1.introduction.md"]
     }
   }
 }
