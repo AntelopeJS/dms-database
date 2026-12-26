@@ -277,6 +277,7 @@ const READS = [
   "sum",
   "table",
   "union",
+  "waitForIndexes",
   "without",
 ];
 
