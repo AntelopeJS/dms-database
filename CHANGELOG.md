@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.14.0
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.13.0...v0.14.0)
+
+### 🚀 Enhancements
+
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#393](https://github.com/AntelopeJS/dms-database/pull/393))
+
+### 🩹 Fixes
+
+- **schemas:** Open the console on the project's own schema ([#388](https://github.com/AntelopeJS/dms-database/pull/388))
+- **query-console:** Export text cells to CSV as text ([#392](https://github.com/AntelopeJS/dms-database/pull/392))
+
+### 📖 Documentation
+
+- Go from 11 database pages to 5 ([#389](https://github.com/AntelopeJS/dms-database/pull/389))
+
+### 🏡 Chore
+
+- **deps:** Update antelopejs packages ([#386](https://github.com/AntelopeJS/dms-database/pull/386))
+
+#### ⚠️ Breaking Changes
+
+- Run on dms 0.33.0 and interface-dms 0.23.0 ([#393](https://github.com/AntelopeJS/dms-database/pull/393))
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.13.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.12.2...v0.13.0)
