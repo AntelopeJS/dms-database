@@ -74,7 +74,7 @@ interface WatchScope {
   includeAutomationWrites: boolean;
   /** Tells this watch's changes apart in the procedure write registry. */
   watchId: string;
-  /** When the watch opened its feed, in epoch milliseconds. */
+  /** When the watch last opened its feed, in epoch milliseconds. */
   openedAt: number;
 }
 
@@ -113,8 +113,15 @@ function isTableWatchHandle(handle: unknown): handle is TableWatchHandle {
  * replica sets") before assuming the feed opened.
  */
 const ACTIVATION_PROBE_MS = 2_000;
-/** Delay before the single reconnect attempt after a feed error. */
+/** Delay before the reconnect attempt after a feed error. */
 const RECONNECT_DELAY_MS = 5_000;
+/**
+ * How long a reopened feed must last to count as working again, which earns
+ * its next error a reconnect. A read of a quiet table and a read of a database
+ * that is gone look the same until the driver gives up on the second, after 30
+ * to 90 seconds with MongoDB's defaults, so this stays well above that.
+ */
+const FEED_WORKED_MS = 5 * 60_000;
 
 /**
  * interface-database change types → trigger event types. Driver passthrough
@@ -259,10 +266,11 @@ async function drainFeed(
  * Reads the feed until deactivate() flips `stopped` (its iterator.return()
  * resolves a blocked read with done). Never throws: on a feed error — or the
  * feed ending on its own, which a healthy change feed never does — it attempts
- * ONE reconnect after a short delay, then gives up with an error log until the
- * trigger is re-activated. The failed iterator is closed before the feed is
- * reopened: it may still own a server-side change-stream cursor that would
- * otherwise linger until timeout.
+ * one reconnect after a short delay. When the reopened feed fails before
+ * {@link FEED_WORKED_MS}, it gives up with an error log until the trigger is
+ * re-activated. The failed iterator is closed before the feed is reopened: it
+ * may still own a server-side change-stream cursor that would otherwise linger
+ * until timeout.
  */
 async function pumpFeed(
   handle: TableWatchHandle,
@@ -277,7 +285,7 @@ async function pumpFeed(
       return;
     } catch (err) {
       if (handle.stopped) return;
-      if (reconnected) {
+      if (reconnected && Date.now() - scope.openedAt < FEED_WORKED_MS) {
         Logging.Error(
           `[dms-database] ${watchLabel(scope)}: change feed failed after reconnect, giving up:`,
           err,
@@ -294,6 +302,7 @@ async function pumpFeed(
       await handle.iterator.return(undefined).catch(() => undefined);
       if (handle.stopped) return;
       try {
+        scope.openedAt = Date.now();
         handle.iterator = openFeed(scope);
       } catch (reopenErr) {
         Logging.Error(
@@ -440,7 +449,7 @@ export const tableWatchTrigger: TriggerType<
   /**
    * Opens the feed and probes it: an early open failure surfaces as an
    * activation error instead of a silent dead trigger. Failures past the probe
-   * window go through the pump loop's reconnect-once path.
+   * window go through the pump loop's reconnect path.
    */
   async activate(config, emit) {
     const schemaId = isString(config.schema) ? config.schema.trim() : "";
