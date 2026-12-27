@@ -10,6 +10,7 @@ import {
 	type BrowserMount,
 } from './fixtures/serverRender'
 import QueryConsole from '../app/components/QueryConsole.vue'
+import QueryLibrary from '../app/components/QueryLibrary.vue'
 
 const REMOVED_SCHEMA_QUERY = {
 	id: 'q1',
@@ -59,6 +60,13 @@ const Dialog = defineComponent({
 		() =>
 			h('dialog', props.open ? slots.body?.() : []),
 })
+
+const labelled = (page: BrowserMount, key: string) =>
+	page.find((props) =>
+		[props.label, props['aria-label']].some((text) =>
+			propText(text).endsWith(key),
+		),
+	)
 
 async function showSaved(page: BrowserMount) {
 	await page.shown
@@ -136,5 +144,37 @@ describe('a run the server refuses', () => {
 		await vi.waitFor(() => expect(page.text()).toContain('Duplicate key'))
 		expect(page.text()).toContain('dms_database.query.result.failed_write 3')
 		expect(page.text()).not.toContain('dms_database.query.result.failed_detail')
+	})
+})
+
+describe('the query library', () => {
+	it('opens a query on Enter on its row only, not on Enter on the delete button inside it', async () => {
+		const opened = vi.fn()
+		const page = browserMount(QueryLibrary, library, {
+			history: [],
+			saved: [REMOVED_SCHEMA_QUERY],
+			team: [],
+			activeSavedId: null,
+			activeHistoryId: null,
+			loading: false,
+			onOpenSaved: () => {
+				opened()
+			},
+		})
+		await showSaved(page)
+		expect(labelled(page, 'library.delete')).toBeDefined()
+		const row = { role: 'button' }
+		callHandler(savedRow(page), 'onKeydown', {
+			key: 'Enter',
+			target: { role: 'delete' },
+			currentTarget: row,
+		})
+		expect(opened).not.toHaveBeenCalled()
+		callHandler(savedRow(page), 'onKeydown', {
+			key: 'Enter',
+			target: row,
+			currentTarget: row,
+		})
+		expect(opened).toHaveBeenCalledOnce()
 	})
 })
