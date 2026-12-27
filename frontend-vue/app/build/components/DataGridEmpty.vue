@@ -3,11 +3,11 @@ import { DATABASE_PAGES } from '../utils/databaseLinks'
 
 defineProps<{
 	table: string
-	total: number
 	loadError: string | null
 	loading: boolean
 	empty: boolean
 	hasRefinements: boolean
+	/** Whether no other instance is left to search. */
 	readOnly: boolean
 }>()
 
@@ -17,7 +17,7 @@ const emit = defineEmits<{
 	searchAll: []
 }>()
 
-const { t, n } = useI18n()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -55,10 +55,7 @@ const { t, n } = useI18n()
 			variant="no-result"
 			:title="t('dms_database.data.empty.no_match_title')"
 			:description="
-				t('dms_database.data.empty.no_match_description', {
-					count: n(total),
-					table,
-				})
+				readOnly ? undefined : t('dms_database.data.empty.no_match_elsewhere')
 			"
 			:actions="[
 				{

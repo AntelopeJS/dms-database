@@ -197,7 +197,7 @@
 				"error_description": "Your filters and unsaved changes are kept.",
 				"check_connection": "Check connection",
 				"no_match_title": "No row matches",
-				"no_match_description": "Searched {count} rows in {table}. The row may live in another instance.",
+				"no_match_elsewhere": "The row may live in another instance.",
 				"clear_filters": "Clear filters",
 				"search_all": "Search all instances",
 				"no_rows_title": "{table} has no row yet",

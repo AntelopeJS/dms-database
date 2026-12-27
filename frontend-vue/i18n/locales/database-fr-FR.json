@@ -197,7 +197,7 @@
 				"error_description": "Vos filtres et vos modifications non enregistrées sont conservés.",
 				"check_connection": "Vérifier la connexion",
 				"no_match_title": "Aucune ligne ne correspond",
-				"no_match_description": "{count} lignes cherchées dans {table}. La ligne est peut-être dans une autre instance.",
+				"no_match_elsewhere": "La ligne est peut-être dans une autre instance.",
 				"clear_filters": "Effacer les filtres",
 				"search_all": "Chercher dans toutes les instances",
 				"no_rows_title": "{table} n'a encore aucune ligne",

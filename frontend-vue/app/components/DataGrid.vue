@@ -653,7 +653,6 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 
 			<DataGridEmpty
 				:table="tab.table"
-				:total="total"
 				:load-error="loadError"
 				:loading="loading"
 				:empty="rows.length === 0"

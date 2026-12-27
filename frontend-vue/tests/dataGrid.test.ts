@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import {
 	browserMount,
 	callHandler,
+	serverRender,
 	propText,
 	type BackendAnswer,
 	type BackendRead,
@@ -9,6 +10,7 @@ import {
 } from './fixtures/serverRender'
 import { CONNECTIONS_URL } from './fixtures/connections'
 import DataGrid from '../app/components/DataGrid.vue'
+import DataGridEmpty from '../app/build/components/DataGridEmpty.vue'
 
 const TAB = {
 	id: 'shop::__DEFAULT__::orders',
@@ -76,3 +78,21 @@ it('shows a cell the row does not hold as empty when its column is named like a 
 	const { page } = await openGrid()
 	expect(page.text()).not.toContain('native code')
 })
+
+it.each([false, true])(
+	'hints at another instance only where every instance can be searched, and counts no searched row, as the total is the 0 matches (no other instance: %s)',
+	async (readOnly) => {
+		const { html } = await serverRender(DataGridEmpty, {
+			table: 'orders',
+			loadError: null,
+			loading: false,
+			empty: true,
+			hasRefinements: true,
+			readOnly,
+		})
+		expect(html).toContain('dms_database.data.empty.no_match_title')
+		expect(/description="([^"]*)"/.exec(html)?.[1]).toBe(
+			readOnly ? undefined : 'dms_database.data.empty.no_match_elsewhere',
+		)
+	},
+)
