@@ -2,10 +2,13 @@ import { strict as assert } from "node:assert";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Schema } from "@antelopejs/interface-database";
 import { OWN_DATABASE } from "../service/database";
+import { getStorageStats } from "../service/health";
 import {
   getTableElementCount,
   listSchemaSummaries,
 } from "../service/introspect";
+import { listSchemaCards } from "../service/overview";
+import { listRowReferences } from "../service/references";
 import { ReadCache } from "../utils/readCache";
 import { withOwnDatabase } from "./ownDatabase";
 
@@ -54,30 +57,19 @@ describe("[integration] a table two requests describe at the same time", () => {
   const shared = new Schema<{ events: { _id: string } }>("shared-reads", {
     events: { fields: { _id: "string" }, indexes: {} },
   });
-  const db = {
+  const databaseNamed = (connection: string) => ({
     ...OWN_DATABASE,
-    connection: "shared-reads",
+    connection,
     schemas: () => new Map([["shared-reads", shared]]),
-  };
+  });
 
-  before(() => shared.instance().table("events").insert({ _id: "e1" }).run());
-
-  after(() => shared.instance().table("events").delete().run());
-
-  it("is sampled once and counted once", async () => {
-    const reads = await withOwnDatabase(async (own) => {
+  async function readsOf(work: () => Promise<void>): Promise<number> {
+    return withOwnDatabase(async (own) => {
       await own.command({ profile: 0 });
       await own.dropCollection("system.profile");
       await own.command({ profile: 2 });
       try {
-        const describe = () =>
-          Promise.all([
-            listSchemaSummaries(db),
-            getTableElementCount(db, "shared-reads", "events"),
-          ]);
-        const [first, second] = await Promise.all([describe(), describe()]);
-        assert.deepEqual(first, second);
-        assert.equal(first[1], 1);
+        await work();
       } finally {
         await own.command({ profile: 0 });
       }
@@ -85,6 +77,36 @@ describe("[integration] a table two requests describe at the same time", () => {
         .collection("system.profile")
         .countDocuments({ ns: /shared-reads/ });
     });
+  }
+
+  before(() => shared.instance().table("events").insert({ _id: "e1" }).run());
+
+  after(() => shared.instance().table("events").delete().run());
+
+  it("is sampled once and counted once", async () => {
+    const db = databaseNamed("shared-reads");
+    const reads = await readsOf(async () => {
+      const describe = () =>
+        Promise.all([
+          listSchemaSummaries(db),
+          getTableElementCount(db, "shared-reads", "events"),
+        ]);
+      const [first, second] = await Promise.all([describe(), describe()]);
+      assert.deepEqual(first, second);
+      assert.equal(first[1], 1);
+    });
     assert.equal(reads, 2);
+  });
+
+  it("is counted, not sampled, for what shows none of its columns", async () => {
+    const db = databaseNamed("counted-only");
+    const reads = await readsOf(async () => {
+      const { totalRows } = await getStorageStats(db);
+      assert.equal(totalRows, 1);
+      assert.equal((await listSchemaCards(db)).length, 1);
+      const row = new Map([["_id", "e1"]]);
+      await listRowReferences(db, "shared-reads", "events", row, undefined);
+    });
+    assert.equal(reads, 1);
   });
 });

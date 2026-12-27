@@ -26,7 +26,7 @@ import {
 } from "../service/connectionState";
 import {
   getTableElementCount,
-  listSchemaSummaries,
+  listSchemaDeclarations,
 } from "../service/introspect";
 import { REFUSALS, refusal, refuse } from "../service/refusals";
 import { listRowReferences, type RowReference } from "../service/references";
@@ -140,12 +140,12 @@ export class DatabaseBrowseController extends Controller(
     );
     const db = await resolveSelectedDatabase(user._id);
     assertDefaultInstance(db, instance);
-    const summary = (await listSchemaSummaries(db)).find(
+    const declared = listSchemaDeclarations(db).find(
       (candidate) => candidate.id === schemaId,
     );
-    refuse(summary, REFUSALS.unknownSchema, { schema: schemaId });
+    refuse(declared, REFUSALS.unknownSchema, { schema: schemaId });
     const items = await Promise.all(
-      summary.tables.map(async (table) => ({
+      declared.tables.map(async (table) => ({
         name: table.name,
         elementCount: await getTableElementCount(
           db,

@@ -3,7 +3,8 @@ import { getModuleConfig } from "../config";
 import { TIMED_OUT, withDeadline } from "../utils/deadline";
 import { resolveCatalog } from "./connections";
 import { type Database, OWN_CONNECTION } from "./database";
-import { getTableElementCount, listSchemaSummaries } from "./introspect";
+import { getTableElementCount, listSchemaDeclarations } from "./introspect";
+import type { SchemaDeclaration } from "./types";
 
 export type ConnectionStatus = "ok" | "down";
 
@@ -114,11 +115,11 @@ export async function probeConnection(db: Database): Promise<ConnectionProbe> {
 
 /**
  * Roll up table/index/row totals and the per-table storage proxy (row counts,
- * sorted descending) from the introspected schema summaries.
+ * sorted descending) from what the schemas declare.
  */
 async function aggregateStorage(
   db: Database,
-  summaries: Awaited<ReturnType<typeof listSchemaSummaries>>,
+  schemas: SchemaDeclaration[],
 ): Promise<StorageAggregate> {
   let tableCount = 0;
   let indexCount = 0;
@@ -126,19 +127,17 @@ async function aggregateStorage(
   let totalRows = 0;
   const storage: StorageEntry[] = [];
 
-  for (const summary of summaries) {
-    tableCount += summary.tables.length;
+  for (const { id, tables } of schemas) {
+    tableCount += tables.length;
     const counts = await Promise.all(
-      summary.tables.map((table) =>
-        getTableElementCount(db, summary.id, table.name),
-      ),
+      tables.map((table) => getTableElementCount(db, id, table.name)),
     );
-    summary.tables.forEach((table, idx) => {
+    tables.forEach((table, idx) => {
       const rows = counts[idx] ?? 0;
       totalRows += rows;
       indexCount += Object.keys(table.indexes ?? {}).length;
       relationCount += table.relations.length;
-      storage.push({ schema: summary.id, table: table.name, rows });
+      storage.push({ schema: id, table: table.name, rows });
     });
   }
 
@@ -175,9 +174,9 @@ export interface StorageStats extends StorageAggregate {
  * and a count that fails reads as 0.
  */
 export async function getStorageStats(db: Database): Promise<StorageStats> {
-  const summaries = await listSchemaSummaries(db);
-  const aggregate = await aggregateStorage(db, summaries);
-  return { schemaCount: summaries.length, ...aggregate };
+  const schemas = listSchemaDeclarations(db);
+  const aggregate = await aggregateStorage(db, schemas);
+  return { schemaCount: schemas.length, ...aggregate };
 }
 
 /** The statistics of a database that is down, which nothing counts. */

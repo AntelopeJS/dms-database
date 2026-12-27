@@ -1,6 +1,6 @@
 import type { InstanceId } from "@antelopejs/interface-database";
 import type { Database } from "./database";
-import { listSchemaSummaries } from "./introspect";
+import { listSchemaDeclarations } from "./introspect";
 import type { RelationDeclaration } from "./types";
 
 /** Rows of one table pointing at a row through one relation column. */
@@ -26,14 +26,13 @@ interface CountInput {
   instance: InstanceId | undefined;
 }
 
-async function listInboundRelations(
+function listInboundRelations(
   db: Database,
   schema: string,
   table: string,
-): Promise<InboundRelation[]> {
-  const summaries = await listSchemaSummaries(db);
-  return summaries.flatMap((summary) =>
-    summary.tables.flatMap((candidate) =>
+): InboundRelation[] {
+  return listSchemaDeclarations(db).flatMap(({ id, tables }) =>
+    tables.flatMap((candidate) =>
       candidate.relations
         .filter(
           (relation) =>
@@ -41,7 +40,7 @@ async function listInboundRelations(
         )
         .map((relation) => ({
           ...relation,
-          fromSchema: summary.id,
+          fromSchema: id,
           fromTable: candidate.name,
         })),
     ),
@@ -88,7 +87,7 @@ export async function listRowReferences(
   row: ReadonlyMap<string, unknown>,
   instance: InstanceId | undefined,
 ): Promise<RowReference[]> {
-  const relations = await listInboundRelations(db, schema, table);
+  const relations = listInboundRelations(db, schema, table);
   return Promise.all(
     relations.map(async (relation) => ({
       schema: relation.fromSchema,

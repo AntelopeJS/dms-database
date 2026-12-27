@@ -20,12 +20,23 @@ interface IndexDefinition {
   multi?: boolean;
 }
 
-export interface TableSummary {
+/** What a table declares, known without a query. */
+export interface TableDeclaration {
   name: string;
-  fields: Record<string, FieldDescriptor>;
   indexes: Record<string, IndexDefinition>;
   relations: RelationDeclaration[];
   modifiers: Record<string, string[]>;
+}
+
+/** A schema and what its tables declare, known without a query. */
+export interface SchemaDeclaration {
+  id: string;
+  tables: TableDeclaration[];
+}
+
+/** A declared table with its columns, which need a sample of its rows. */
+export interface TableSummary extends TableDeclaration {
+  fields: Record<string, FieldDescriptor>;
 }
 
 export interface SchemaSummary {
@@ -47,11 +58,14 @@ export interface SchemaStats {
   instanceCount: number;
 }
 
-export interface SchemaSummaryWithStats extends SchemaSummary {
+/** A schema's label, row counts and named instances. */
+export interface SchemaFigures {
   label?: SchemaLabel;
   stats: SchemaStats;
   instances: string[];
 }
+
+export type SchemaSummaryWithStats = SchemaSummary & SchemaFigures;
 
 export type QueryLanguage = "aql";
 
