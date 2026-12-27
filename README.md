@@ -59,7 +59,7 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 
 | Package                                     | Supported | Tested with |
 | ------------------------------------------- | --------- | ----------- |
-| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.1`     |
+| `@antelopejs/interface-api`                 | `~0.4.0`  | `0.4.2`     |
 | `@antelopejs/interface-api-util`            | `~0.4.0`  | `0.4.1`     |
 | `@antelopejs/interface-core`                | `~0.5.2`  | `0.5.6`     |
 | `@antelopejs/interface-database`            | `~0.4.6`  | `0.4.8`     |
