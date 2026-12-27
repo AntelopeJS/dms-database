@@ -13,8 +13,8 @@
 				"title": "Requêtes récentes",
 				"console": "Console de requêtes",
 				"duration": "{duration} ms",
-				"rows": "{count} lignes",
-				"changed": "{count} modifiées",
+				"rows": "{count} ligne | {count} lignes",
+				"changed": "{count} modifiée | {count} modifiées",
 				"failed": "Échec",
 				"empty_title": "Aucune requête lancée",
 				"empty_description": "Les requêtes lancées dans la console apparaissent ici."

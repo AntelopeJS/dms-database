@@ -345,5 +345,10 @@ describe("[integration] v2 redesign: queries", () => {
     const [recent] = await listRecentQueries(USER._id);
     assert.equal(recent?.title, "orders");
     assert.equal(recent?.tone, "success");
+    assert.deepEqual(
+      recent?.params?.count,
+      { type: "count", value: 3 },
+      "a typed count picks the plural form of the message",
+    );
   });
 });

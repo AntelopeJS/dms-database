@@ -133,7 +133,7 @@ function recentQueryItem(
     meta: runMeta(row),
     params: {
       duration: String(row.durationMs),
-      count: String(row.rowCount),
+      count: { type: "count", value: row.rowCount },
     },
     date: executedAt.toISOString(),
     to: `${DATABASE_PATHS.query}?${new URLSearchParams({ history: row._id }).toString()}`,

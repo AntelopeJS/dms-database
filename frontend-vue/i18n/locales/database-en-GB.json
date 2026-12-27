@@ -13,7 +13,7 @@
 				"title": "Recent queries",
 				"console": "Query console",
 				"duration": "{duration} ms",
-				"rows": "{count} rows",
+				"rows": "{count} row | {count} rows",
 				"changed": "{count} changed",
 				"failed": "Failed",
 				"empty_title": "No query run yet",
