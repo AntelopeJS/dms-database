@@ -254,12 +254,13 @@ function focusCell(r: number, c: number) {
 function onKeydown(event: KeyboardEvent) {
 	const current = focused.value
 	if (editing.value || !current) return
-	if (event.key === 'Enter') {
+	const onGrid = event.target === event.currentTarget
+	if (event.key === 'Enter' && onGrid) {
 		event.preventDefault()
 		openEditorAt(current.r, current.c)
 		return
 	}
-	if (event.key === ' ') {
+	if (event.key === ' ' && onGrid) {
 		event.preventDefault()
 		openRow(current.r)
 		return
@@ -276,6 +277,7 @@ function onKeydown(event: KeyboardEvent) {
 	)
 	if (!next) return
 	event.preventDefault()
+	scroller.value?.focus({ preventScroll: true })
 	focusCell(next.r, next.c)
 }
 

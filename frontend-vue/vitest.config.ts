@@ -52,6 +52,7 @@ export default defineConfig({
 				testFile('diagramDrop.test.ts'),
 				testFile('queryConsoleBoard.test.ts'),
 				testFile('rowDrawer.test.ts'),
+				testFile('dataGrid.test.ts'),
 			],
 		},
 	},

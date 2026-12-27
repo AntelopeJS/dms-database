@@ -150,9 +150,10 @@ vi.stubGlobal('getPluginI18n', () => ({
 	i18n: { tm: (key: string) => key, rt: (text: string) => text },
 }))
 vi.stubGlobal('useAuthFetch', () => ({ $authFetch, useFetchAuth: useApiData }))
+const translate = (key: string, params?: Record<string, string | number>) =>
+	params ? `${key} ${Object.values(params).join(' ')}` : key
 vi.stubGlobal('useI18n', () => ({
-	t: (key: string, params?: Record<string, string | number>) =>
-		params ? `${key} ${Object.values(params).join(' ')}` : key,
+	t: translate,
 	n: (value: number) => String(value),
 	locale: vue.ref('en'),
 }))
@@ -489,6 +490,7 @@ export function browserMount(
 	})
 	engine.provideDmsFrontendRuntime(app, runtime)
 	app.provide(vue.ssrContextKey, {})
+	app.config.globalProperties.$t = translate
 	app.component('DmsClientOnly', engine.DmsClientOnly)
 	const replacements = options.components ?? {}
 	for (const name of UI_COMPONENTS)
