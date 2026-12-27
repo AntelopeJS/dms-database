@@ -148,16 +148,19 @@ async function aggregateStorage(
 /**
  * The driver label a database shows: the configured one for the project's
  * own, the engine and version its catalog reports for an external one, or
- * `null` when the catalog does not answer.
+ * `null` when the catalog does not answer in {@link PROBE_DEADLINE_MS}.
  */
 export async function driverLabelOf(db: Database): Promise<string | null> {
   if (db.connection === OWN_CONNECTION) {
     return getModuleConfig().driverLabel ?? null;
   }
-  const info = await resolveCatalog(db.connection)
-    .Info()
-    .catch(() => undefined);
-  return info ? `${info.engine} ${info.version}` : null;
+  const info = await withDeadline(
+    resolveCatalog(db.connection)
+      .Info()
+      .catch(() => undefined),
+    PROBE_DEADLINE_MS,
+  );
+  return info && info !== TIMED_OUT ? `${info.engine} ${info.version}` : null;
 }
 
 /** The size of a database: its schemas, tables, relations, indexes and rows. */
@@ -176,8 +179,20 @@ export async function getStorageStats(db: Database): Promise<StorageStats> {
   return { schemaCount: summaries.length, ...aggregate };
 }
 
+/** The statistics of a database that is down, which nothing counts. */
+const NO_STATS: StorageStats = {
+  schemaCount: 0,
+  tableCount: 0,
+  relationCount: 0,
+  indexCount: 0,
+  totalRows: 0,
+  storage: [],
+};
+
 /**
- * Probes a database's connection and aggregates its overview statistics.
+ * Probes a database's connection and aggregates its overview statistics,
+ * all zero while it is down: counting the tables of a database that stopped
+ * answering would hold back the answer that says so.
  *
  * Status/latency come from a lightweight probe (counting the first table's
  * rows in its default instance). Byte-size storage is not exposed by the
@@ -186,7 +201,7 @@ export async function getStorageStats(db: Database): Promise<StorageStats> {
 export async function getOverviewHealth(db: Database): Promise<OverviewHealth> {
   const checkedAt = new Date().toISOString();
   const { status, latencyMs, error } = await probeConnection(db);
-  const stats = await getStorageStats(db);
+  const stats = status === "ok" ? await getStorageStats(db) : NO_STATS;
   const driver = await driverLabelOf(db);
 
   return {

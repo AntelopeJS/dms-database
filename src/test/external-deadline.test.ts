@@ -8,9 +8,12 @@ import {
   fetchColumns,
   fetchRows,
 } from "../service/browse";
+import { resolveCatalog } from "../service/connections";
 import { externalDatabase } from "../service/database";
+import { driverLabelOf, getOverviewHealth } from "../service/health";
 
 const PAGE_DEADLINE_MS = 10_000;
+const PROBE_DEADLINE_MS = 3_000;
 const WAITING = "still waiting";
 
 const PAGE: BrowseQuery = {
@@ -103,5 +106,28 @@ describe("[integration] a database that stopped answering", () => {
         name,
       );
     }
+  });
+
+  it("reports the connection down once the probe gave up, which a report that goes on to count the tables never does", async () => {
+    const health = await answerAfter(PROBE_DEADLINE_MS, () =>
+      getOverviewHealth(erp).then(({ status, totalRows, storage }) => ({
+        status,
+        totalRows,
+        storage,
+      })),
+    );
+    assert.deepEqual(health, { status: "down", totalRows: 0, storage: [] });
+  });
+
+  it("leaves the driver unnamed when the catalog does not answer", async () => {
+    mock.method(
+      resolveCatalog("erp"),
+      "Info",
+      () => new Promise(() => undefined),
+    );
+    assert.equal(
+      await answerAfter(PROBE_DEADLINE_MS, () => driverLabelOf(erp)),
+      null,
+    );
   });
 });
