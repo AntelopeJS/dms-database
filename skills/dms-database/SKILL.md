@@ -20,7 +20,8 @@ A read-mostly database console for the platform owner. It has no API for other m
 ## Config (`antelope.config.ts`, all optional)
 
 - `driverLabel: "MongoDB 8.0"`: the database name on the Overview (the interface cannot discover it).
-- `schemaLabels: { "<schemaId or glob*>": { label, color?: Tone } }`: badges; built-in patterns cover `app*`, `core*`, `global*`, `staging*`, `review*`, `prod*`.
+- `schemaLabels: { "<schemaId or glob*>": { label, color?: Tone } }`: badges; built-in ones cover `app`/`application`, `core`, `global`, `staging`, `review`/`reviews`, `prod`/`production`, alone or followed by `-` or `_`.
+- `externalConnections: { "<connectionId>": { access: "read-write" } }`: lets the owner edit rows of an external database, `"read"` by default.
 
 ## Deep links
 

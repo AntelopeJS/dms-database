@@ -786,7 +786,7 @@
 						"removed": "Champs présents seulement dans l'ancienne ligne",
 						"before": "Anciennes valeurs des champs qui diffèrent (null si absents)",
 						"after": "Nouvelles valeurs des champs qui diffèrent (null si absents)",
-						"complete": "Faux quand les deux lignes manquent ou que l'ancienne ne contient que sa clé (MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
+						"complete": "Faux quand les deux lignes manquent, ou quand l'ancienne ne contient que sa clé et la nouvelle davantage (mise à jour MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
 					}
 				},
 				"fieldChanged": {
@@ -801,7 +801,7 @@
 						"changed": "Les valeurs diffèrent",
 						"before": "Valeur dans l'ancienne ligne (null si absente)",
 						"after": "Valeur dans la nouvelle ligne (null si absente)",
-						"complete": "Faux quand les deux lignes manquent ou que l'ancienne ne contient que sa clé (MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
+						"complete": "Faux quand les deux lignes manquent, ou quand l'ancienne ne contient que sa clé et la nouvelle davantage (mise à jour MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
 					}
 				}
 			}

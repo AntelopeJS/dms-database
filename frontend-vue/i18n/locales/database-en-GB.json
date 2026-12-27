@@ -786,7 +786,7 @@
 						"removed": "Fields only in the old row",
 						"before": "Old values of the fields that differ (absent as null)",
 						"after": "New values of the fields that differ (absent as null)",
-						"complete": "False when both rows are missing or the old row holds only its key (MongoDB without a pre-image); nothing is then reported as changed"
+						"complete": "False when both rows are missing, or when the old row holds only its key and the new one more (a MongoDB update without a pre-image); nothing is then reported as changed"
 					}
 				},
 				"fieldChanged": {
@@ -801,7 +801,7 @@
 						"changed": "The values differ",
 						"before": "Value in the old row (null when absent)",
 						"after": "Value in the new row (null when absent)",
-						"complete": "False when both rows are missing or the old row holds only its key (MongoDB without a pre-image); nothing is then reported as changed"
+						"complete": "False when both rows are missing, or when the old row holds only its key and the new one more (a MongoDB update without a pre-image); nothing is then reported as changed"
 					}
 				}
 			}
