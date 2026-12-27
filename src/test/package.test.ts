@@ -103,11 +103,14 @@ describe("Package", () => {
       );
     });
 
-    it("leaves out the test build, the build info and the docs", () => {
+    it("leaves out the tests, the lockfile of the layer, the build info and the docs", () => {
       assert.deepEqual(
         packed.files.filter(
           (file) =>
             file.startsWith("dist/test/") ||
+            file.startsWith("frontend-vue/tests/") ||
+            file === "frontend-vue/vitest.config.ts" ||
+            file === "frontend-vue/pnpm-lock.yaml" ||
             file.endsWith(".tsbuildinfo") ||
             file.startsWith("docs/"),
         ),
