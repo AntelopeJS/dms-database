@@ -609,7 +609,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 						:role="roleOf(column)"
 						:sort-key="state.sortKey"
 						:sort-direction="state.sortDirection"
-						:filter="state.filters[column.name] ?? null"
+						:filter="ownValue(state.filters, column.name) ?? null"
 						:width="widthFor(column.name)"
 						@sort="toggleSort(column.name)"
 						@filter="setFilter(column.name, $event)"
@@ -639,7 +639,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 					<DataGridCell
 						:position="cellPosition({ r, c })"
 						:column="column.name"
-						:value="row[column.name]"
+						:value="ownValue(row, column.name)"
 						:row-id="rowIdOf(row)"
 						:role="roleOf(column)"
 						:editable="isCellEditable(column.name, row)"

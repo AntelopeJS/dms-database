@@ -182,6 +182,12 @@ describe('query console helpers', () => {
 		).toBe('a,b,d\n"x,y","{""c"":1}",\n,,"say ""hi"""\n')
 	})
 
+	it('leaves a cell empty when the row lacks the column, one named like a member of every object included', () => {
+		expect(toCsv([{ constructor: 'Acme' }, { a: 1 }])).toBe(
+			'constructor,a\nAcme,\n,1\n',
+		)
+	})
+
 	it.each([
 		['=1+1', "'=1+1"],
 		['+A1', "'+A1"],

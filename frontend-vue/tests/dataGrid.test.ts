@@ -71,3 +71,8 @@ it('leaves Enter to a button of the grid, such as a column sort, and opens the f
 	callHandler(scroller, 'onKeydown', enter(grid))
 	await vi.waitFor(() => expect(editor()).toBeDefined())
 })
+
+it('shows a cell the row does not hold as empty when its column is named like a member of every object', async () => {
+	const { page } = await openGrid()
+	expect(page.text()).not.toContain('native code')
+})
