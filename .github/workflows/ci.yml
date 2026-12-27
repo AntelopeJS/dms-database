@@ -227,13 +227,16 @@ jobs:
             ~/.cache/ms-playwright
           key: e2e-${{ runner.os }}-${{ hashFiles('e2e/playground/antelope.config.ts', 'e2e/playground/antelope-lock/**', 'e2e/stack.ts', 'pnpm-lock.yaml', 'frontend-vue/pnpm-lock.yaml') }}
       - run: pnpm install --frozen-lockfile
-      - name: Install Chromium and its system packages
+      # The runner image already holds the libraries Chromium links to, and apt
+      # waits up to four minutes on a slow package mirror.
+      - name: Install Chromium, and its system packages when a library is missing
         run: |
-          if timeout 240 pnpm exec playwright install --with-deps --only-shell chromium; then
-            exit 0
-          fi
-          echo "::warning::Chromium's system packages did not install (the package mirrors of the runner did not answer): installing the browser alone"
           pnpm exec playwright install --only-shell chromium
+          browser=$(find ~/.cache/ms-playwright -name chrome-headless-shell -type f -print -quit)
+          test -n "$browser"
+          if ldd "$browser" | grep '=> not found'; then
+            pnpm exec playwright install-deps chromium
+          fi
       - run: pnpm e2e:build
       # The blob report keeps each test's steps, attachments and traces, so
       # e2e-report merges the shards into one.
