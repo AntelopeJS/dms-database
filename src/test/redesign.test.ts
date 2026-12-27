@@ -172,6 +172,7 @@ describe("[integration] v2 redesign: browsing", () => {
       schema: SCHEMA,
       table: "orders",
       field: "customer_id",
+      toField: "_id",
       many: false,
       count: 2,
     });
