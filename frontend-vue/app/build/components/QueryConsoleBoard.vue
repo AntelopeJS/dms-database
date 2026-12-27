@@ -149,7 +149,7 @@ async function clearHistory() {
 		})
 }
 
-async function execute(query: QueryDocument, text: string) {
+async function execute(query: QueryDocument, text: string, wrote: boolean) {
 	executing.value = true
 	const next = readQueryTarget(query)
 	try {
@@ -159,8 +159,9 @@ async function execute(query: QueryDocument, text: string) {
 		void findElsewhere(answer, next)
 	} catch (error) {
 		result.value = null
-		failure.value = sqlFailure(error)
-		if (!failure.value)
+		const diagnostic = sqlFailure(error)
+		failure.value = diagnostic && { ...diagnostic, wrote }
+		if (!diagnostic)
 			errorPresenter.presentError(error, {
 				fallbackKey: 'dms_database.query.result.failed_title',
 			})
@@ -242,7 +243,7 @@ async function guard(query: QueryDocument, text: string) {
 		})
 		return
 	}
-	if (dry.operation === 'read') return execute(query, text)
+	if (dry.operation === 'read') return execute(query, text, false)
 	const targetLabel = describeTarget(dry)
 	const texts = guardTexts(dry)
 	await confirm({
@@ -278,7 +279,7 @@ async function guard(query: QueryDocument, text: string) {
 				},
 				text,
 			),
-		onConfirm: () => execute(query, text),
+		onConfirm: () => execute(query, text, true),
 	})
 }
 
@@ -294,7 +295,7 @@ async function run() {
 		)
 	}
 	if (prepared.hasMutations) await guard(prepared.query, prepared.source)
-	else await execute(prepared.query, prepared.source)
+	else await execute(prepared.query, prepared.source, false)
 }
 
 function replaceUnknown(kind: UnknownKind, from: string, to: string) {
@@ -382,8 +383,10 @@ async function confirmSave() {
 		})
 		await store.refreshSaved()
 	} catch (error) {
-		if (error instanceof QueryInputError) saveError.value = error.message
-		else
+		if (error instanceof QueryInputError) {
+			saveError.value = describeInputError(error).message
+			saveOpen.value = true
+		} else
 			errorPresenter.presentError(error, {
 				fallbackKey: 'dms_database.query.save.failed',
 			})

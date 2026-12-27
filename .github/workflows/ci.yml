@@ -48,7 +48,8 @@ jobs:
 
   # ci-node.yml exposes no outputs, so the jobs declared here select by the
   # shared tier rule: tests on a ready pull request that touches more than docs,
-  # on a push, in the merge queue and in the nightly, Windows in the nightly only.
+  # in the merge queue, in the nightly and on a manual run, Windows in the
+  # nightly only.
   select:
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 5
@@ -70,8 +71,12 @@ jobs:
         env:
           TIER: ${{ steps.pick.outputs.tier }}
           DRAFT: ${{ github.event.pull_request.draft }}
+          NIGHTLY: ${{ inputs.nightly == true }}
         run: |
           tier="$TIER"
+          if [[ "$NIGHTLY" == true ]]; then
+            tier=nightly
+          fi
           if [[ "$DRAFT" == true && "$tier" != none ]]; then
             tier=draft
           fi

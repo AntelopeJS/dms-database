@@ -108,7 +108,7 @@ const noMatch = {
     const back = await settle(() => toolbarCount(tab), (content) => content === "160 rows");
     const searchBox = await tab.value({ role: "textbox", name: "Search rows" });
     await ctx.verify("No row matches", [
-      check("the heading and the hint about another instance", empty.pass && /No row matches/.test(body) && /Searched \d+ rows? in orders\. The row may live in another instance\./.test(body), body.slice(0, 600)),
+      check("the heading and the hint about another instance", empty.pass && /No row matches/.test(body) && /The row may live in another instance\./.test(body), body.slice(0, 600)),
       check("Clear filters and Search all instances are offered", clear.pass && searchAll.pass, [clear.detail, searchAll.detail]),
       check("Search all instances switches the tab to All instances in place", show(inAll) === '[{"label":"orders @all","preview":false,"active":true}]', inAll),
       check("in All instances only Clear filters remains", emptyInAll.pass && clearInAll.pass && noSearchAll.pass, [emptyInAll.detail, clearInAll.detail, noSearchAll.detail]),

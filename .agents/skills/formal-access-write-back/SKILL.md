@@ -45,7 +45,7 @@ Exit 0 means the property held for every generated case. A failure prints the sh
 | `test-fixtures/dms-builder-stub/index.js` | the stub the writer calls go to, and its acceptance of any `access` |
 | `src/test/access-write-back.property.test.ts` | the property, the generators and the oracle |
 
-The sync commit is `58d677c` on AntelopeJS/dms-database `next`. Compare changes to these files since it before trusting an old pass, and move it forward only after confirming that the property still describes the code.
+The sync commit is `ef47ab9`. Compare changes to these files since it before trusting an old pass, and move it forward only after confirming that the property still describes the code.
 
 ## Bounds and what is left out
 
@@ -56,7 +56,7 @@ The sync commit is `58d677c` on AntelopeJS/dms-database `next`. Compare changes 
 
 ## Confirm the check can fail
 
-These scratch changes were run at the sync commit, each on the real code with the property test unchanged, and each failed it. With the change dropped, the check passes again.
+These scratch changes were run when the property was written, and the first again at the sync commit, each on the real code with the property test unchanged, and each failed it. With the change dropped, the check passes again.
 
 | Scratch change | Counterexample |
 | --- | --- |

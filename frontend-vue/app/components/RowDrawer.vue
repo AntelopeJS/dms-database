@@ -31,6 +31,10 @@ interface RowReference {
 	schema: string
 	table: string
 	field: string
+	/** The column of this row the relation points at. */
+	toField: string
+	/** Whether `field` holds a list of keys, which no filter compares. */
+	many: boolean
 	count: number
 }
 
@@ -157,6 +161,7 @@ function controlId(field: string): string {
 function setNull(field: string) {
 	if (!props.rowId) return
 	drafts.delete(field)
+	Reflect.deleteProperty(errors, field)
 	props.onStage(props.rowId, field, null)
 }
 
@@ -379,10 +384,12 @@ const scopedInstance = computed(() =>
 									field.relation.toSchema === tab.schema
 										? scopedInstance
 										: undefined,
-								match: {
-									field: field.relation.toField,
-									value: cellText(field.value),
-								},
+								match: field.relation.many
+									? undefined
+									: {
+											field: field.relation.toField,
+											value: cellText(field.value),
+										},
 							})
 						"
 						class="text-primary inline-flex items-center gap-1 justify-self-start text-xs hover:underline"
@@ -428,9 +435,12 @@ const scopedInstance = computed(() =>
 							table: reference.table,
 							instance:
 								reference.schema === tab.schema ? scopedInstance : undefined,
-							match: rowId
-								? { field: reference.field, value: rowId }
-								: undefined,
+							match: reference.many
+								? undefined
+								: {
+										field: reference.field,
+										value: cellText(ownValue(row, reference.toField)),
+									},
 						})
 					"
 					class="border-default hover:bg-elevated/50 border-thin font-label flex items-center gap-2 rounded-md px-3 py-2 text-xs"

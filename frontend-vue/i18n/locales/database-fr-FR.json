@@ -13,8 +13,8 @@
 				"title": "Requêtes récentes",
 				"console": "Console de requêtes",
 				"duration": "{duration} ms",
-				"rows": "{count} lignes",
-				"changed": "{count} modifiées",
+				"rows": "{count} ligne | {count} lignes",
+				"changed": "{count} modifiée | {count} modifiées",
 				"failed": "Échec",
 				"empty_title": "Aucune requête lancée",
 				"empty_description": "Les requêtes lancées dans la console apparaissent ici."
@@ -197,7 +197,7 @@
 				"error_description": "Vos filtres et vos modifications non enregistrées sont conservés.",
 				"check_connection": "Vérifier la connexion",
 				"no_match_title": "Aucune ligne ne correspond",
-				"no_match_description": "{count} lignes cherchées dans {table}. La ligne est peut-être dans une autre instance.",
+				"no_match_elsewhere": "La ligne est peut-être dans une autre instance.",
 				"clear_filters": "Effacer les filtres",
 				"search_all": "Chercher dans toutes les instances",
 				"no_rows_title": "{table} n'a encore aucune ligne",
@@ -452,6 +452,7 @@
 				"open_table": "Ouvrir {target} dans l'explorateur",
 				"failed_title": "La requête a échoué",
 				"failed_detail": "après {ms} ms · rien n'a été modifié",
+				"failed_write": "après {ms} ms · les lignes écrites avant l'erreur restent écrites",
 				"replace": "Remplacer par « {table} »",
 				"see_tables": "Voir les tables de {schema}",
 				"first_title": "Lancez une requête pour voir le résultat",
@@ -785,7 +786,7 @@
 						"removed": "Champs présents seulement dans l'ancienne ligne",
 						"before": "Anciennes valeurs des champs qui diffèrent (null si absents)",
 						"after": "Nouvelles valeurs des champs qui diffèrent (null si absents)",
-						"complete": "Faux quand les deux lignes manquent ou que l'ancienne ne contient que sa clé (MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
+						"complete": "Faux quand les deux lignes manquent, ou quand l'ancienne ne contient que sa clé et la nouvelle davantage (mise à jour MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
 					}
 				},
 				"fieldChanged": {
@@ -800,7 +801,7 @@
 						"changed": "Les valeurs diffèrent",
 						"before": "Valeur dans l'ancienne ligne (null si absente)",
 						"after": "Valeur dans la nouvelle ligne (null si absente)",
-						"complete": "Faux quand les deux lignes manquent ou que l'ancienne ne contient que sa clé (MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
+						"complete": "Faux quand les deux lignes manquent, ou quand l'ancienne ne contient que sa clé et la nouvelle davantage (mise à jour MongoDB sans pré-image) ; rien n'est alors signalé comme modifié"
 					}
 				}
 			}

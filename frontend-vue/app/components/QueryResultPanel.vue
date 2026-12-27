@@ -26,6 +26,8 @@ export interface QueryFailure {
 	message: string
 	/** How long the server ran it; null when it never reached the server. */
 	durationMs: number | null
+	/** Whether the server ran a write, which can fail after its first rows. */
+	wrote?: boolean
 	/** The unknown name the failure is about, when the console found it. */
 	unknown?: UnknownName | null
 }
@@ -351,9 +353,12 @@ const suggestion = computed(() => {
 						{{
 							failure.durationMs === null
 								? t('dms_database.query.result.failed_local')
-								: t('dms_database.query.result.failed_detail', {
-										ms: n(failure.durationMs),
-									})
+								: t(
+										failure.wrote
+											? 'dms_database.query.result.failed_write'
+											: 'dms_database.query.result.failed_detail',
+										{ ms: n(failure.durationMs) },
+									)
 						}}
 					</p>
 					<p class="text-toned font-label mt-2 text-xs whitespace-pre-wrap">

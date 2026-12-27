@@ -1,4 +1,9 @@
-import { type CellRow, type CellValue, isObject } from '../utils/values'
+import {
+	type CellRow,
+	type CellValue,
+	isObject,
+	ownValue,
+} from '../utils/values'
 
 const NEEDS_QUOTES = /[",\n\r]/
 /** Text a spreadsheet calculates when it opens the file; a plain number is not. */
@@ -23,7 +28,9 @@ export function toCsv(rows: CellRow[]): string {
 	const columns = resultColumns(rows)
 	const lines = [columns.map(csvCell).join(',')]
 	for (const row of rows)
-		lines.push(columns.map((column) => csvCell(row[column])).join(','))
+		lines.push(
+			columns.map((column) => csvCell(ownValue(row, column))).join(','),
+		)
 	return `${lines.join('\n')}\n`
 }
 
