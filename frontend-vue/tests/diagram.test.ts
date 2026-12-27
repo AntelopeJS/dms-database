@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isOpenTable, tableView } from './fixtures/diagramNodes'
+import { memoryStore, note } from './fixtures/diagramStore'
 import { FakeDocument, FakeElement } from './fixtures/fakeElement'
-import type { DiagramNote } from '../app/build/composables/useDiagramPersistence'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
 import { DiagramAutosave, type SaveStatus } from '../app/build/diagram/autosave'
 import {
@@ -326,62 +326,6 @@ describe('diagram shortcuts (D-5, D-6)', () => {
 	})
 })
 
-const STORED_NOTE: DiagramNote = {
-	id: 'n0',
-	schemaName: 'a',
-	text: '',
-	x: 0,
-	y: 0,
-	width: 0,
-	height: 0,
-	color: null,
-	createdAt: '',
-	updatedAt: '',
-}
-
-function memoryStore() {
-	const calls: string[] = []
-	let next = 0
-	const store: DiagramStore = {
-		saveLayout: async (schema, positions) => {
-			calls.push(`layout ${schema} ${Object.keys(positions).join(',')}`)
-		},
-		createNote: async (payload) => {
-			next += 1
-			calls.push(`create ${payload.schemaName} ${payload.text}`)
-			return {
-				...payload,
-				id: `n${next}`,
-				color: payload.color ?? null,
-				createdAt: '',
-				updatedAt: '',
-			}
-		},
-		updateNote: async (id, patch) => {
-			calls.push(`update ${id} ${patch.text}`)
-			return STORED_NOTE
-		},
-		deleteNote: async (id) => {
-			calls.push(`delete ${id}`)
-		},
-	}
-	return { store, calls }
-}
-
-function note(id: string, text: string, schemaName = 'a'): NoteDraft {
-	return {
-		id,
-		schemaName,
-		text,
-		x: 0,
-		y: 0,
-		width: 220,
-		height: 140,
-		color: null,
-		isTemp: id.startsWith('temp'),
-	}
-}
-
 describe('diagram autosave (D-2)', () => {
 	afterEach(() => {
 		vi.useRealTimers()
@@ -495,6 +439,34 @@ describe('diagram sync', () => {
 		await sync.save({ positions: {}, notes: [note('temp-1', 'hi there')] })
 		await sync.save({ positions: {}, notes: [] })
 		expect(calls).toEqual(['create a hi', 'update n1 hi there', 'delete n1'])
+	})
+})
+
+describe('a diagram save that fails half way', () => {
+	it('writes on retry only what the first try did not, a deleted and a created note included', async () => {
+		const { store, calls } = memoryStore()
+		let fail = true
+		const sync = new DiagramSync(
+			{
+				...store,
+				updateNote: async (id, patch) => {
+					if (fail) throw new Error('timeout')
+					return store.updateNote(id, patch)
+				},
+			},
+			'a',
+		)
+		sync.reset({ positions: {}, notes: [note('n7', 'old'), note('n8', 'b')] })
+		const edited = () => ({
+			positions: { t: { x: 1, y: 1 } },
+			notes: [note('temp-1', 'new'), note('n8', 'changed')],
+		})
+		await expect(sync.save(edited())).rejects.toThrow('timeout')
+		expect(calls).toEqual(['layout a t', 'delete n7', 'create a new'])
+		fail = false
+		await sync.save(edited())
+		expect(calls.slice(3)).toEqual(['update n8 changed'])
+		expect(sync.hasChanges(edited())).toBe(false)
 	})
 })
 
