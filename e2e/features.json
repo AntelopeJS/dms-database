@@ -232,7 +232,6 @@
         "src/service/introspect.ts",
         "src/service/declaredFields.ts",
         "src/service/fieldDescriptor.ts",
-        "src/service/schemaRegistry.ts",
         "src/service/types.ts",
         "src/types/**",
         "src/utils/guards.ts",

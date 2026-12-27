@@ -8,6 +8,8 @@ export interface RowReference {
   schema: string;
   table: string;
   field: string;
+  /** The column of the row the relation points at. */
+  toField: string;
   many: boolean;
   count: number;
 }
@@ -47,7 +49,10 @@ async function listInboundRelations(
 }
 
 /**
- * A table of another schema has no instance of this one: it is read in its
+ * The rows whose relation column holds a value. A row with no value points at
+ * nothing, so an empty one counts no row. A row without the list of a `many`
+ * relation holds none, where a store refuses to search a missing list. A
+ * table of another schema has no instance of this one: it is read in its
  * default instance.
  */
 async function countReferences({
@@ -57,21 +62,19 @@ async function countReferences({
   instance,
 }: CountInput): Promise<number> {
   const source = db.schemas().get(relation.fromSchema);
-  if (!source) return 0;
+  if (!source || value === null || value === undefined) return 0;
   const scope =
     relation.fromSchema === relation.toSchema ? instance : undefined;
   const rows = source.instance(scope).table(relation.fromTable);
-  try {
-    return await rows
-      .filter((row) => {
-        const field = row.key(relation.fromField);
-        return relation.many ? field.includes(value) : field.eq(value);
-      })
-      .count()
-      .run();
-  } catch {
-    return 0;
-  }
+  return rows
+    .filter((row) => {
+      const field = row.key(relation.fromField);
+      return relation.many
+        ? field.default([]).includes(value)
+        : field.eq(value);
+    })
+    .count()
+    .run();
 }
 
 /**
@@ -91,6 +94,7 @@ export async function listRowReferences(
       schema: relation.fromSchema,
       table: relation.fromTable,
       field: relation.fromField,
+      toField: relation.toField,
       many: relation.many,
       count: await countReferences({
         db,

@@ -13,7 +13,7 @@
 				"title": "Recent queries",
 				"console": "Query console",
 				"duration": "{duration} ms",
-				"rows": "{count} rows",
+				"rows": "{count} row | {count} rows",
 				"changed": "{count} changed",
 				"failed": "Failed",
 				"empty_title": "No query run yet",
@@ -197,7 +197,7 @@
 				"error_description": "Your filters and unsaved changes are kept.",
 				"check_connection": "Check connection",
 				"no_match_title": "No row matches",
-				"no_match_description": "Searched {count} rows in {table}. The row may live in another instance.",
+				"no_match_elsewhere": "The row may live in another instance.",
 				"clear_filters": "Clear filters",
 				"search_all": "Search all instances",
 				"no_rows_title": "{table} has no row yet",
@@ -452,6 +452,7 @@
 				"open_table": "Open {target} in data browser",
 				"failed_title": "Query failed",
 				"failed_detail": "after {ms} ms · nothing was changed",
+				"failed_write": "after {ms} ms · rows written before the error stay written",
 				"replace": "Replace with “{table}”",
 				"see_tables": "See {schema} tables",
 				"first_title": "Run a query to see results",
@@ -785,7 +786,7 @@
 						"removed": "Fields only in the old row",
 						"before": "Old values of the fields that differ (absent as null)",
 						"after": "New values of the fields that differ (absent as null)",
-						"complete": "False when both rows are missing or the old row holds only its key (MongoDB without a pre-image); nothing is then reported as changed"
+						"complete": "False when both rows are missing, or when the old row holds only its key and the new one more (a MongoDB update without a pre-image); nothing is then reported as changed"
 					}
 				},
 				"fieldChanged": {
@@ -800,7 +801,7 @@
 						"changed": "The values differ",
 						"before": "Value in the old row (null when absent)",
 						"after": "Value in the new row (null when absent)",
-						"complete": "False when both rows are missing or the old row holds only its key (MongoDB without a pre-image); nothing is then reported as changed"
+						"complete": "False when both rows are missing, or when the old row holds only its key and the new one more (a MongoDB update without a pre-image); nothing is then reported as changed"
 					}
 				}
 			}

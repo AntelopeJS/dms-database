@@ -254,12 +254,13 @@ function focusCell(r: number, c: number) {
 function onKeydown(event: KeyboardEvent) {
 	const current = focused.value
 	if (editing.value || !current) return
-	if (event.key === 'Enter') {
+	const onGrid = event.target === event.currentTarget
+	if (event.key === 'Enter' && onGrid) {
 		event.preventDefault()
 		openEditorAt(current.r, current.c)
 		return
 	}
-	if (event.key === ' ') {
+	if (event.key === ' ' && onGrid) {
 		event.preventDefault()
 		openRow(current.r)
 		return
@@ -276,6 +277,7 @@ function onKeydown(event: KeyboardEvent) {
 	)
 	if (!next) return
 	event.preventDefault()
+	scroller.value?.focus({ preventScroll: true })
 	focusCell(next.r, next.c)
 }
 
@@ -607,7 +609,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 						:role="roleOf(column)"
 						:sort-key="state.sortKey"
 						:sort-direction="state.sortDirection"
-						:filter="state.filters[column.name] ?? null"
+						:filter="ownValue(state.filters, column.name) ?? null"
 						:width="widthFor(column.name)"
 						@sort="toggleSort(column.name)"
 						@filter="setFilter(column.name, $event)"
@@ -637,7 +639,7 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 					<DataGridCell
 						:position="cellPosition({ r, c })"
 						:column="column.name"
-						:value="row[column.name]"
+						:value="ownValue(row, column.name)"
 						:row-id="rowIdOf(row)"
 						:role="roleOf(column)"
 						:editable="isCellEditable(column.name, row)"
@@ -651,7 +653,6 @@ useEventListener('keydown', (event: KeyboardEvent) => {
 
 			<DataGridEmpty
 				:table="tab.table"
-				:total="total"
 				:load-error="loadError"
 				:loading="loading"
 				:empty="rows.length === 0"

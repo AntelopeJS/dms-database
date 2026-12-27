@@ -100,6 +100,9 @@ describe('unknown names', () => {
 		expect(
 			replaceName('schemas["shoop"].instance()', 'schema', 'shoop', 'dms-core'),
 		).toBe('schemas["dms-core"].instance()')
+		expect(replaceName('schemas.shoop', 'schema', 'shoop', 'sho$$p')).toBe(
+			'schemas.sho$$p',
+		)
 		expect(replaceName('schemas.shoppers', 'schema', 'shop', 'x')).toBe(
 			'schemas.shoppers',
 		)

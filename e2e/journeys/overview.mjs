@@ -170,7 +170,7 @@ export const journeys = [
         check("each links to the console with its run", feed.every((item) => /^\/modules\/database\/query\?history=\w+/.test(text(item, "to"))), feed.map((item) => text(item, "to"))),
       ]);
       const tab = await overviewTab(ctx);
-      await ctx.verify("the page lists them", [tab.shows(/slice\(0, 6\)/), tab.shows(/Failed/), tab.shows(/slice\(0, 1\)\)/, { not: true }), tab.shows(/slice\(0, 2\)\)/, { not: true })]);
+      await ctx.verify("the page lists them", [tab.shows(/slice\(0, 6\)/), tab.shows(/Failed/), tab.shows(/slice\(0, 1\)/, { not: true }), tab.shows(/slice\(0, 2\)/, { not: true })]);
       await tab.page.locator("a[href='/modules/database/query']").last().click();
       await ctx.verify("the link opens the console", [tab.at(/\/modules\/database\/query$/)]);
     },

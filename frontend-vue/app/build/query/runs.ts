@@ -143,7 +143,7 @@ export function replaceName(
 				`schemas\\s*(?:\\.\\s*${name}(?![\\w$])|\\[\\s*(["'\`])${name}\\1\\s*\\])`,
 				'g',
 			),
-			access,
+			() => access,
 		)
 	}
 	return source.replace(
