@@ -280,7 +280,7 @@ export class DatabaseDiagramController extends Controller(
 
     await noteModel.update(id, patch);
     const row = await noteModel.get(id);
-    assert(row !== undefined, 500, "Failed to reload note after update");
+    refuse(row !== undefined, REFUSALS.noteNotFound);
     return toNoteWire(row);
   }
 

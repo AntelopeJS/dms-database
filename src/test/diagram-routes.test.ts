@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { mock } from "node:test";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import { DiagramLayoutModel, DiagramNoteModel } from "../db";
@@ -295,5 +296,27 @@ describe("[integration] diagram note refusals", () => {
       200,
       "an empty patch keeps the note",
     );
+  });
+
+  it("answers 404 for a note deleted while its patch is written, which the read before the write lets through", async () => {
+    const controller = new DatabaseDiagramController();
+    const notes = GetModel(DiagramNoteModel);
+    const note = await controller.createNote(USER, OWN_CONNECTION, NOTE);
+    const update = mock.method(DiagramNoteModel.prototype, "update");
+    update.mock.mockImplementationOnce(async () => {
+      await notes.delete(note.id);
+      return 0;
+    });
+    try {
+      assert.deepEqual(
+        await refusal(
+          controller.updateNote(USER, OWN_CONNECTION, note.id, { x: 5 }),
+        ),
+        refused(REFUSALS.noteNotFound),
+      );
+      assert.equal(update.mock.callCount(), 1);
+    } finally {
+      update.mock.restore();
+    }
   });
 });
