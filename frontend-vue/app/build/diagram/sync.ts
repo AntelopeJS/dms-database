@@ -77,16 +77,20 @@ export class DiagramSync {
 		return this.layoutChanged(state) || this.notesChanged(state)
 	}
 
-	/** Writes the differences; `state` should be a copy the canvas won't change. */
+	/**
+	 * Writes the differences; `state` should be a copy the canvas won't change.
+	 * Each write counts as stored once it lands, so a save that fails part way
+	 * is finished by the next one, which repeats none of its writes.
+	 */
 	async save(state: DiagramState): Promise<void> {
 		if (this.layoutChanged(state)) {
 			await this.store.saveLayout(
 				this.schemaId,
 				clonePositions(state.positions),
 			)
+			this.saved.positions = clonePositions(state.positions)
 		}
 		await this.saveNotes(state)
-		this.reset(state)
 	}
 
 	private idOf(note: NoteDraft): string {
@@ -113,8 +117,14 @@ export class DiagramSync {
 	private async saveNotes(state: DiagramState) {
 		const saved = new Map(this.saved.notes.map((note) => [note.id, note]))
 		const current = new Set(state.notes.map((note) => this.idOf(note)))
-		for (const note of this.saved.notes) {
-			if (!current.has(note.id)) await this.store.deleteNote(note.id)
+		const keepSaved = () => {
+			this.saved.notes = [...saved.values()]
+		}
+		for (const id of saved.keys()) {
+			if (current.has(id)) continue
+			await this.store.deleteNote(id)
+			saved.delete(id)
+			keepSaved()
 		}
 		for (const note of state.notes) {
 			const id = this.idOf(note)
@@ -122,6 +132,8 @@ export class DiagramSync {
 			if (!before) await this.createNote(note)
 			else if (noteChanged(before, note))
 				await this.store.updateNote(id, notePatch(note))
+			saved.set(this.idOf(note), { ...note, id: this.idOf(note) })
+			keepSaved()
 		}
 	}
 

@@ -12,11 +12,11 @@ import {
 	isStructured,
 	isWideValue,
 	parseDraft,
+	parseJsonDraft,
 } from '../build/data/cellValues'
 import {
 	type CellRow as GridRow,
 	type CellValue,
-	isCellValue,
 	ownValue,
 } from '../build/utils/values'
 import { useStagedEdits } from '../build/data/stagedEdits'
@@ -136,13 +136,15 @@ function commit(field: (typeof fields.value)[number]) {
 	if (draft === undefined || !props.rowId) return
 	Reflect.deleteProperty(errors, field.name)
 	if (field.structured) {
-		try {
-			const parsed: unknown = JSON.parse(draft)
-			if (isCellValue(parsed)) props.onStage(props.rowId, field.name, parsed)
-		} catch {
-			errors[field.name] = t('dms_database.data.row.invalid_json')
+		const result = parseJsonDraft(draft)
+		if (!result.ok) {
+			errors[field.name] =
+				result.reason === 'not_structured'
+					? t('dms_database.data.json.not_structured')
+					: t('dms_database.data.row.invalid_json')
 			return
 		}
+		props.onStage(props.rowId, field.name, result.value)
 	} else {
 		const result = parseDraft(draft, field.value, field.column.type)
 		if (!result.ok) {

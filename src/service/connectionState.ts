@@ -7,7 +7,6 @@ import {
   GetConnectionAccess,
 } from "@antelopejs/interface-dms/connection-access";
 import { setExternalConnections, withAccess } from "../config";
-import { configuredAccess } from "../connectionAccess";
 import { builderRefusalReason } from "./builderRefusal";
 import { REFUSALS, type RefusalSpec, refusal, refuse } from "./refusals";
 import { ConnectionSelectionModel } from "../db/models/connection_selections.model";
@@ -115,14 +114,23 @@ async function catalogAnswer<T>(
   return undefined;
 }
 
+/**
+ * The access every registered source gives a connection, as the check of each
+ * write reads it: `"read"` when a source throws, so one never empties the list.
+ */
+function grantedAccess(id: string): Promise<ConnectionAccess> {
+  return GetConnectionAccess(id).catch(() => "read");
+}
+
 async function summarizeCatalog(
   id: string,
   catalog: CatalogBinding,
   missing: MissingBinding[],
 ): Promise<ConnectionSummary> {
-  const [info, relations] = await Promise.all([
+  const [info, relations, access] = await Promise.all([
     catalogAnswer(id, catalog.Info()),
     catalogAnswer(id, catalog.ListRelations()),
+    grantedAccess(id),
   ]);
   return {
     id,
@@ -130,7 +138,7 @@ async function summarizeCatalog(
     label: id,
     database: info?.database || null,
     engine: info?.engine ?? null,
-    access: configuredAccess(id) ?? "read",
+    access,
     canWrite: relations ? relations.some(grantsWrite) : null,
     unsupported: [...EXTERNAL_UNSUPPORTED],
     missing,
@@ -152,7 +160,7 @@ async function summarizeUnregistered({
       label: id,
       database: null,
       engine: null,
-      access: configuredAccess(id) ?? "read",
+      access: await grantedAccess(id),
       canWrite: null,
       unsupported: [...EXTERNAL_UNSUPPORTED],
       missing,
