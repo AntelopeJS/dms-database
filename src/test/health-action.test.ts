@@ -1,7 +1,10 @@
 import { strict as assert } from "node:assert";
+import { Schema } from "@antelopejs/interface-database";
 import type { ExecutionCtx } from "@antelopejs/interface-dms-automation";
 import { createHealthAction, healthAction } from "../automation/health";
-import { getStorageStats } from "../service/health";
+import { OWN_DATABASE } from "../service/database";
+import { getStorageStats, probeConnection } from "../service/health";
+import { withOwnDatabase } from "./ownDatabase";
 
 const CTX: ExecutionCtx = {
   procedureId: "health-action",
@@ -103,5 +106,51 @@ describe("[integration] the database health action", () => {
     await assert.rejects(healthAction.execute({ connection: "nowhere" }, CTX), {
       message: 'Unknown connection "nowhere"',
     });
+  });
+});
+
+describe("[integration] the connection probe", () => {
+  const PROBED_ROWS = 200;
+  const probed = new Schema<{ events: { _id: string } }>("probed", {
+    events: { fields: { _id: "string" }, indexes: {} },
+  });
+
+  before(() =>
+    probed
+      .instance()
+      .table("events")
+      .insert(
+        Array.from({ length: PROBED_ROWS }, (_, index) => ({
+          _id: `e${index}`,
+        })),
+      )
+      .run(),
+  );
+
+  after(() => probed.instance().table("events").delete().run());
+
+  it("reads one row of the first table, however many it holds", async () => {
+    const db = {
+      ...OWN_DATABASE,
+      schemas: () => new Map([["probed", probed]]),
+    };
+    const examined = await withOwnDatabase(async (own) => {
+      await own.command({ profile: 0 });
+      await own.dropCollection("system.profile");
+      await own.command({ profile: 2 });
+      try {
+        assert.equal((await probeConnection(db)).status, "ok");
+      } finally {
+        await own.command({ profile: 0 });
+      }
+      const [read, ...others] = await own
+        .collection("system.profile")
+        .find({ ns: /probed/ })
+        .toArray();
+      assert.ok(read, "the profiler saw the probe");
+      assert.equal(others.length, 0, "the probe is one read");
+      return Math.max(Number(read.keysExamined), Number(read.docsExamined));
+    });
+    assert.ok(examined <= 1, `${examined} rows or keys examined`);
   });
 });
