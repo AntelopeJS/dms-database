@@ -382,8 +382,10 @@ async function confirmSave() {
 		})
 		await store.refreshSaved()
 	} catch (error) {
-		if (error instanceof QueryInputError) saveError.value = error.message
-		else
+		if (error instanceof QueryInputError) {
+			saveError.value = describeInputError(error).message
+			saveOpen.value = true
+		} else
 			errorPresenter.presentError(error, {
 				fallbackKey: 'dms_database.query.save.failed',
 			})
