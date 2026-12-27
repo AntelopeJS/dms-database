@@ -1,6 +1,7 @@
 import type { CellValue } from '../utils/values'
 import type { ComputedRef, Ref } from 'vue'
 import type { SchemaSummary } from './useDatabaseSchemas'
+import { CROSS_INSTANCE_VALUE } from './browserInstance'
 
 const BROWSE_LIST = '/api/database/browse/list'
 
@@ -36,6 +37,30 @@ interface SampleSource {
 	loading: ComputedRef<boolean>
 }
 
+type ReadSample = (instance: string | null) => Promise<SamplePage>
+
+/**
+ * The default instance's page, or the first named instance's that holds rows
+ * when the default one holds none. Past two named instances, every instance is
+ * first read at once, and none by name when no row is anywhere.
+ */
+async function firstFilledInstance(
+	read: ReadSample,
+	instances: string[],
+): Promise<{ instance: string | null; page: SamplePage }> {
+	const page = await read(null)
+	if (page.total > 0) return { instance: null, page }
+	if (instances.length > 2) {
+		const anywhere = await read(CROSS_INSTANCE_VALUE).catch(() => undefined)
+		if (anywhere?.total === 0) return { instance: null, page }
+	}
+	for (const instance of instances) {
+		const named = await read(instance)
+		if (named.total > 0) return { instance, page: named }
+	}
+	return { instance: null, page }
+}
+
 /**
  * The inspector's Sample tab: the latest row of the table, or the next one on
  * demand.
@@ -51,20 +76,6 @@ export function useTableSample({
 	const { t } = useI18n()
 
 	const requested = shallowRef<SampleRequest>({ instance: null, offset: 0 })
-
-	type ReadSample = (instance: string | null) => Promise<SamplePage>
-
-	async function firstFilledInstance(
-		read: ReadSample,
-	): Promise<{ instance: string | null; page: SamplePage }> {
-		const page = await read(null)
-		if (page.total > 0) return { instance: null, page }
-		for (const instance of schema.value?.instances ?? []) {
-			const named = await read(instance)
-			if (named.total > 0) return { instance, page: named }
-		}
-		return { instance: null, page }
-	}
 
 	const sampleRead = useApiData<SampleRead>(
 		() =>
@@ -91,7 +102,7 @@ export function useTableSample({
 				})
 			const found =
 				instance === null && offset === 0
-					? await firstFilledInstance(read)
+					? await firstFilledInstance(read, schema.value?.instances ?? [])
 					: { instance, page: await read(instance) }
 			return { table, ...found }
 		},
