@@ -63,8 +63,8 @@ const PROBE_OK = "ok";
 const PROBE_REFUSED = "refused";
 
 /**
- * Lightweight connection probe: time counting the rows of the first table of
- * the first schema that has one, in its default instance, which every
+ * Lightweight connection probe: time counting at most one row of the first
+ * table of the first schema that has one, in its default instance, which every
  * database offers. No table registered -> "ok" with unknown latency.
  */
 export async function probeConnection(db: Database): Promise<ConnectionProbe> {
@@ -79,6 +79,7 @@ export async function probeConnection(db: Database): Promise<ConnectionProbe> {
     probe.schema
       .instance()
       .table(probe.table)
+      .slice(0, 1)
       .count()
       .run()
       .then(
@@ -194,8 +195,8 @@ const NO_STATS: StorageStats = {
  * all zero while it is down: counting the tables of a database that stopped
  * answering would hold back the answer that says so.
  *
- * Status/latency come from a lightweight probe (counting the first table's
- * rows in its default instance). Byte-size storage is not exposed by the
+ * Status/latency come from a lightweight probe (counting at most one row of
+ * the first table). Byte-size storage is not exposed by the
  * interface-database abstraction, so row counts stand in for it.
  */
 export async function getOverviewHealth(db: Database): Promise<OverviewHealth> {
