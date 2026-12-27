@@ -188,8 +188,8 @@ jobs:
 
   # The Playwright suite in `e2e/`: every journey in twelve shards on a pull
   # request, in the merge queue, the nightly and a manual run, nothing on a
-  # draft or a docs-only change. One worker owns a MongoDB replica set, the
-  # backend and the dashboard on free ports.
+  # draft or a docs-only change. Each of a shard's two workers owns a
+  # MongoDB replica set, the backend and the dashboard on free ports.
   e2e:
     needs: select
     if: needs.select.outputs.tests == 'true'
