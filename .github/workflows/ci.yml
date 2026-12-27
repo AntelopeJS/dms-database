@@ -36,6 +36,8 @@ jobs:
         docs
       docs-typescript-project: docs/tsconfig.json
       renovate-sync: false
+      # Checks and tests side by side, so the wall clock is the slower of them.
+      single-job: false
       test-job: true
       # The modules `ajs module test` downloads and installs. The harness
       # names each by exact version, so a restored copy of another version
