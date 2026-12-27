@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 import {
 	browserMount,
+	confirmations,
 	callHandler,
 	propText,
 	type BackendAnswer,
@@ -21,6 +22,15 @@ const REMOVED_SCHEMA_QUERY = {
 	shared: false,
 	createdAt: '2026-10-14T08:00:00.000Z',
 	updatedAt: '2026-10-14T08:00:00.000Z',
+}
+
+const INSERT_QUERY = {
+	...REMOVED_SCHEMA_QUERY,
+	source: 'schemas.shop.instance().table("orders").insert([{ _id: "a" }])',
+}
+const COUNT_QUERY = {
+	...REMOVED_SCHEMA_QUERY,
+	source: 'schemas.shop.instance().table("orders").count()',
 }
 
 function library({ url, query }: BackendRead): BackendAnswer {
@@ -82,5 +92,49 @@ describe('saving over the open saved query', () => {
 			),
 		)
 		expect(page.reads.some((read) => read.method === 'PUT')).toBe(false)
+	})
+})
+
+describe('a run the server refuses', () => {
+	async function failedRun(saved: typeof REMOVED_SCHEMA_QUERY) {
+		const page = browserMount(QueryConsole, (read) => {
+			if (read.url.endsWith('/query/saved') && read.query.scope === 'me')
+				return { items: [saved] }
+			if (read.url.endsWith('/query/dry-run'))
+				return { operation: 'insert', schema: 'shop', table: 'orders', rows: 1 }
+			if (read.url.endsWith('/query/execute'))
+				throw Object.assign(new Error('Bad request'), {
+					statusCode: 400,
+					data: { message: 'Duplicate key', durationMs: 3 },
+				})
+			return library(read)
+		})
+		await showSaved(page)
+		callHandler(savedRow(page), 'onClick')
+		const run = () =>
+			page.find(
+				(props) => props.icon === 'i-ph-play' && props.disabled === false,
+			)
+		await vi.waitFor(() => expect(run()).toBeDefined())
+		callHandler(run(), 'onClick')
+		return page
+	}
+
+	it('says that nothing was changed after a read', async () => {
+		const page = await failedRun(COUNT_QUERY)
+		await vi.waitFor(() =>
+			expect(page.text()).toContain(
+				'dms_database.query.result.failed_detail 3',
+			),
+		)
+	})
+
+	it('does not say so after a write, whose first rows a database keeps when a later one fails', async () => {
+		const page = await failedRun(INSERT_QUERY)
+		await vi.waitFor(() => expect(confirmations).toHaveLength(1))
+		await confirmations[0]?.onConfirm?.()
+		await vi.waitFor(() => expect(page.text()).toContain('Duplicate key'))
+		expect(page.text()).toContain('dms_database.query.result.failed_write 3')
+		expect(page.text()).not.toContain('dms_database.query.result.failed_detail')
 	})
 })

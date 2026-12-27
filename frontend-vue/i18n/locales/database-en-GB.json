@@ -452,6 +452,7 @@
 				"open_table": "Open {target} in data browser",
 				"failed_title": "Query failed",
 				"failed_detail": "after {ms} ms · nothing was changed",
+				"failed_write": "after {ms} ms · rows written before the error stay written",
 				"replace": "Replace with “{table}”",
 				"see_tables": "See {schema} tables",
 				"first_title": "Run a query to see results",

@@ -452,6 +452,7 @@
 				"open_table": "Ouvrir {target} dans l'explorateur",
 				"failed_title": "La requête a échoué",
 				"failed_detail": "après {ms} ms · rien n'a été modifié",
+				"failed_write": "après {ms} ms · les lignes écrites avant l'erreur restent écrites",
 				"replace": "Remplacer par « {table} »",
 				"see_tables": "Voir les tables de {schema}",
 				"first_title": "Lancez une requête pour voir le résultat",
