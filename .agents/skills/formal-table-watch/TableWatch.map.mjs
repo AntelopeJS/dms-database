@@ -7,6 +7,8 @@
  * @property {Record<string, string>} feed
  * @property {string} dp
  * @property {number[]} emitted
+ * @property {boolean} reconnected
+ * @property {boolean} worked
  */
 
 const PUMP = new Map([
@@ -26,7 +28,9 @@ const ACTIVATION = new Map([
 
 /** @param {Vars} v */
 function trigger(v) {
-  return v.act === "active" ? (PUMP.get(v.pp) ?? v.pp) : (ACTIVATION.get(v.act) ?? v.act);
+  if (v.act !== "active") return ACTIVATION.get(v.act) ?? v.act;
+  if (v.pp === "read" && v.reconnected && !v.worked) return "listening, reopened under 5 min ago";
+  return PUMP.get(v.pp) ?? v.pp;
 }
 
 /** @param {Vars} v */
@@ -67,7 +71,7 @@ function resume(from, to) {
  * @param {Vars} to
  */
 function caught(to) {
-  if (to.pp === "sleep") return "the pump schedules its one reconnect";
+  if (to.pp === "sleep") return "the pump schedules a reconnect";
   return to.pp === "gaveUp" ? "the pump gives up, logging an error" : "the pump sees deactivate() and stops";
 }
 
@@ -101,6 +105,8 @@ export function step(action, from, to) {
       return "the cursor fails";
     case "PumpResume":
       return resume(from, to);
+    case "Works":
+      return "the reopened cursor lasts 5 min";
     case "PumpCatch":
       return caught(to);
     case "PumpWake":
