@@ -191,6 +191,7 @@ async function accessEditable(): Promise<boolean> {
  * @returns The connection id
  */
 async function selectedConnection(userId: string): Promise<string> {
+  if (listExternalIds().length === 0) return OWN_CONNECTION;
   const picked = await GetModel(ConnectionSelectionModel).selectedBy(userId);
   return picked !== undefined && listExternalIds().includes(picked)
     ? picked

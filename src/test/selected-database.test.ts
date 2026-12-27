@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { RunWithResponsibleModule } from "@antelopejs/interface-core";
 import { Schema } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
@@ -13,8 +14,11 @@ import { DatabaseOverviewController } from "../routes/overview";
 import { DatabaseQueryController } from "../routes/query";
 import { DatabaseSchemasController } from "../routes/schemas";
 import { DatabaseTablesController } from "../routes/tables";
+import { ownModuleId, recordOwnModule } from "../service/connections";
+import { resolveSelectedDatabase } from "../service/connectionState";
 import { REFUSALS } from "../service/refusals";
 import { OWN_CONNECTION } from "../types/constants";
+import { withOwnDatabase } from "./ownDatabase";
 import { keyedRefusal, refusal, refused } from "./refusal";
 import { queryContext } from "./requestContext";
 import { encode } from "./stagedWire";
@@ -485,5 +489,45 @@ describe("[integration] the overview of the selected external database", () => {
     assert.equal((await overview.recentQueries(runner)).items.length, 1);
     await GetModel(ConnectionSelectionModel).select(runner._id, EXTERNAL);
     assert.deepEqual(await overview.recentQueries(runner), { items: [] });
+  });
+});
+
+/** The database a user browses, and how many reads of the stored picks it took. */
+function selectionReads(user: User) {
+  return withOwnDatabase(async (db) => {
+    await db.command({ profile: 0 });
+    await db.dropCollection("system.profile");
+    await db.command({ profile: 2 });
+    try {
+      const { connection } = await resolveSelectedDatabase(user._id);
+      const reads = await db
+        .collection("system.profile")
+        .countDocuments({ ns: /connection_selections$/ });
+      return { connection, reads };
+    } finally {
+      await db.command({ profile: 0 });
+    }
+  });
+}
+
+describe("[integration] a project with no external connection", () => {
+  withSelection();
+
+  it("browses its own database without reading the stored pick, which a project with one still follows", async () => {
+    const own = ownModuleId();
+    assert.ok(own, "the harness records the module");
+    RunWithResponsibleModule("dms", recordOwnModule);
+    try {
+      assert.deepEqual(await selectionReads(EXTERNAL_USER), {
+        connection: OWN_CONNECTION,
+        reads: 0,
+      });
+    } finally {
+      RunWithResponsibleModule(own, recordOwnModule);
+    }
+    assert.deepEqual(await selectionReads(EXTERNAL_USER), {
+      connection: EXTERNAL,
+      reads: 1,
+    });
   });
 });
