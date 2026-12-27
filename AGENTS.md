@@ -22,7 +22,7 @@ The harness (`src/test/harness.ts`) boots a real DMS against an in-memory MongoD
 
 `pnpm run checks` does not run the Vue tests (`pnpm test:layer`), the generated-app build (`pnpm test:frontend`) or the playground build; CI runs them in their own jobs. The playground is linted but not type-checked; check it with `pnpm --dir playground install --ignore-workspace --frozen-lockfile && pnpm --dir playground build`.
 
-`e2e/` is the Playwright suite of the module's feature journeys, one spec per feature, run on the `e2e/playground` project with one worker that starts its own MongoDB, backend and dashboard on free ports. After `pnpm e2e:build`, `pnpm e2e:run specs/<feature>.spec.ts` runs one feature without a rebuild.
+`e2e/` is the Playwright suite of the module's feature journeys, one spec per feature, run on the `e2e/playground` project with one worker, two in CI; each worker starts its own MongoDB, backend and dashboard on free ports. After `pnpm e2e:build`, `pnpm e2e:run specs/<feature>.spec.ts` runs one feature without a rebuild.
 
 <!-- antelopejs-guardrails:start -->
 <!-- Managed by @antelopejs/tooling-configs. `antelopejs-sync` rewrites everything between these markers; write repository-specific guidance outside them. -->

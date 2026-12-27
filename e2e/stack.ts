@@ -80,7 +80,8 @@ const E2E = import.meta.dirname;
 const REPO = resolve(E2E, "..");
 const PLAYGROUND = join(E2E, "playground");
 const ENVIRONMENT = "docs";
-const MONGO_VERSION = "8.0.8";
+/** The MongoDB release every stack runs. */
+export const MONGO_VERSION = "8.0.8";
 const READY_TIMEOUT_MS = 180_000;
 const STOP_GRACE_MS = 10_000;
 const POLL_MS = 250;
