@@ -42,7 +42,7 @@ A finding is judged by the length of its shortest counterexample alone. A change
 
 ## When to run it
 
-Run `--full` when a change touches `src/automation/tableWatch.ts` or this folder. CI runs the CI configuration on every push (job `formal-table-watch`, in the `ubuntu` gate).
+Run `--full` when a change touches `src/automation/tableWatch.ts` or this folder. CI runs the CI configuration on every push (job `formal-table-watch`, in the `verdict` gate).
 
 ## The rules
 

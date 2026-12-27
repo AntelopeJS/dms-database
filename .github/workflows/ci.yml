@@ -25,7 +25,7 @@ concurrency:
 # Two jobs in parallel so the wall clock is the slower of them, not the sum:
 # `pnpm run checks` covers the static checks and the backend suite (which
 # builds once and boots a real DMS), and verify-source builds a whole
-# generated Inertia app. `ubuntu` gathers them under the name the branch
+# generated Inertia app. `verdict` gathers them under the name the branch
 # protection knows.
 jobs:
   ci:
@@ -246,10 +246,13 @@ jobs:
           path: e2e/blob-report
           retention-days: 3
 
-  # One HTML and JSON report of the shards of a whole-suite run.
+  # One HTML and JSON report of the shards, when a journey failed and in the
+  # nightly and manual runs. `verdict` waits for it, so a green pull request or
+  # merge group skips it; its blob reports stay downloadable for three days.
   e2e-report:
     needs: [select, e2e]
-    if: always() && !cancelled() && needs.select.outputs.tests == 'true'
+    if: >-
+      !cancelled() && needs.select.outputs.tests == 'true' && (needs.e2e.result == 'failure' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
     timeout-minutes: 10
     steps:
@@ -281,22 +284,6 @@ jobs:
           path: e2e/playwright-report
           retention-days: 14
 
-  # The job name the branch protection requires; it passes only when every
-  # job above passed or the tier skipped it. A draft pull request fails it, so
-  # merge-when-green cannot merge on the draft run.
-  ubuntu:
-    if: always()
-    needs: [select, ci, frontend, formal-table-watch, e2e]
-    runs-on: ${{ vars.RUNNER_CI || (github.event.repository.visibility == 'public' && 'ubuntu-latest' || vars.RUNNER_CI_PRIVATE || 'blacksmith-2vcpu-ubuntu-2404') }}
-    timeout-minutes: 5
-    steps:
-      - if: >-
-          needs.select.result != 'success' || contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || needs.ci.result == 'skipped' || (needs.select.outputs.tests == 'true' && (needs.frontend.result == 'skipped' || needs.formal-table-watch.result == 'skipped' || needs.e2e.result == 'skipped'))
-        run: exit 1
-      - if: needs.select.outputs.tier == 'draft'
-        run: |
-          echo "::error::Draft pull request: only lint and typecheck ran. Mark it ready for review to run the tests."
-          exit 1
   module-locks:
     needs: [ci, e2e]
     if: ${{ !cancelled() }}
@@ -325,7 +312,6 @@ jobs:
       - formal-table-watch
       - e2e
       - e2e-report
-      - ubuntu
       - module-locks
       - renovate-sync
     if: ${{ !cancelled() }}
