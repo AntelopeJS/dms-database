@@ -113,6 +113,7 @@
         "src/service/rows.ts",
         "frontend-vue/app/config/shortcuts-registry.ts",
         "src/utils/guards.ts",
+        "src/utils/readCache.ts",
         "src/utils/records.ts",
         "src/types/**",
         "src/service/introspect.ts"
@@ -235,6 +236,7 @@
         "src/service/types.ts",
         "src/types/**",
         "src/utils/guards.ts",
+        "src/utils/readCache.ts",
         "src/utils/records.ts",
         "frontend-vue/app/components/SchemasFilterBar.vue",
         "frontend-vue/app/components/SchemaPicker.vue",

@@ -31,6 +31,7 @@ import {
 } from "./declaredFields";
 import type { Database, OWN_CONNECTION } from "./database";
 import type { FieldDescriptor } from "./fieldDescriptor";
+import { ReadCache } from "../utils/readCache";
 import { ownValue } from "../utils/records";
 import { resolveSchemaLabel } from "./schemaLabels";
 import type {
@@ -43,6 +44,8 @@ import type {
 
 const STATS_TTL_MS = 30_000;
 const FIELDS_TTL_MS = 30_000;
+/** How long requests wait for a read another one started before starting theirs, in milliseconds. */
+const SHARED_READ_MS = 3_000;
 const FIELD_INFERENCE_SAMPLE_SIZE = 5;
 const UNKNOWN_DESCRIPTOR: FieldDescriptor = { kind: "unknown" };
 const NULL_DESCRIPTOR: FieldDescriptor = { kind: "null" };
@@ -134,12 +137,10 @@ function resolveModifiers(
   return out;
 }
 
-interface CachedFields {
-  value: Record<string, FieldDescriptor>;
-  expiresAt: number;
-}
-
-const fieldsCache = new Map<string, CachedFields>();
+const fieldsCache = new ReadCache<Record<string, FieldDescriptor>>(
+  FIELDS_TTL_MS,
+  SHARED_READ_MS,
+);
 
 /**
  * An array's element type, from its elements other than `null`: one kind
@@ -292,25 +293,15 @@ interface TableRef {
   tableName: string;
 }
 
-async function inferTableFields({
+function inferTableFields({
   db,
   schemaId,
   schema,
   tableName,
 }: TableRef): Promise<Record<string, FieldDescriptor>> {
-  const key = cacheKey(db, schemaId, tableName);
-  const cached = fieldsCache.get(key);
-  const now = Date.now();
-  if (cached && cached.expiresAt > now) return cached.value;
-
-  const inferred = inferFromRows(
-    await sampleAnyInstance(db, schema, tableName),
+  return fieldsCache.read(cacheKey(db, schemaId, tableName), async () =>
+    inferFromRows(await sampleAnyInstance(db, schema, tableName)),
   );
-  fieldsCache.set(key, {
-    value: inferred,
-    expiresAt: now + FIELDS_TTL_MS,
-  });
-  return inferred;
 }
 
 /**
@@ -396,7 +387,7 @@ export async function listSchemaSummaries(
   );
 }
 
-const tableCountCache = new Map<string, { value: number; expiresAt: number }>();
+const tableCountCache = new ReadCache<number>(STATS_TTL_MS, SHARED_READ_MS);
 
 /** `String()` also handles the `CROSS_INSTANCE` symbol. */
 function tableCountKey(
@@ -416,18 +407,6 @@ async function countTableRows(
   const table = schema.instance(instance).table(tableName);
   const total = await table.count().run();
   return isFiniteNumber(total) ? total : 0;
-}
-
-async function cachedCount(
-  key: string,
-  count: () => Promise<number>,
-): Promise<number> {
-  const cached = tableCountCache.get(key);
-  const now = Date.now();
-  if (cached && cached.expiresAt > now) return cached.value;
-  const value = await count();
-  tableCountCache.set(key, { value, expiresAt: now + STATS_TTL_MS });
-  return value;
 }
 
 /**
@@ -457,8 +436,9 @@ export async function getTableElementCount(
 ): Promise<number> {
   const schema = db.schemas().get(schemaId);
   if (!schema) return 0;
-  return cachedCount(tableCountKey(db, schemaId, tableName, instance), () =>
-    countTableRows(schema, tableName, instance).catch(() => 0),
+  return tableCountCache.read(
+    tableCountKey(db, schemaId, tableName, instance),
+    () => countTableRows(schema, tableName, instance).catch(() => 0),
   );
 }
 
@@ -504,26 +484,19 @@ async function computeInsights(
   };
 }
 
-interface CachedInsights {
-  value: SchemaInsights;
-  expiresAt: number;
-}
+const insightsCache = new ReadCache<SchemaInsights>(
+  STATS_TTL_MS,
+  SHARED_READ_MS,
+);
 
-const insightsCache = new Map<string, CachedInsights>();
-
-async function getInsights(
+function getInsights(
   db: Database,
   id: string,
   schema: Schema,
 ): Promise<SchemaInsights> {
-  const key = cacheKey(db, id);
-  const cached = insightsCache.get(key);
-  const now = Date.now();
-  if (cached && cached.expiresAt > now) return cached.value;
-
-  const insights = await computeInsights(db, id, schema);
-  insightsCache.set(key, { value: insights, expiresAt: now + STATS_TTL_MS });
-  return insights;
+  return insightsCache.read(cacheKey(db, id), () =>
+    computeInsights(db, id, schema),
+  );
 }
 
 /** The schemas of the DMS, its modules and the event store. */
