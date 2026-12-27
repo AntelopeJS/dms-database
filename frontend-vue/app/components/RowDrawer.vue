@@ -161,6 +161,7 @@ function controlId(field: string): string {
 function setNull(field: string) {
 	if (!props.rowId) return
 	drafts.delete(field)
+	Reflect.deleteProperty(errors, field)
 	props.onStage(props.rowId, field, null)
 }
 

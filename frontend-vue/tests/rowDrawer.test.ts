@@ -5,6 +5,7 @@ import {
 	propText,
 	type BackendRead,
 	type BrowserMount,
+	type MountProps,
 	type MountValue,
 } from './fixtures/serverRender'
 import RowDrawer from '../app/components/RowDrawer.vue'
@@ -107,5 +108,33 @@ describe('the links of a row', () => {
 		callHandler(tabs, 'onUpdate:modelValue', 'references')
 		await vi.waitFor(() => expect(linkFilters(page)).toHaveLength(2))
 		expect(linkFilters(page)).toEqual(['customer_code:ACME', null])
+	})
+})
+
+describe('the JSON field of a row', () => {
+	const INVALID = 'dms_database.data.row.invalid_json'
+	const field = (page: BrowserMount) =>
+		page.find(
+			(props) =>
+				propText(props.id).endsWith('-tags') && 'onUpdate:modelValue' in props,
+		)
+	const type = async (page: BrowserMount, text: string) => {
+		await page.shown
+		callHandler(field(page), 'onUpdate:modelValue', text)
+		callHandler(field(page), 'onBlur')
+		await Promise.resolve()
+	}
+
+	it('drops the error of a draft that emptying the cell discards', async () => {
+		const page = openDrawer()
+		await type(page, '[')
+		await vi.waitFor(() => expect(page.text()).toContain(INVALID))
+		let clear: MountProps | undefined
+		page.find((props) => {
+			if (propText(props['aria-label']).endsWith('set_null')) clear = props
+			return false
+		})
+		callHandler(clear, 'onClick')
+		await vi.waitFor(() => expect(page.text()).not.toContain(INVALID))
 	})
 })
