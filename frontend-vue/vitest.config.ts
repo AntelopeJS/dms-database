@@ -50,6 +50,7 @@ export default defineConfig({
 				testFile('externalBrowser.test.ts'),
 				testFile('editRequest.test.ts'),
 				testFile('diagramDrop.test.ts'),
+				testFile('rowDrawer.test.ts'),
 			],
 		},
 	},

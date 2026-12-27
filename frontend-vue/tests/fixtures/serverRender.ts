@@ -56,6 +56,17 @@ export function isPropHandler(value: MountValue): value is PropHandler {
 	return typeof value === 'function'
 }
 
+/** Calls the handler an element holds under `name`, as the event would. */
+export function callHandler(
+	props: MountProps | undefined,
+	name: string,
+	value?: MountValue,
+): void {
+	const handler = props && Object.hasOwn(props, name) ? props[name] : undefined
+	if (!isPropHandler(handler)) throw new Error(`No ${name} handler`)
+	handler(value)
+}
+
 function isText(value: MountValue): value is string {
 	return typeof value === 'string'
 }
