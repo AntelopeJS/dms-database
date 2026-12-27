@@ -6,7 +6,7 @@ import { checkSpec, EXIT } from "@antelopejs/tooling-configs/formal";
 const dir = path.dirname(fileURLToPath(import.meta.url));
 
 /** Rules the trigger breaks today, with the states in TLC's shortest counterexample. */
-const FINDINGS = { GiveUpCloses: 10, GiveUpOnlyOnFailedReconnect: 13 };
+const FINDINGS = { GiveUpCloses: 10 };
 
 const args = process.argv.slice(2);
 if (args.some((arg) => arg !== "--full")) {
