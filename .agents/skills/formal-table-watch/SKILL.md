@@ -42,7 +42,7 @@ A finding is judged by the length of its shortest counterexample alone. A change
 
 ## When to run it
 
-Run `--full` when a change touches `src/automation/tableWatch.ts` or this folder. CI runs the CI configuration (job `formal-table-watch`, in the `ubuntu` gate) on a ready pull request that touches more than docs, in the merge queue, in the nightly and on a manual run.
+Run `--full` when a change touches `src/automation/tableWatch.ts` or this folder. CI runs the CI configuration (job `formal-table-watch`, in the `verdict` gate) on a ready pull request that touches more than docs, in the merge queue, in the nightly and on a manual run.
 
 ## The rules
 
