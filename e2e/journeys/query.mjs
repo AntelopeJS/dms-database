@@ -24,7 +24,7 @@ export const journeys = [
     entryPoint: "/modules/database/query, Ctrl+Enter",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openConsole(ctx);
-      const ascending = await runSource(tab, 'schemas.shop.instance().table("products").orderBy("price").slice(0, 10)');
+      await runSource(tab, 'schemas.shop.instance().table("products").orderBy("price").slice(0, 10)');
       const asc = await firstColumn(tab);
       const header = await resultText(tab);
       await ctx.verify("ascending", [
@@ -33,7 +33,8 @@ export const journeys = [
       ]);
       await runSource(tab, 'schemas.shop.instance().table("products").orderBy("price", "desc").slice(0, 2)');
       const desc = await firstColumn(tab);
-      await ctx.verify("descending and sliced", [check("the two dearest, dearest first", JSON.stringify(desc) === JSON.stringify(["sku_desk", "sku_chair"]), desc), check("the ascending run is in the page text only once the new one replaced it", !ascending.includes("2 rows"), "2 rows")]);
+      const descending = await resultText(tab);
+      await ctx.verify("descending and sliced", [check("the two dearest, dearest first", JSON.stringify(desc) === JSON.stringify(["sku_desk", "sku_chair"]), desc), check("the new run's 2 rows replaced the ascending one's 6", /^Result 2 rows\b/.test(descending), descending.slice(0, 120))]);
       await runSource(tab, 'schemas.shop.instance("eu").table("orders").map((row) => ({ id: row.key("_id") }))');
       const ids = await firstColumn(tab);
       const mapped = await resultText(tab);
