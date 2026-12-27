@@ -12,8 +12,8 @@ import { DATABASE_PATHS } from "../module";
 import { OVERVIEW_FEED_LIMIT, SLOW_QUERY_MS } from "../types/constants";
 import type { Database } from "./database";
 import { getOverviewHealth } from "./health";
-import { listSchemaSummariesWithStats } from "./introspect";
-import type { QueryRunStatus, SchemaSummaryWithStats } from "./types";
+import { listSchemaDeclarationsWithStats } from "./introspect";
+import type { QueryRunStatus, SchemaDeclaration, SchemaFigures } from "./types";
 
 const SCHEMA_ICON = "i-ph-stack";
 const QUERY_ICON = "i-ph-code";
@@ -45,7 +45,7 @@ function count(name: string, value: number): ComposedText {
   return cardText(name, { count: { type: "count", value } });
 }
 
-function schemaCard(summary: SchemaSummaryWithStats): NavCardItem {
+function schemaCard(summary: SchemaDeclaration & SchemaFigures): NavCardItem {
   const relations = summary.tables.reduce(
     (sum, table) => sum + table.relations.length,
     0,
@@ -70,7 +70,7 @@ function schemaCard(summary: SchemaSummaryWithStats): NavCardItem {
 
 /** One card per schema of a database, largest first. */
 export async function listSchemaCards(db: Database): Promise<NavCardItem[]> {
-  const summaries = await listSchemaSummariesWithStats(db);
+  const summaries = await listSchemaDeclarationsWithStats(db);
   return summaries
     .sort((left, right) => right.stats.elementCount - left.stats.elementCount)
     .map(schemaCard);

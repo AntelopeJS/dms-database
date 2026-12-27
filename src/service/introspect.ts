@@ -36,9 +36,12 @@ import { ownValue } from "../utils/records";
 import { resolveSchemaLabel } from "./schemaLabels";
 import type {
   RelationDeclaration,
+  SchemaDeclaration,
+  SchemaFigures,
   SchemaStats,
   SchemaSummary,
   SchemaSummaryWithStats,
+  TableDeclaration,
   TableSummary,
 } from "./types";
 
@@ -304,6 +307,21 @@ function inferTableFields({
   );
 }
 
+function declareTable(
+  { db, schemaId, tableName }: TableRef,
+  def: SchemaTableDefinition,
+): TableDeclaration {
+  const TableClass = ownValue(db.tableClasses(schemaId), tableName);
+  return {
+    name: tableName,
+    indexes: def.indexes,
+    relations: TableClass
+      ? resolveRelations(schemaId, tableName, TableClass)
+      : [],
+    modifiers: resolveModifiers(TableClass),
+  };
+}
+
 /**
  * A declared type says nothing of `null` (`string | null` reflects as
  * `Object`) nor of an array's elements (`string[]` reflects as `Array`): the
@@ -314,13 +332,9 @@ async function summarizeTable(
   def: SchemaTableDefinition,
 ): Promise<TableSummary> {
   const { db, schemaId: id, tableName } = table;
-  const TableClass = db.tableClasses(id)?.[tableName];
-  const relations = TableClass
-    ? resolveRelations(id, tableName, TableClass)
-    : [];
-  const declared = decoratedFieldsOf(TableClass);
+  const declaration = declareTable(table, def);
+  const declared = decoratedFieldsOf(ownValue(db.tableClasses(id), tableName));
   const sampled = await inferTableFields(table);
-  const modifiers = resolveModifiers(TableClass);
 
   const declaredTypes = declaredFieldTypes(def, declared);
 
@@ -351,17 +365,35 @@ async function summarizeTable(
   for (const [column, descriptor] of Object.entries(sampled)) {
     if (!fields.has(column)) fields.set(column, descriptor);
   }
-  for (const name of Object.keys(modifiers)) {
+  for (const name of Object.keys(declaration.modifiers)) {
     if (!fields.has(name)) fields.set(name, UNKNOWN_DESCRIPTOR);
   }
 
+  return { ...declaration, fields: Object.fromEntries(fields) };
+}
+
+function declareSchema(
+  db: Database,
+  id: string,
+  schema: Schema,
+): SchemaDeclaration {
   return {
-    name: tableName,
-    fields: Object.fromEntries(fields),
-    indexes: def.indexes,
-    relations,
-    modifiers,
+    id,
+    tables: Object.entries(schema.definition).map(([tableName, def]) =>
+      declareTable({ db, schemaId: id, schema, tableName }, def),
+    ),
   };
+}
+
+/**
+ * Every schema of a database with the indexes, relations and modifiers its
+ * tables declare. Reads no row, where {@link listSchemaSummaries} samples every
+ * table to know its columns.
+ */
+export function listSchemaDeclarations(db: Database): SchemaDeclaration[] {
+  return Array.from(db.schemas().entries(), ([id, schema]) =>
+    declareSchema(db, id, schema),
+  );
 }
 
 async function summarizeSchema(
@@ -503,22 +535,23 @@ function getInsights(
 const PLATFORM_SCHEMA = /^(dms[-_]|event-store(-database)?$)/;
 
 /**
- * Every schema of a database, with its row counts and named instances. The
- * console opens on the first one, so the project's schemas come before the
- * platform's, each group in the order it registered.
+ * Every schema of a database as `describe` tells it, with its row counts and
+ * named instances. The console opens on the first one, so the project's
+ * schemas come before the platform's, each group in the order it registered.
  */
-export async function listSchemaSummariesWithStats(
+async function withFigures<T extends SchemaDeclaration>(
   db: Database,
-): Promise<SchemaSummaryWithStats[]> {
+  describe: (db: Database, id: string, schema: Schema) => T | Promise<T>,
+): Promise<(T & SchemaFigures)[]> {
   const overrides = getModuleConfig().schemaLabels;
   const entries = Array.from(db.schemas().entries()).sort(
     ([left], [right]) =>
       Number(PLATFORM_SCHEMA.test(left)) - Number(PLATFORM_SCHEMA.test(right)),
   );
-  const summaries = await Promise.all(
+  return Promise.all(
     entries.map(async ([id, schema]) => {
       const [base, insights] = await Promise.all([
-        summarizeSchema(db, id, schema),
+        describe(db, id, schema),
         getInsights(db, id, schema),
       ]);
       const label = resolveSchemaLabel(id, overrides);
@@ -530,7 +563,20 @@ export async function listSchemaSummariesWithStats(
       };
     }),
   );
-  return summaries;
+}
+
+/** Every schema with its tables' columns, row counts and named instances. */
+export function listSchemaSummariesWithStats(
+  db: Database,
+): Promise<SchemaSummaryWithStats[]> {
+  return withFigures(db, summarizeSchema);
+}
+
+/** Every schema with its row counts and named instances, sampling no table. */
+export function listSchemaDeclarationsWithStats(
+  db: Database,
+): Promise<(SchemaDeclaration & SchemaFigures)[]> {
+  return withFigures(db, declareSchema);
 }
 
 /**
