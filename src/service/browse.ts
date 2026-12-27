@@ -189,7 +189,9 @@ function assertKnownColumn(
   column: string,
 ): void {
   refuse(
-    meta.columns.includes(column) || column === primaryKey,
+    meta.columns.includes(column) ||
+      meta.declared.includes(column) ||
+      column === primaryKey,
     REFUSALS.unknownColumn,
     { column },
   );
@@ -213,7 +215,15 @@ async function resolvePageFilter(
   for (const { field } of query.columnFilters) {
     assertKnownColumn(meta, primaryKey, field);
   }
-  return buildRowFilter(meta, query.search, query.columnFilters);
+  const unsampled = meta.declared.filter(
+    (name) => Object.hasOwn(meta.types, name) && !meta.columns.includes(name),
+  );
+  const columns = [...meta.columns, ...unsampled];
+  return buildRowFilter(
+    { columns, types: meta.types },
+    query.search,
+    query.columnFilters,
+  );
 }
 
 /**
@@ -313,7 +323,10 @@ export async function fetchTotal(
 }
 
 interface ColumnsMeta {
+  /** The columns the sampled rows hold. */
   columns: string[];
+  /** The columns the table declares, those no sampled row holds included. */
+  declared: string[];
   types: Record<string, string>;
 }
 
@@ -359,25 +372,22 @@ export async function fetchColumns(
       }
     }
   }
-  const declared = getDeclaredFieldTypes(
+  const declared = getDeclaredFieldOrder(db, selection.schema, selection.table);
+  const declaredTypes = getDeclaredFieldTypes(
     db,
     selection.schema,
     selection.table,
-    columns,
+    [...columns, ...declared],
   );
-  for (const column of columns) {
-    const descriptor = declared.get(column);
-    const type = descriptor && gridTypeOf(descriptor);
+  const ordered = declared.filter((name) => typeByColumn.has(name));
+  for (const [column, descriptor] of declaredTypes) {
+    const type = gridTypeOf(descriptor);
     if (type) typeByColumn.set(column, type);
   }
-  const ordered = getDeclaredFieldOrder(
-    db,
-    selection.schema,
-    selection.table,
-  ).filter((name) => typeByColumn.has(name));
   const extra = columns.filter((name) => !ordered.includes(name));
   return {
     columns: [...ordered, ...extra],
+    declared,
     types: Object.fromEntries(typeByColumn),
   };
 }
