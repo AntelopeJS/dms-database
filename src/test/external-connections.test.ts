@@ -1,5 +1,9 @@
 import { strict as assert } from "node:assert";
 import { User } from "@antelopejs/interface-dms/auth/db";
+import {
+  internal,
+  RegisterConnectionAccessSource,
+} from "@antelopejs/interface-dms/connection-access";
 import { DatabaseConnectionsController } from "../routes/connections";
 import { EXTERNAL_UNSUPPORTED } from "../service/connectionState";
 import { REFUSALS } from "../service/refusals";
@@ -64,6 +68,29 @@ describe("[integration] external connections: listing and selection", () => {
         })),
       ],
     });
+  });
+
+  it("gives a connection the access another module grants, as the write check does, and read where a source throws", async () => {
+    RegisterConnectionAccessSource("external-connections-qa", (id) => {
+      if (id === "archive") throw new Error("the source is down");
+      return id === "erp" ? "read-write" : undefined;
+    });
+    try {
+      const { connections } = await controller.list(user("granted-user"));
+      assert.deepEqual(
+        connections
+          .filter(({ id }) => id === "erp" || id === "archive")
+          .map(({ id, access }) => [id, access]),
+        [
+          ["erp", "read-write"],
+          ["archive", "read"],
+        ],
+      );
+    } finally {
+      internal.RegisterConnectionAccessSource.unregister(
+        "external-connections-qa",
+      );
+    }
   });
 
   it("refuses to select a connection that is declared but not registered, which an implementation that selects any listed id gets wrong", async () => {
