@@ -69,6 +69,9 @@ export interface SaveQueryInput {
 
 const QUERY_BASE = '/api/database/query'
 
+/** Runs read again after one: enough for what ran meanwhile in other tabs. */
+const NEWEST_RUNS = 25
+
 /**
  * The query console's library and requests. The library (the caller's saved
  * queries, the team's shared ones, the runs the server keeps) is read as the
@@ -115,6 +118,25 @@ export function useQueryStore() {
 		if (entry.error.value || !entry.data.value)
 			throw entry.error.value ?? new Error('History entry not read')
 		return entry.data.value
+	}
+
+	async function refreshHistory(): Promise<void> {
+		const newest = await $authFetch<{ items: HistoryEntry[] }>(
+			`${QUERY_BASE}/history`,
+			{ query: { limit: NEWEST_RUNS } },
+		).catch(() => null)
+		if (!newest) return
+		if (newest.items.length < NEWEST_RUNS) {
+			history.data.value = newest
+			return
+		}
+		const read = new Set(newest.items.map((run) => run.id))
+		const shown = history.data.value?.items ?? []
+		const older = shown.filter((run) => !read.has(run.id))
+		if (older.length === shown.length) return history.refresh()
+		history.data.value = {
+			items: [...newest.items, ...older].slice(0, HISTORY_KEPT),
+		}
 	}
 
 	async function clearHistory(): Promise<void> {
@@ -182,7 +204,12 @@ export function useQueryStore() {
 		/** Settles once the library's first read did, failed or not. */
 		libraryRead: Promise.all(reads).then(() => undefined),
 		refreshSaved,
-		refreshHistory: () => history.refresh(),
+		/**
+		 * Puts the newest runs in front of the ones shown. Reads the whole list
+		 * again when none of them is shown yet: the history was cleared, or more ran
+		 * elsewhere than one read holds. A failed read keeps the list.
+		 */
+		refreshHistory,
 		fetchHistoryEntry,
 		clearHistory,
 		dryRun,

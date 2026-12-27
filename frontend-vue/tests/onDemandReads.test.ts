@@ -79,6 +79,69 @@ describe('reads on demand', () => {
 	})
 })
 
+describe('the console after a run', () => {
+	const KEPT = 500
+
+	function server(runs: number) {
+		const kept = Array.from({ length: runs }, (_, index) => `r${runs - index}`)
+		const state = { kept, down: false }
+		const respond = ({ url, query }: BackendRead): BackendAnswer => {
+			if (url !== '/api/database/query/history') return { items: [] }
+			if (state.down)
+				throw Object.assign(new Error('Unavailable'), { statusCode: 503 })
+			const items = state.kept
+				.slice(0, Number(query?.limit))
+				.map((id) => ({ id }))
+			return { items, total: state.kept.length }
+		}
+		return { state, respond }
+	}
+
+	async function afterRuns(
+		before: number,
+		change: (ids: string[]) => string[],
+	) {
+		const { state, respond } = server(before)
+		const browser = inBrowser(useQueryStore, respond)
+		await browser.value.libraryRead
+		const opened = browser.reads.length
+		state.kept = change(state.kept).slice(0, KEPT)
+		await browser.value.refreshHistory()
+		return {
+			state,
+			browser,
+			shown: () => browser.value.historyItems.value.map(({ id }) => id),
+			limits: browser.reads.slice(opened).map(({ query }) => query?.limit),
+		}
+	}
+
+	it('reads the newest runs only and shows the list the server keeps', async () => {
+		const { state, shown, limits } = await afterRuns(KEPT, (ids) => [
+			'other-tab',
+			'mine',
+			...ids,
+		])
+		expect(limits).toEqual([25])
+		expect(shown()).toEqual(state.kept)
+	})
+
+	it('shows no run cleared in another tab', async () => {
+		const few = await afterRuns(40, () => ['mine'])
+		expect(few.shown()).toEqual(['mine'])
+		const many = await afterRuns(40, () =>
+			Array.from({ length: 30 }, (_, index) => `new-${index}`),
+		)
+		expect(many.shown()).toEqual(many.state.kept)
+	})
+
+	it('keeps the list when the read fails, and the run does not fail with it', async () => {
+		const { state, browser, shown } = await afterRuns(40, (ids) => ids)
+		state.down = true
+		await expect(browser.value.refreshHistory()).resolves.toBeUndefined()
+		expect(shown()).toEqual(state.kept)
+	})
+})
+
 describe('server render: what only the browser reads', () => {
 	it("a row's drawer leaves its references to the browser", async () => {
 		const page = await serverRender(
