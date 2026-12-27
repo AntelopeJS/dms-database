@@ -3,12 +3,15 @@ import type { InstanceRows } from '../../components/QueryResultPanel.vue'
 import type { QueryTarget } from '../query/target'
 import type { SchemaSummary } from './useDatabaseSchemas'
 import type { ExecuteResult } from './useQueryStore'
+import { CROSS_INSTANCE_VALUE } from './browserInstance'
 
 const BROWSE_COUNT = '/api/database/browse/count'
 
 /**
  * The named instances holding rows of the table a read found empty in the
- * default instance (decision 11): counted after the run, in the browser.
+ * default instance (decision 11): counted after the run, in the browser. Past
+ * two of them, every instance is first counted at once, and none by name when
+ * the default instance holds every row.
  */
 export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 	const elsewhere = ref<InstanceRows[]>([])
@@ -22,13 +25,25 @@ export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 		const instances =
 			schemas.value.find((schema) => schema.id === target.schema)?.instances ??
 			[]
+		const table = {
+			filter_schema: `is:${target.schema}`,
+			filter_table: `is:${target.table}`,
+		}
+		if (instances.length > 2) {
+			const [everywhere, inDefault] = await Promise.allSettled([
+				count({ ...table, filter_instance: `is:${CROSS_INSTANCE_VALUE}` }),
+				count(table),
+			])
+			if (
+				everywhere.status === 'fulfilled' &&
+				inDefault.status === 'fulfilled' &&
+				everywhere.value.total === inDefault.value.total
+			)
+				return []
+		}
 		const counts = await Promise.all(
 			instances.map((id) =>
-				count({
-					filter_schema: `is:${target.schema}`,
-					filter_table: `is:${target.table}`,
-					filter_instance: `is:${id}`,
-				}).then(
+				count({ ...table, filter_instance: `is:${id}` }).then(
 					(res) => ({ id, count: res.total }),
 					() => ({ id, count: 0 }),
 				),
