@@ -137,4 +137,14 @@ describe('the JSON field of a row', () => {
 		callHandler(clear, 'onClick')
 		await vi.waitFor(() => expect(page.text()).not.toContain(INVALID))
 	})
+
+	it('refuses a scalar over an object or a list, as the JSON editor of the grid does', async () => {
+		const staged = vi.fn()
+		const page = openDrawer(staged)
+		await type(page, '5')
+		expect(staged).not.toHaveBeenCalled()
+		await vi.waitFor(() =>
+			expect(page.text()).toContain('dms_database.data.json.not_structured'),
+		)
+	})
 })
