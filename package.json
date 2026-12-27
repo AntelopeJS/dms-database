@@ -25,7 +25,10 @@
     "!dist/.tsbuildinfo",
     "frontend-vue",
     "!frontend-vue/.dms-types*",
+    "!frontend-vue/pnpm-lock.yaml",
+    "!frontend-vue/tests",
     "!frontend-vue/tsconfig.json",
+    "!frontend-vue/vitest.config.ts",
     "skills"
   ],
   "main": "dist/index.js",
