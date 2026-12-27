@@ -13,6 +13,7 @@ const CI = Boolean(process.env.CI);
  */
 export default defineConfig({
   testDir: "specs",
+  globalSetup: "./global-setup.ts",
   fullyParallel: true,
   workers: CI ? 2 : 1,
   retries: process.env.GITHUB_EVENT_NAME === "merge_group" ? 1 : 0,
