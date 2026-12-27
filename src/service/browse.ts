@@ -231,6 +231,14 @@ export async function answerInTime<T>(work: Promise<T>): Promise<T> {
 }
 
 /**
+ * Waits for a read of a database: as long as it takes on the project's own,
+ * at most {@link EXTERNAL_PAGE_DEADLINE_MS} on an external one.
+ */
+function readInTime<T>(db: Database, read: Promise<T>): Promise<T> {
+  return hasInstances(db) ? read : answerInTime(read);
+}
+
+/**
  * A page of rows and the exact number of rows that match. The search and the
  * column filters run in the database's query, on the project's own database
  * and on an external one, and the total is the database's count of the
@@ -243,7 +251,11 @@ export async function answerInTime<T>(work: Promise<T>): Promise<T> {
  * database that does not answer within {@link EXTERNAL_PAGE_DEADLINE_MS} is
  * refused with a 504.
  */
-export async function fetchRows(db: Database, query: BrowseQuery) {
+export function fetchRows(db: Database, query: BrowseQuery) {
+  return readInTime(db, readRows(db, query));
+}
+
+async function readRows(db: Database, query: BrowseQuery) {
   const table = resolveTable(db, query);
   const primaryKey = db.primaryKey(query.schema, query.table);
   const page = { offset: query.offset, limit: query.limit, primaryKey };
@@ -255,13 +267,10 @@ export async function fetchRows(db: Database, query: BrowseQuery) {
     : primaryKey
       ? refined.orderBy(primaryKey)
       : refined;
-  const answered = Promise.all([
+  const [results, total] = await Promise.all([
     sorted.slice(query.offset, query.limit).run(),
     refined.count().run(),
   ]);
-  const [results, total] = await (hasInstances(db)
-    ? answered
-    : answerInTime(answered));
   return { results, total, ...page };
 }
 
@@ -271,16 +280,16 @@ export async function fetchRows(db: Database, query: BrowseQuery) {
  * external database that does not answer within
  * {@link EXTERNAL_PAGE_DEADLINE_MS} is refused with a 504.
  */
-export async function countRows(
-  db: Database,
-  query: RowCountQuery,
-): Promise<number> {
+export function countRows(db: Database, query: RowCountQuery): Promise<number> {
+  return readInTime(db, readCount(db, query));
+}
+
+async function readCount(db: Database, query: RowCountQuery): Promise<number> {
   const table = resolveTable(db, query);
   const primaryKey = db.primaryKey(query.schema, query.table);
   const filter = await resolvePageFilter(db, query, primaryKey);
   if (filter === NO_ROW) return 0;
-  const counted = (filter ? table.filter(filter) : table).count().run();
-  return hasInstances(db) ? counted : answerInTime(counted);
+  return (filter ? table.filter(filter) : table).count().run();
 }
 
 /**
@@ -319,14 +328,18 @@ interface ColumnsMeta {
  * `key in types` / `types[key]` would hit Object.prototype and silently skip
  * them. Declared fields come first, in the Schemas inspector's order: a store
  * may return a row's keys in its own order (PostgreSQL's jsonb sorts them
- * shortest first).
+ * shortest first). An external database that does not answer within
+ * {@link EXTERNAL_PAGE_DEADLINE_MS} is refused with a 504.
  */
 export async function fetchColumns(
   db: Database,
   selection: BrowseSelection,
 ): Promise<ColumnsMeta> {
   const table = resolveTable(db, selection);
-  const sample: unknown[] = await table.slice(0, COLUMN_SAMPLE_SIZE).run();
+  const sample: unknown[] = await readInTime(
+    db,
+    table.slice(0, COLUMN_SAMPLE_SIZE).run(),
+  );
   const columns: string[] = [];
   const typeByColumn = new Map<string, string>();
   for (const row of sample) {
