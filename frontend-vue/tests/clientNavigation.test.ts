@@ -1,9 +1,12 @@
+import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
 import {
 	browserMount,
 	type BackendAnswer,
 	type BackendRead,
 } from './fixtures/serverRender'
+import { useDatabaseConnections } from '../app/build/composables/useDatabaseConnections'
+import { useDatabaseSchemas } from '../app/build/composables/useDatabaseSchemas'
 import ConnectionStatus from '../app/components/ConnectionStatus.vue'
 import QueryConsole from '../app/components/QueryConsole.vue'
 
@@ -60,6 +63,30 @@ async function isShown(shown: Promise<void>): Promise<boolean> {
 }
 
 describe('client navigation: the page lands with what decides its size', () => {
+	it.each([
+		['connections', useDatabaseConnections],
+		['schemas', useDatabaseSchemas],
+	])(
+		'the %s a page awaits, when another component already started their read',
+		async (_, useRead) => {
+			const backend = heldBackend()
+			const Page = defineComponent(async () => {
+				await useRead().ready
+				return () => h('p')
+			})
+			const Around = defineComponent(() => {
+				useRead()
+				return () => h(Page)
+			})
+			const page = browserMount(Around, backend.respond)
+			expect(await isShown(page.shown)).toBe(false)
+
+			backend.release()
+			await page.shown
+			expect(page.reads).toHaveLength(1)
+		},
+	)
+
 	it('overview connection: the first probe, not the empty health', async () => {
 		const backend = heldBackend()
 		const page = browserMount(ConnectionStatus, backend.respond)

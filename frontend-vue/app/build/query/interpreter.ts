@@ -246,7 +246,9 @@ class QueryReader {
 
 	read(): Step {
 		const step = this.expression()
-		if (this.token.kind !== 'end') throw this.refusal(this.token)
+		const after = this.token
+		while (this.token.text === ';') this.position += 1
+		if (this.token.kind !== 'end') throw this.refusal(after)
 		return step
 	}
 

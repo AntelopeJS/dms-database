@@ -220,7 +220,8 @@
         "frontend-vue/app/build/query/interpreter.ts",
         "frontend-vue/app/build/query/tableColumns.ts",
         "frontend-vue/app/build/query/target.ts",
-        "frontend-vue/app/build/composables/useQueryRuntime.ts"
+        "frontend-vue/app/build/composables/useQueryRuntime.ts",
+        "frontend-vue/app/build/composables/useCopyText.ts"
       ],
       "docs": ["docs/4.query-console.md", "README.md"]
     },
@@ -242,6 +243,7 @@
         "frontend-vue/app/components/SchemaPicker.vue",
         "frontend-vue/app/components/InstancePicker.vue",
         "frontend-vue/app/components/TableInspector.vue",
+        "frontend-vue/app/build/composables/useCopyText.ts",
         "frontend-vue/app/components/DrawerTabs.vue",
         "frontend-vue/app/build/schemas/**",
         "frontend-vue/app/build/composables/useDatabaseSchemas.ts",
