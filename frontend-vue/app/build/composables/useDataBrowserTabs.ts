@@ -193,7 +193,8 @@ function persistTabs({ database, tabs, activeId }: TabsState) {
 
 /**
  * The URL carries the active tab only (deep-links); per-tab grid state
- * deliberately stays out of it.
+ * deliberately stays out of it. `isActiveLink` tells the link the active tab
+ * wrote, which for an instance named "all" reads as every instance.
  */
 function createTabsUrl(
 	{ activeTab }: TabsState,
@@ -235,7 +236,18 @@ function createTabsUrl(
 		}
 	}
 
-	return { syncUrl, routeTable }
+	function isActiveLink(target: NonNullable<ReturnType<typeof routeTable>>) {
+		const tab = activeTab.value
+		if (!tab) return false
+		const linked = instanceFromUrl(
+			instanceToUrl(instanceChoiceOf(tab.instance)),
+		)
+		return (
+			target.id === browserTabId(tab.schema, tabInstanceOf(linked), tab.table)
+		)
+	}
+
+	return { syncUrl, routeTable, isActiveLink }
 }
 
 interface TabsContext {
@@ -365,6 +377,7 @@ function createTabOperations({
 interface TabsSessionContext extends TabsContext {
 	route: ReturnType<typeof useDmsRoute>
 	routeTable: ReturnType<typeof createTabsUrl>['routeTable']
+	isActiveLink: ReturnType<typeof createTabsUrl>['isActiveLink']
 	openTab: ReturnType<typeof createTabOperations>['openTab']
 }
 
@@ -376,13 +389,14 @@ function createTabsSession({
 	syncUrl,
 	route,
 	routeTable,
+	isActiveLink,
 	openTab,
 }: TabsSessionContext) {
 	function openFromRoute() {
 		const target = routeTable()
 		if (!target) return false
 		const { schema, instance, table, id, match } = target
-		if (!match && id === activeId.value) return true
+		if (!match && isActiveLink(target)) return true
 		if (match) {
 			const state = grid.getState(id)
 			state.filters = { [match.field]: { mode: 'is', value: match.value } }
@@ -448,13 +462,18 @@ export function useDataBrowserTabs() {
 	const grid = useDataBrowserGrid()
 	const staged = useStagedEdits()
 	const persist = () => persistTabs(state)
-	const { syncUrl, routeTable } = createTabsUrl(state, route, router)
+	const { syncUrl, routeTable, isActiveLink } = createTabsUrl(
+		state,
+		route,
+		router,
+	)
 	const context = { state, grid, staged, persist, syncUrl }
 	const operations = createTabOperations(context)
 	const session = createTabsSession({
 		...context,
 		route,
 		routeTable,
+		isActiveLink,
 		openTab: operations.openTab,
 	})
 

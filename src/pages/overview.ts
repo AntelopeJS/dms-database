@@ -9,7 +9,11 @@ import { TopListCard } from "@antelopejs/interface-dms/base/top-list-card";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { DATABASE_MODULE_ID, DATABASE_PATHS, exploreSection } from "../module";
 import { OVERVIEW_FEED_LIMIT } from "../types/constants";
-import { linksHiddenOnExternal, lockedOnExternal } from "./externalLock";
+import {
+  descriptionHiddenOnExternal,
+  linksHiddenOnExternal,
+  lockedOnExternal,
+} from "./externalLock";
 
 @RegisterPage()
 export class DatabaseOverviewPage extends PageController(
@@ -90,10 +94,12 @@ export class DatabaseOverviewPage extends PageController(
             showDelta: false,
             skeletonCount: OVERVIEW_FEED_LIMIT,
             emptyLabel: "$dms_database.overview.largest.empty",
-          }).meta({
-            name: "$dms_database.overview.largest.title",
-            icon: "i-ph-chart-bar-horizontal",
-          }),
+          })
+            .onFilter(descriptionHiddenOnExternal)
+            .meta({
+              name: "$dms_database.overview.largest.title",
+              icon: "i-ph-chart-bar-horizontal",
+            }),
         )
         .child(
           "recent",

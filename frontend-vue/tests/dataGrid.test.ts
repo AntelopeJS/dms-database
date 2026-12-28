@@ -1,9 +1,13 @@
 import { expect, it, vi } from 'vitest'
 import {
+	answerConfirmations,
 	browserMount,
 	callHandler,
+	confirmations,
+	drawers,
 	serverRender,
 	propText,
+	type Backend,
 	type BackendAnswer,
 	type BackendRead,
 	type MountValue,
@@ -35,8 +39,8 @@ function rows({ url }: BackendRead): BackendAnswer {
 	return { items: [] }
 }
 
-async function openGrid() {
-	const page = browserMount(DataGrid, rows, { tab: TAB })
+async function openGrid(backend: Backend = rows) {
+	const page = browserMount(DataGrid, backend, { tab: TAB })
 	await page.shown
 	const cell = (position: string) =>
 		page.find((props) => props['data-cell'] === position)
@@ -96,3 +100,25 @@ it.each([false, true])(
 		)
 	},
 )
+
+it('shows the row as stored in the drawer it was saved from, not the values it was opened with', async () => {
+	const { page, cell } = await openGrid((read) =>
+		read.url === '/api/database/browse/edit'
+			? { _id: '1', total: 7 }
+			: rows(read),
+	)
+	callHandler(cell('0:1'), 'onClick')
+	callHandler(
+		page.find((props) =>
+			propText(props['aria-label']).includes('dms_database.data.grid.open_row'),
+		),
+		'onClick',
+	)
+	const shown = () => drawers.at(-1)?.componentOptions
+	expect(shown()?.row).toMatchObject({ total: 5 })
+	shown()?.onStage?.('1', 'total', 7)
+	answerConfirmations(true)
+	await shown()?.onReview?.()
+	await confirmations.at(-1)?.onConfirm?.()
+	expect(shown()?.row).toEqual({ _id: '1', total: 7 })
+})

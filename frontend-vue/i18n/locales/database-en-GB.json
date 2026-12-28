@@ -173,6 +173,7 @@
 				"invalid_number": "Expected a number, e.g. 860.50 · Esc to cancel",
 				"invalid_boolean": "Expected true or false · Esc to cancel",
 				"invalid_date": "Expected a date, e.g. 2026-10-09 or 2026-10-09T14:30Z · Esc to cancel",
+				"invalid_json": "Expected a JSON object or list, e.g. {'{'}\"a\": 1{'}'} · Esc to cancel",
 				"edit_cell": "Value of {column}",
 				"null_hint": "Type null to empty the cell, \\null for the text null",
 				"empty_text": "Empty text"

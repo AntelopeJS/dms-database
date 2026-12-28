@@ -44,19 +44,17 @@ const PopoverStub = defineComponent({
 			]),
 })
 
-type Mounted = BrowserMount
-
-const rowOf = (page: Mounted, id: string): MountProps | undefined =>
+const rowOf = (page: BrowserMount, id: string): MountProps | undefined =>
 	page.find((props) => props['data-database-option'] === id)
 
 /** What picking a row does: the handler of its button. */
-function pickRow(page: Mounted, id: string): void {
+function pickRow(page: BrowserMount, id: string): void {
 	const click = rowOf(page, id)?.onClick
 	if (!isPropHandler(click)) throw new Error(`no row for ${id}`)
 	click()
 }
 
-const connectEntry = (page: Mounted): MountProps | undefined =>
+const connectEntry = (page: BrowserMount): MountProps | undefined =>
 	page.find((props) => props.icon === 'i-ph-plus')
 
 async function mountSwitcher(
@@ -318,6 +316,21 @@ describe('database switcher: picking a database', () => {
 		await Promise.resolve()
 		expect(browser.assign).not.toHaveBeenCalled()
 		expect(browser.removeItem).not.toHaveBeenCalled()
+	})
+
+	it('asks again before it loses the edits still on the page once the server refused the choice', async () => {
+		registerUnsavedChanges({ isDirty: () => true }, async () => true)
+		const { page } = await mountSwitcher(
+			connectionsBackend(connectionsState(OWN), {
+				answer: () => {
+					throw new Error('refused')
+				},
+			}),
+		)
+		pickRow(page, 'warehouse')
+		await vi.waitFor(() => expect(connectionWrites(page.reads)).toHaveLength(1))
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(hasUnsavedChanges()).toBe(true)
 	})
 
 	it('does nothing when the selected database is picked again', async () => {

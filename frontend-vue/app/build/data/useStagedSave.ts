@@ -178,8 +178,10 @@ function useRowWriter(options: StagedSaveOptions, staged: StagedEdits) {
 function useSaveMessages() {
 	const { t, n } = useI18n()
 	const presenter = useApiErrorPresenter()
+	const { lacks } = useDatabaseConnections()
 
 	function scope(tab: BrowserTab): string {
+		if (lacks('instances')) return `${tab.schema}.${tab.table}`
 		const badge =
 			tab.instance === DEFAULT_INSTANCE_VALUE
 				? `@${t('dms_database.data.scope.default')}`

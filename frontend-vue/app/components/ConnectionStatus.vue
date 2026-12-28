@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useDatabaseConnections } from '../build/composables/useDatabaseConnections'
 import { useDatabaseHealth } from '../build/composables/useDatabaseHealth'
 import { useNow } from '@vueuse/core'
 
@@ -10,6 +11,7 @@ const { t, n, locale } = useI18n()
 const { health, isLoading, error, refresh, ready } = useDatabaseHealth({
 	refreshInterval: PROBE_INTERVAL_MS,
 })
+const { lacks } = useDatabaseConnections()
 const clock = useNow({ interval: SECOND_MS })
 const mounted = ref(false)
 onMounted(() => {
@@ -63,7 +65,9 @@ const healthyMetrics = computed(() => {
 		{
 			label: t('dms_database.overview.connection.rows'),
 			value: compact(h.totalRows),
-			sub: t('dms_database.overview.connection.rows_sub', h.relationCount),
+			sub: lacks('instances')
+				? undefined
+				: t('dms_database.overview.connection.rows_sub'),
 		},
 		{
 			label: t('dms_database.overview.connection.indexes'),

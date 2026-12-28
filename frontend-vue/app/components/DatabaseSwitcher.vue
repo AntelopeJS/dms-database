@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useDatabaseConnections } from '../build/composables/useDatabaseConnections'
-import { confirmLeave } from '#dms-ui/app/entries/composables/unsaved-changes/registry'
+import {
+	confirmLeave,
+	pendingUnsavedChanges,
+} from '#dms-ui/app/entries/composables/unsaved-changes/registry'
 import { forgetBrowserTabs } from '../build/composables/useDataBrowserTabs'
 import { useLockedPages } from '../build/composables/useLockedPages'
 import { useSelectionRecheck } from '../build/composables/useSelectionRecheck'
@@ -57,13 +60,19 @@ const popoverPlacement = computed(() =>
 		: { side: 'bottom' as const, align: 'start' as const, sideOffset: 6 },
 )
 
-/** The popover stays open until the page reloads on the new database. */
+/**
+ * The popover stays open until the page reloads on the new database. A switch
+ * the server refuses keeps the page, so the changes the user agreed to lose are
+ * still there: leaving asks about them again.
+ */
 async function pick(id: string) {
 	const target = options.value.find((option) => option.id === id)
 	if (!target || target.unavailable !== null) return
 	if (switchingId.value || id === selected.value?.id) return
 	switchingId.value = id
+	const unsaved = pendingUnsavedChanges()
 	if (!(await confirmLeave()) || !(await select(id))) {
+		for (const form of unsaved) form.released = false
 		switchingId.value = null
 		return
 	}

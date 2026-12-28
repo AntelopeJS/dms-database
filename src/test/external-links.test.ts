@@ -130,6 +130,22 @@ describe("[integration] the pages wire the external database's links", () => {
     assert.equal(await servesLinks(EXTERNAL_USER), false);
   });
 
+  it("names no default instance over the largest tables of an external database, which has no instances", async () => {
+    const list = await childAt(DatabaseOverviewPage.activity, "row", "largest");
+    const { options } = await list.serialize();
+    const filter = list.onFilterCallback;
+    assert.ok(filter, "the list filters what it serves");
+    const describes = async (user: User): Promise<boolean> => {
+      const served: unknown = await filter(new Set(), options, "largest", {
+        tenantId: "default",
+        user,
+      });
+      return JSON.stringify(served).includes('"description"');
+    };
+    assert.equal(await describes(OWN_USER), true);
+    assert.equal(await describes(EXTERNAL_USER), false);
+  });
+
   it("offers Query only on a row the source marks as the own database's, and Diagram on every row", async () => {
     const { options } = await DatabaseSchemasPage.tables.serialize();
     const rules = Object.fromEntries(

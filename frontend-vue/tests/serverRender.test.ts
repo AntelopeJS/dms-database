@@ -383,7 +383,10 @@ describe('server render: every read of the filter bar and the overview is handed
 			{},
 			'/modules/database/overview',
 		)
-		expect(page.reads.map((read) => read.url)).toEqual(['/api/database/health'])
+		expect(page.reads.map((read) => read.url).sort()).toEqual([
+			'/api/database/connections',
+			'/api/database/health',
+		])
 		expect(page.untransferred).toEqual([])
 	})
 })

@@ -12,7 +12,7 @@ import { DATABASE_PATHS } from "../module";
 import { OVERVIEW_FEED_LIMIT, SLOW_QUERY_MS } from "../types/constants";
 import type { Database } from "./database";
 import { getStorageStats, probeConnection } from "./health";
-import { listSchemaDeclarationsWithStats } from "./introspect";
+import { hasInstances, listSchemaDeclarationsWithStats } from "./introspect";
 import type { QueryRunStatus, SchemaDeclaration, SchemaFigures } from "./types";
 
 const SCHEMA_ICON = "i-ph-stack";
@@ -45,7 +45,10 @@ function count(name: string, value: number): ComposedText {
   return cardText(name, { count: { type: "count", value } });
 }
 
-function schemaCard(summary: SchemaDeclaration & SchemaFigures): NavCardItem {
+function schemaCard(
+  db: Database,
+  summary: SchemaDeclaration & SchemaFigures,
+): NavCardItem {
   const relations = summary.tables.reduce(
     (sum, table) => sum + table.relations.length,
     0,
@@ -57,7 +60,9 @@ function schemaCard(summary: SchemaDeclaration & SchemaFigures): NavCardItem {
     icon: SCHEMA_ICON,
     iconTone: summary.label?.color ?? "primary",
     to: `${DATABASE_PATHS.schemas}?${new URLSearchParams({ scope: summary.id }).toString()}`,
-    tag: count("instances", summary.stats.instanceCount),
+    tag: hasInstances(db)
+      ? count("instances", summary.stats.instanceCount)
+      : undefined,
     readout: [
       cardText("contents", {
         tables: count("tables", summary.stats.tableCount),
@@ -73,7 +78,7 @@ export async function listSchemaCards(db: Database): Promise<NavCardItem[]> {
   const summaries = await listSchemaDeclarationsWithStats(db);
   return summaries
     .sort((left, right) => right.stats.elementCount - left.stats.elementCount)
-    .map(schemaCard);
+    .map((summary) => schemaCard(db, summary));
 }
 
 /** The tables of a database holding the most rows, across every schema; none while it is down. */

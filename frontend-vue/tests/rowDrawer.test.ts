@@ -8,6 +8,7 @@ import {
 	type MountProps,
 	type MountValue,
 } from './fixtures/serverRender'
+import { CROSS_INSTANCE_VALUE } from '../app/build/composables/browserInstance'
 import RowDrawer from '../app/components/RowDrawer.vue'
 
 const TAB = {
@@ -42,6 +43,7 @@ const column = (name: string, type: string) => ({
 
 function openDrawer(
 	onStage: (...args: MountValue[]) => void = () => undefined,
+	at: { instance?: string; row?: Record<string, MountValue> } = {},
 ) {
 	return browserMount(
 		RowDrawer,
@@ -54,9 +56,9 @@ function openDrawer(
 				: [],
 		}),
 		{
-			tab: TAB,
+			tab: { ...TAB, instance: at.instance ?? TAB.instance },
 			rowId: 'c1',
-			row: { _id: 'c1', code: 'ACME', tag: 'vip', tags: ['a', 'b'] },
+			row: { _id: 'c1', code: 'ACME', tag: 'vip', tags: ['a', 'b'], ...at.row },
 			columns: [
 				column('_id', 'string'),
 				column('code', 'string'),
@@ -80,17 +82,20 @@ function openDrawer(
 	)
 }
 
-/** The table filter each link shown carries, null for a link to the whole table. */
-function linkFilters(page: BrowserMount): (string | null)[] {
-	const filters: (string | null)[] = []
+/** A parameter of each link shown, null for a link without it. */
+function linkParams(page: BrowserMount, name: string): (string | null)[] {
+	const values: (string | null)[] = []
 	page.find((props) => {
 		const to = propText(props.to)
 		if (to.startsWith('/modules/'))
-			filters.push(new URLSearchParams(to.split('?')[1]).get('match'))
+			values.push(new URLSearchParams(to.split('?')[1]).get(name))
 		return false
 	})
-	return filters
+	return values
 }
+
+/** The table filter each link shown carries, null for a link to the whole table. */
+const linkFilters = (page: BrowserMount) => linkParams(page, 'match')
 
 describe('the links of a row', () => {
 	it('filters a relation on the value it holds, and opens the whole table for a list of keys, which no filter compares', async () => {
@@ -110,6 +115,21 @@ describe('the links of a row', () => {
 		expect(linkFilters(page)).toEqual(['customer_code:ACME', null])
 	})
 })
+
+it.each([
+	{ instance: CROSS_INSTANCE_VALUE, row: { _instance: 'eu' }, opened: 'eu' },
+	{ instance: CROSS_INSTANCE_VALUE, row: { _instance: null }, opened: null },
+	{ instance: CROSS_INSTANCE_VALUE, row: {}, opened: null },
+	{ instance: 'us', row: {}, opened: 'us' },
+	{ instance: TAB.instance, row: {}, opened: null },
+])(
+	'links a row of $instance ($row) to the instance $opened it lives in, as the linked row does',
+	async ({ instance, row, opened }) => {
+		const page = openDrawer(undefined, { instance, row })
+		await page.shown
+		expect(linkParams(page, 'instance')).toEqual([opened, opened])
+	},
+)
 
 describe('the JSON field of a row', () => {
 	const INVALID = 'dms_database.data.row.invalid_json'
