@@ -216,9 +216,11 @@ const NO_STATS: StorageStats = {
  */
 export async function getOverviewHealth(db: Database): Promise<OverviewHealth> {
   const checkedAt = new Date().toISOString();
-  const { status, latencyMs, error } = await probeConnection(db);
+  const [{ status, latencyMs, error }, driver] = await Promise.all([
+    probeConnection(db),
+    driverLabelOf(db),
+  ]);
   const stats = status === "ok" ? await getStorageStats(db) : NO_STATS;
-  const driver = await driverLabelOf(db);
 
   return {
     status,
