@@ -67,6 +67,16 @@ export interface TableNodeData {
 	onToggleColumns: (tableName: string) => void
 }
 
+/** Whether a node's data is a table's: Vue Flow's events do not type it. */
+export function isTableNodeData(data: unknown): data is { tableName: string } {
+	return (
+		typeof data === 'object' &&
+		data !== null &&
+		'tableName' in data &&
+		typeof data.tableName === 'string'
+	)
+}
+
 export interface NoteNodeData {
 	noteId: string
 	text: string

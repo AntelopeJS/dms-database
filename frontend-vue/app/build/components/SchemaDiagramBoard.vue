@@ -40,11 +40,13 @@ import { redraw } from '../diagram/redraw'
 import { DiagramSync, noteFromStored } from '../diagram/sync'
 import {
 	type DiagramEdge,
+	isTableNodeData,
 	relationEdges,
 	type RoutedEdge,
 } from '../diagram/graphModel'
 import DiagramArrowLayer from './DiagramArrowLayer.vue'
 import DiagramLegend from './DiagramLegend.vue'
+import DiagramPlaceholder from './DiagramPlaceholder.vue'
 import DiagramSearchBar from './DiagramSearchBar.vue'
 import DiagramStatusBar from './DiagramStatusBar.vue'
 import DiagramToolbar from './DiagramToolbar.vue'
@@ -56,15 +58,6 @@ import TableInspector from '../../components/TableInspector.vue'
 
 const SAVE_DELAY_MS = 800
 const LARGE_SCHEMA_TABLES = 40
-
-function isTableNodeData(data: unknown): data is { tableName: string } {
-	return (
-		typeof data === 'object' &&
-		data !== null &&
-		'tableName' in data &&
-		typeof data.tableName === 'string'
-	)
-}
 
 const { t } = useI18n()
 const route = useDmsRoute()
@@ -98,10 +91,11 @@ const preview = ref<{
 const expanded = shallowRef(new Set<string>())
 const expandedBySchema = new Map<string, Set<string>>()
 const layoutBasis = shallowRef<LayoutOptions>({})
-const loadedId = ref<string | null>(null)
-const loaded = computed(
-	() => loadedId.value !== null && loadedId.value === schemaId.value,
+const opened = shallowRef<{ id: string; stored: 'read' | 'unread' }>()
+const stored = computed(() =>
+	opened.value?.id === schemaId.value ? opened.value?.stored : undefined,
 )
+const loaded = computed(() => stored.value === 'read')
 const editNoteId = ref<string | null>(null)
 let sync: DiagramSync | null = null
 let autosave: DiagramAutosave | null = null
@@ -329,7 +323,7 @@ function saveNow() {
 async function load(id: string) {
 	const leaving = autosave?.flush()
 	autosave = null
-	loadedId.value = null
+	opened.value = undefined
 	routing.clear()
 	history.clear()
 	historyRevision.value++
@@ -342,15 +336,19 @@ async function load(id: string) {
 	sync = owner
 	await leaving
 	if (sync !== owner) return
-	const [stored, relations] = await Promise.all([
+	const [diagram, relations] = await Promise.all([
 		persistence.readDiagram(id).catch(() => null),
 		catalog.read(selected.value, id),
 	])
 	if (sync !== owner) return
+	if (!diagram) {
+		opened.value = { id, stored: 'unread' }
+		return
+	}
 	if (relations === undefined)
 		warn(t('dms_database.diagram.references_failed', { schema: id }))
-	state.positions = stored?.positions ?? {}
-	state.notes = stored?.notes.map(noteFromStored) ?? []
+	state.positions = diagram.positions
+	state.notes = diagram.notes.map(noteFromStored)
 	catalog.keep(relations)
 	expanded.value = expandedBySchema.get(id) ?? new Set()
 	layoutBasis.value = currentLayoutBasis()
@@ -364,7 +362,7 @@ async function load(id: string) {
 	saveState.value = 'idle'
 	savedAt.value = null
 	requestFit()
-	loadedId.value = id
+	opened.value = { id, stored: 'read' }
 }
 
 onMounted(() => watch(schemaId, (id) => id && load(id), { immediate: true }))
@@ -669,17 +667,12 @@ const isLarge = computed(
 					</template>
 				</DmsFlowCanvas>
 
-				<div
-					v-if="isEmpty"
-					class="pointer-events-none absolute inset-0 grid place-items-center"
-				>
-					<DmsEmptyState
-						class="pointer-events-auto"
-						icon="i-ph-graph"
-						:title="t('dms_database.diagram.empty.title', { schema: schemaId })"
-						:description="t('dms_database.diagram.empty.description')"
-					/>
-				</div>
+				<DiagramPlaceholder
+					v-if="isEmpty || stored === 'unread'"
+					:schema-id="schemaId"
+					:unread="stored === 'unread'"
+					@retry="schemaId && load(schemaId)"
+				/>
 			</div>
 		</DmsClientOnly>
 	</div>
