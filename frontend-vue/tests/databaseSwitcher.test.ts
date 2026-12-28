@@ -20,6 +20,7 @@ import {
 	OWN,
 	WAREHOUSE,
 	connectionWrites,
+	connectionsAnswer,
 	connectionsBackend,
 	connectionsState,
 } from './fixtures/connections'
@@ -74,6 +75,8 @@ async function mountSwitcher(
 }
 
 type Listener = () => void
+
+const SELECTED_URL = `${CONNECTIONS_URL}/selected`
 
 const PAGE_PATH = '/modules/database/data'
 
@@ -362,8 +365,10 @@ describe('database switcher: another tab switched the database', () => {
 			select: (next: DatabaseConnection) => {
 				state = connectionsState(next)
 			},
-			answers: (read: BackendRead) =>
-				read.url === CONNECTIONS_URL ? state : {},
+			answers: (read: BackendRead) => {
+				if (read.url === SELECTED_URL) return { selected: state.selected }
+				return read.url === CONNECTIONS_URL ? connectionsAnswer(state) : {}
+			},
 		}
 	}
 
@@ -399,6 +404,61 @@ describe('database switcher: another tab switched the database', () => {
 		await vi.waitFor(() => expect(page.reads.length).toBeGreaterThan(before))
 		await new Promise((resolve) => setTimeout(resolve, 0))
 		expect(browser.assign).not.toHaveBeenCalled()
+	})
+
+	it('asks for the selection alone, which a recheck reading every external catalog gets wrong', async () => {
+		const server = serverSelecting(OWN)
+		const { page } = await mountWithServer(server)
+		const before = page.reads.length
+		browser.fire('focus')
+		await vi.waitFor(() => expect(page.reads.length).toBeGreaterThan(before))
+		expect(page.reads.slice(before).map((read) => read.url)).toEqual([
+			SELECTED_URL,
+		])
+	})
+
+	it('does not reload when the window regains focus before the first read answered, which comparing the selection with the default gets wrong', async () => {
+		const server = serverSelecting(WAREHOUSE)
+		let reading = 0
+		let answerFirst: Listener = () => undefined
+		const first = new Promise<void>((resolve) => (answerFirst = resolve))
+		const page = browserMount(DatabaseSwitcher, async (read) => {
+			if (read.url === CONNECTIONS_URL) {
+				reading += 1
+				const isLater = reading > 1
+				await first
+				if (isLater) await new Promise((resolve) => setTimeout(resolve, 0))
+			}
+			return server.answers(read)
+		})
+		await vi.waitFor(() => expect(page.reads).toHaveLength(1))
+		browser.fire('focus')
+		await vi.waitFor(() => expect(page.reads).toHaveLength(2))
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		answerFirst()
+		await page.shown
+		await new Promise((resolve) => setTimeout(resolve, 10))
+		expect(browser.assign).not.toHaveBeenCalled()
+	})
+
+	it('reloads after a failed first read only once the connections answer, which a selection read that answers meanwhile gets wrong', async () => {
+		const server = serverSelecting(OWN)
+		let isFailing = true
+		const page = browserMount(DatabaseSwitcher, async (read) => {
+			if (isFailing && read.url === CONNECTIONS_URL) throw new Error('refused')
+			return server.answers(read)
+		})
+		await page.shown
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		browser.fire('focus')
+		await vi.waitFor(() => expect(page.reads).toHaveLength(2))
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(browser.assign).not.toHaveBeenCalled()
+		isFailing = false
+		browser.fire('focus')
+		await vi.waitFor(() =>
+			expect(browser.assign).toHaveBeenCalledExactlyOnceWith(PAGE_PATH),
+		)
 	})
 })
 

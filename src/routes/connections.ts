@@ -18,6 +18,7 @@ import {
   type ConnectionsState,
   readConnectionsState,
   selectConnection,
+  selectedConnection,
 } from "../service/connectionState";
 import { REFUSALS, refusal, refuse } from "../service/refusals";
 import {
@@ -73,6 +74,17 @@ export class DatabaseConnectionsController extends Controller(
   @Get("/")
   async list(@AuthRawUser() user: User): Promise<ConnectionsState> {
     return readConnectionsState(user._id);
+  }
+
+  /**
+   * The database this user browses, asking no catalog: a page that regains
+   * focus learns whether another tab switched it.
+   */
+  @Get("/selected")
+  async selected(
+    @AuthRawUser() user: User,
+  ): Promise<Pick<ConnectionsState, "selected">> {
+    return { selected: await selectedConnection(user._id) };
   }
 
   /** Picks the database every page of the module reads for this user. */

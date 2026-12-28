@@ -126,7 +126,8 @@ const $authFetch = async (url: string, options: FetchOptions = {}) => {
 	}
 	reads.push(read)
 	readOptions.set(read, options)
-	const answer = backend(read)
+	const given = backend(read)
+	const answer = given instanceof Promise ? await given : given
 	if (read.url === CONNECTIONS_URL && read.method === 'GET')
 		return answerIsConnections(answer) ? answer : OWN_DATABASE_ONLY
 	return answer

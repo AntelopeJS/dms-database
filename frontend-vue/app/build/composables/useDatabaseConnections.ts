@@ -42,6 +42,7 @@ export interface ConnectionsState {
 export const OWN_CONNECTION = 'own'
 
 const CONNECTIONS_ENDPOINT = '/api/database/connections'
+const SELECTED_ENDPOINT = `${CONNECTIONS_ENDPOINT}/selected`
 const EMPTY_STATE: ConnectionsState = {
 	selected: OWN_CONNECTION,
 	accessEditable: false,
@@ -151,13 +152,19 @@ export function useDatabaseConnections() {
 				true,
 			),
 		/**
-		 * Reads the connections again, apart from the page's state, and
-		 * reloads the page when the server's selection is no longer the one
-		 * it loaded with (another tab switched), or when the first read failed
-		 * and this one answered. A failed read changes nothing.
+		 * Reads the server's selection again, apart from the page's state, and
+		 * reloads the page when it is no longer the one it loaded with (another
+		 * tab switched), or when the first read failed and this one answered. A
+		 * failed read changes nothing. While the page has no answer to compare
+		 * with, it reads every connection as the page does: the selection alone
+		 * would come first, or answer where the page's own read still fails.
 		 */
 		recheck: (): Promise<void> => {
-			rechecking ??= $authFetch<ConnectionsState>(CONNECTIONS_ENDPOINT)
+			const endpoint =
+				read.status.value === 'success'
+					? SELECTED_ENDPOINT
+					: CONNECTIONS_ENDPOINT
+			rechecking ??= $authFetch<Pick<ConnectionsState, 'selected'>>(endpoint)
 				.then((next) => {
 					if (failed.value || next.selected !== state.value.selected)
 						reloadForSelection()
