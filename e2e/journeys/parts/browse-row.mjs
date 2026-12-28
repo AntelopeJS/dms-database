@@ -57,57 +57,60 @@ async function drawerAt(tab, title) {
   return settle(() => drawerHeader(tab), (header) => header.title === title);
 }
 
-/** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
-const drawerSteps = {
-  id: "the-row-drawer-steps-through-the-page-with-j-and-k",
-  title: "Space opens the focused row in a drawer headed by its id and 'Row 3 of 50', J and K and the Previous and Next buttons move one row, the first row has no Previous and the last no Next, and the position counts the rows of the page",
-  entryPoint: "/modules/database/data?schema=shop&table=orders&instance=eu",
-  async run(/** @type {Ctx} */ ctx) {
-    const tab = await sortedBrowser(ctx, "shop", "orders", "eu");
-    await openRowOf(tab, "eu_ord_10402");
-    const third = await drawerAt(tab, "eu_ord_10402");
-    await tab.press("j");
-    const fourth = await drawerAt(tab, "eu_ord_10403");
-    await tab.press("k");
-    await tab.press("k");
-    const second = await drawerAt(tab, "eu_ord_10401");
-    await tab.click({ role: "button", name: "Next" });
-    const nextRow = await drawerAt(tab, "eu_ord_10402");
-    await tab.click({ role: "button", name: "Previous" });
-    const previousRow = await drawerAt(tab, "eu_ord_10401");
-    await ctx.verify("moving between rows", [
-      check("Space opens eu_ord_10402 as Row 3 of 50", show(third) === '{"title":"eu_ord_10402","position":"Row 3 of 50"}', third),
-      check("J moves to the next row: Row 4 of 50", show(fourth) === '{"title":"eu_ord_10403","position":"Row 4 of 50"}', fourth),
-      check("K twice goes back two rows: Row 2 of 50", show(second) === '{"title":"eu_ord_10401","position":"Row 2 of 50"}', second),
-      check("the Next button moves forward", show(nextRow) === '{"title":"eu_ord_10402","position":"Row 3 of 50"}', nextRow),
-      check("the Previous button moves back", show(previousRow) === '{"title":"eu_ord_10401","position":"Row 2 of 50"}', previousRow),
-    ]);
-    await tab.press("k");
-    const firstRow = await drawerAt(tab, "eu_ord_10400");
-    const noPrevious = await tab.enabled({ role: "button", name: "Previous" }, { disabled: true });
-    await tab.press("k");
-    const stays = await drawerHeader(tab);
-    await tab.press("Escape");
-    await tab.visible({ role: "dialog" }, { hidden: true });
-    await openRowOf(tab, "eu_ord_10449");
-    const lastRow = await drawerAt(tab, "eu_ord_10449");
-    const noNext = await tab.enabled({ role: "button", name: "Next" }, { disabled: true });
-    await tab.press("j");
-    const staysLast = await drawerHeader(tab);
-    await ctx.verify("the ends of the page", [
-      check("the first row reads Row 1 of 50 and has no Previous", firstRow.position === "Row 1 of 50" && noPrevious.pass, [firstRow, noPrevious.detail]),
-      check("K on the first row stays on it", stays.title === "eu_ord_10400", stays),
-      check("the 50th row reads Row 50 of 50 and has no Next", lastRow.position === "Row 50 of 50" && noNext.pass, [lastRow, noNext.detail]),
-      check("J on the last row stays on it", staysLast.title === "eu_ord_10449", staysLast),
-    ]);
-    await tab.press("Escape");
-    await tab.page.getByRole("button", { name: "Next page" }).click();
-    await tab.page.locator("tbody tr").nth(29).waitFor({ state: "visible" });
-    await openRowOf(tab, "eu_ord_10452");
-    const secondPage = await drawerAt(tab, "eu_ord_10452");
-    await ctx.verify("the position counts the page", [check("on page 2 the third row reads Row 3 of 30", secondPage.position === "Row 3 of 30", secondPage)]);
-  },
-};
+/**
+ * Steps through the rows of orders @eu from the drawer, then returns to the first page with the drawer closed.
+ *
+ * @param {Ctx} ctx The journey
+ * @param {Tab} tab The tab on orders @eu sorted by id
+ * @returns {Promise<void>}
+ */
+async function stepThroughRows(ctx, tab) {
+  await openRowOf(tab, "eu_ord_10402");
+  const third = await drawerAt(tab, "eu_ord_10402");
+  await tab.press("j");
+  const fourth = await drawerAt(tab, "eu_ord_10403");
+  await tab.press("k");
+  await tab.press("k");
+  const second = await drawerAt(tab, "eu_ord_10401");
+  await tab.click({ role: "button", name: "Next" });
+  const nextRow = await drawerAt(tab, "eu_ord_10402");
+  await tab.click({ role: "button", name: "Previous" });
+  const previousRow = await drawerAt(tab, "eu_ord_10401");
+  await ctx.verify("moving between rows", [
+    check("Space opens eu_ord_10402 as Row 3 of 50", show(third) === '{"title":"eu_ord_10402","position":"Row 3 of 50"}', third),
+    check("J moves to the next row: Row 4 of 50", show(fourth) === '{"title":"eu_ord_10403","position":"Row 4 of 50"}', fourth),
+    check("K twice goes back two rows: Row 2 of 50", show(second) === '{"title":"eu_ord_10401","position":"Row 2 of 50"}', second),
+    check("the Next button moves forward", show(nextRow) === '{"title":"eu_ord_10402","position":"Row 3 of 50"}', nextRow),
+    check("the Previous button moves back", show(previousRow) === '{"title":"eu_ord_10401","position":"Row 2 of 50"}', previousRow),
+  ]);
+  await tab.press("k");
+  const firstRow = await drawerAt(tab, "eu_ord_10400");
+  const noPrevious = await tab.enabled({ role: "button", name: "Previous" }, { disabled: true });
+  await tab.press("k");
+  const stays = await drawerHeader(tab);
+  await tab.press("Escape");
+  await tab.visible({ role: "dialog" }, { hidden: true });
+  await openRowOf(tab, "eu_ord_10449");
+  const lastRow = await drawerAt(tab, "eu_ord_10449");
+  const noNext = await tab.enabled({ role: "button", name: "Next" }, { disabled: true });
+  await tab.press("j");
+  const staysLast = await drawerHeader(tab);
+  await ctx.verify("the ends of the page", [
+    check("the first row reads Row 1 of 50 and has no Previous", firstRow.position === "Row 1 of 50" && noPrevious.pass, [firstRow, noPrevious.detail]),
+    check("K on the first row stays on it", stays.title === "eu_ord_10400", stays),
+    check("the 50th row reads Row 50 of 50 and has no Next", lastRow.position === "Row 50 of 50" && noNext.pass, [lastRow, noNext.detail]),
+    check("J on the last row stays on it", staysLast.title === "eu_ord_10449", staysLast),
+  ]);
+  await tab.press("Escape");
+  await tab.page.getByRole("button", { name: "Next page" }).click();
+  await tab.page.locator("tbody tr").nth(29).waitFor({ state: "visible" });
+  await openRowOf(tab, "eu_ord_10452");
+  const secondPage = await drawerAt(tab, "eu_ord_10452");
+  await ctx.verify("the position counts the page", [check("on page 2 the third row reads Row 3 of 30", secondPage.position === "Row 3 of 30", secondPage)]);
+  await tab.press("Escape");
+  await tab.page.getByRole("button", { name: "Previous page" }).click();
+  await tab.page.getByRole("cell", { name: "eu_ord_10402", exact: true }).waitFor({ state: "visible" });
+}
 
 /**
  * @param {Tab} tab The tab
@@ -120,10 +123,11 @@ async function drawerText(tab) {
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const drawerTabs = {
   id: "the-row-drawer-shows-fields-json-and-the-rows-pointing-at-it",
-  title: "the drawer's Fields tab lists every column with its type, the key as not editable and a relation with its link; the JSON tab is the stored row; Referenced by counts, per relation column, the rows pointing at the row and opens that table on them",
+  title: "Space opens the focused row in a drawer headed by its id and its position in the page, J, K, Previous and Next step through the rows and stop at the ends; the drawer's Fields tab lists every column with its type, the key as not editable and a relation with its link; the JSON tab is the stored row; Referenced by counts, per relation column, the rows pointing at the row and opens that table on them",
   entryPoint: "/modules/database/data row drawer",
   async run(/** @type {Ctx} */ ctx) {
     const tab = await sortedBrowser(ctx, "shop", "orders", "eu");
+    await stepThroughRows(ctx, tab);
     const columns = await columnNames(tab);
     await openRowOf(tab, "eu_ord_10402");
     await drawerAt(tab, "eu_ord_10402");
@@ -245,4 +249,4 @@ const drawerFields = {
   },
 };
 
-export const rowJourneys = [drawerSteps, drawerTabs, drawerFields];
+export const rowJourneys = [drawerTabs, drawerFields];

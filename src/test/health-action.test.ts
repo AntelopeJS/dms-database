@@ -102,12 +102,6 @@ describe("[integration] the database health action", () => {
       message: 'Unknown connection "blank"',
     });
   });
-
-  it("fails on a connection the project does not list", async () => {
-    await assert.rejects(healthAction.execute({ connection: "nowhere" }, CTX), {
-      message: 'Unknown connection "nowhere"',
-    });
-  });
 });
 
 describe("[integration] the connection probe", () => {

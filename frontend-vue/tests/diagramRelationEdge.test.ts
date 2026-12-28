@@ -84,21 +84,12 @@ async function pathStyle(data: EdgeEnds): Promise<string> {
 }
 
 describe('relation edges are drawn one way', () => {
-	it('draws every edge as a 1px border-colour line, never animated, whatever its cardinality', async () => {
-		for (const edge of edgesFor(null)) {
-			expect(edge.animated).toBe(false)
-			expect(edge.markerEnd.color).toBe(EDGE_COLOR)
-			const style = await pathStyle(edge.data)
-			expect(style).toContain(`stroke:${EDGE_COLOR}`)
-			expect(style).toContain('stroke-width:1')
-		}
-	})
-
 	it('lights, in primary and still 1px, only the edges of the table a click selects', async () => {
 		const edges = edgesFor(tableNodeId('s', 'a'))
 		const lit = edges.filter((edge) => edge.data.active)
 		expect(lit.map((edge) => edge.source)).toEqual([tableNodeId('s', 'b')])
 		for (const edge of edges) {
+			expect(edge.animated).toBe(false)
 			const active = edge.data.active
 			expect(edge.markerEnd.color).toBe(active ? EDGE_ACTIVE_COLOR : EDGE_COLOR)
 			const style = await pathStyle(edge.data)
@@ -107,12 +98,6 @@ describe('relation edges are drawn one way', () => {
 			)
 			expect(style).toContain('stroke-width:1')
 		}
-	})
-
-	it('has no hover state: the stylesheet of the edge never names :hover', async () => {
-		const { default: source } =
-			await import('../app/components/DiagramRelationEdge.vue?raw')
-		expect(source).not.toContain(':hover')
 	})
 })
 

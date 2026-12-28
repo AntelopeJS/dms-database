@@ -1,18 +1,23 @@
-import { check, db, list, pick, runQuery, tableQuery, text, withConfig } from "../database.mjs";
+import { check, db, isRow, list, parseJson, pick, runQuery, tableQuery, text, withConfig } from "../database.mjs";
+import { settle } from "./parts/browse.mjs";
 
 /** @typedef {import("../database.mjs").Ctx} Ctx */
 
 const SLICE = (/** @type {number} */ end) => ({ stage: "slice", args: [0, end] });
 
+const PROBE_INTERVAL_MS = 30_000;
+
 /**
  * Opens the Overview as the owner.
  *
  * @param {Ctx} ctx The journey
+ * @param {(tab: import("../database.mjs").Tab) => Promise<void>} [prepare] What to do with the tab before it opens the page
  * @returns {Promise<import("../database.mjs").Tab>} The tab on the Overview
  */
-async function overviewTab(ctx) {
+async function overviewTab(ctx, prepare) {
   const tab = await ctx.tab();
   await tab.signIn("admin");
+  await prepare?.(tab);
   await tab.goto("/modules/database/overview");
   await ctx.verify("the Overview opens", [tab.visible({ role: "heading", name: "Overview", level: 1 }, { timeoutMs: 30_000 }), tab.shows(/checked \d+ (s|min) ago/)], { critical: true });
   return tab;
@@ -23,7 +28,7 @@ export const journeys = [
   {
     id: "the-connection-card-reads-the-probe",
     tag: "@smoke",
-    title: "the Connection card shows Healthy, the probe latency in ms, and the table, schema, row and index totals of the registered schemas",
+    title: "the Connection card shows Healthy, the probe latency in ms, and the table, schema, row and index totals of the registered schemas, and the header buttons open the Query console and the Data browser",
     entryPoint: "/modules/database/overview, GET /api/database/health, /schemas",
     async run(/** @type {Ctx} */ ctx) {
       const health = await db(ctx, "health", "GET", "/health");
@@ -49,8 +54,14 @@ export const journeys = [
         check("a probe latency in ms", /Probe latency\s+\d+\s*ms/i.test(body.replace(/\n+/g, " ")), body.slice(0, 400)),
         check("Tables and its schema count", new RegExp(`Tables\\s+${tables.length}\\s+in ${rows.length} schemas`, "i").test(body.replace(/\n+/g, " ")), body.slice(0, 400)),
         check("Rows in compact form", new RegExp(`Rows\\s+${compact}\\s+in the default instances`, "i").test(body.replace(/\n+/g, " ")), [compact, body.slice(0, 400)]),
+        check("without a driver label a dash stands before the age", /—\s*·?\s*checked \d+ s ago/.test(body.replace(/\n+/g, " ")), body.slice(0, 400)),
         check("Indexes", new RegExp(`Indexes\\s+${indexes}\\s+declared in code`, "i").test(body.replace(/\n+/g, " ")), body.slice(0, 400)),
       ]);
+      await tab.click({ role: "link", name: "Open query console" });
+      await ctx.verify("Open query console", [tab.at(/\/modules\/database\/query$/), tab.visible({ role: "heading", name: "Query console", level: 1 })]);
+      await tab.goto("/modules/database/overview");
+      await tab.click({ role: "link", name: "Browse data" });
+      await ctx.verify("Browse data", [tab.at(/\/modules\/database\/data$/), tab.visible({ role: "heading", name: "Data browser", level: 1 })]);
     },
   },
   {
@@ -71,29 +82,35 @@ export const journeys = [
     },
   },
   {
-    id: "without-a-driver-label-the-card-shows-a-dash",
-    title: "without driverLabel, the Overview shows a dash where the database name goes (configuration and FAQ)",
-    entryPoint: "/modules/database/overview with no driverLabel",
-    async run(/** @type {Ctx} */ ctx) {
-      const tab = await overviewTab(ctx);
-      const line = await tab.page.getByText(/checked \d+ s ago/).first().innerText();
-      await ctx.verify("the placeholder", [check("the line starts with a dash before the age", /^—\s*·?\s*checked/.test(line), line)]);
-    },
-  },
-  {
     id: "the-card-age-counts-up-and-the-probe-repeats-every-thirty-seconds",
     title: "the age in 'checked N s ago' counts up by the second, and the page probes again after 30 seconds, so the age falls back under 30",
     entryPoint: "/modules/database/overview",
     async run(/** @type {Ctx} */ ctx) {
-      const tab = await overviewTab(ctx);
+      let advancedMs = 0;
+      let probes = 0;
+      const tab = await overviewTab(ctx, async (opened) => {
+        await opened.page.clock.install();
+        await opened.page.route("**/api/database/health", async (route) => {
+          probes += 1;
+          const response = await route.fetch();
+          const body = parseJson(await response.text());
+          const checkedAt = new Date(Date.parse(text(body, "checkedAt")) + advancedMs).toISOString();
+          await route.fulfill({ response, json: isRow(body) ? { ...body, checkedAt } : body });
+        });
+      });
+      const advance = async (/** @type {number} */ milliseconds) => {
+        advancedMs += milliseconds;
+        await tab.page.clock.runFor(milliseconds);
+      };
       const age = async () => Number(/checked (\d+) s ago/.exec(await tab.page.locator("body").innerText())?.[1] ?? Number.NaN);
       const first = await age();
-      await tab.page.waitForTimeout(6000);
+      const probesAtFirst = probes;
+      await advance(6000);
       const second = await age();
-      await ctx.verify("the age counts up", [check("six seconds later it grew by 5 to 8", second - first >= 5 && second - first <= 8, [first, second])]);
-      await tab.page.waitForTimeout(30_000);
-      const third = await age();
-      await ctx.verify("the probe ran again", [check("after 36 s the age is under 30, not about 40", third < 30, [first, second, third])]);
+      await ctx.verify("the age counts up", [check("six seconds later it grew by 5 to 8", second - first >= 5 && second - first <= 8, [first, second]), check("no probe ran yet", probes === probesAtFirst, [probesAtFirst, probes])]);
+      await advance(PROBE_INTERVAL_MS - 6000);
+      const third = await settle(age, (seconds) => seconds < second);
+      await ctx.verify("the probe ran again", [check("30 seconds after the page opened it probed once more", probes === probesAtFirst + 1, [probesAtFirst, probes]), check("the age falls back", third < second, [first, second, third])]);
     },
   },
   {
@@ -180,7 +197,7 @@ export const journeys = [
     title: "when the database stops answering, the Connection card turns to Unavailable with the last error and a Check again button, the backend keeps running, and Check again shows Healthy once the database is back",
     entryPoint: "/modules/database/overview, GET /api/database/health",
     async run(/** @type {Ctx} */ ctx) {
-      const tab = await overviewTab(ctx);
+      const tab = await overviewTab(ctx, (opened) => opened.page.clock.install());
       const checkAgain = { role: "button", name: "Check again" };
       await ctx.verify("the card starts healthy", [tab.shows(/Healthy/), tab.visible(checkAgain, { hidden: true }), tab.shows(/Unavailable/, { not: true })]);
       /** @type {{ status: number, body: unknown, ms: number }[]} */
@@ -197,6 +214,7 @@ export const journeys = [
         void response.json().then(answered, () => answered(null));
       });
       await ctx.stopDatabase();
+      await tab.page.clock.runFor(PROBE_INTERVAL_MS);
       await ctx.verify("the page's own probe finds the database gone", [tab.shows(/Unavailable/, { timeoutMs: 150_000 })], { critical: true });
       await ctx.verify("the card reads Unavailable", [
         tab.shows(/Last error\s+\S/i),
@@ -228,19 +246,6 @@ export const journeys = [
         tab.shows(/Unavailable/, { not: true }),
         check("the backend answers the health route and reports ok", health.status === 200 && pick(health.body, "status") === "ok", [health.status, pick(health.body, "status")]),
       ]);
-    },
-  },
-  {
-    id: "the-header-buttons-lead-to-the-working-pages",
-    title: "Open query console and Browse data lead to the Query console and the Data browser",
-    entryPoint: "/modules/database/overview header actions",
-    async run(/** @type {Ctx} */ ctx) {
-      const tab = await overviewTab(ctx);
-      await tab.click({ role: "link", name: "Open query console" });
-      await ctx.verify("the console opens", [tab.at(/\/modules\/database\/query$/), tab.visible({ role: "heading", name: "Query console", level: 1 })]);
-      await tab.goto("/modules/database/overview");
-      await tab.click({ role: "link", name: "Browse data" });
-      await ctx.verify("the Data browser opens", [tab.at(/\/modules\/database\/data$/), tab.visible({ role: "heading", name: "Data browser", level: 1 })]);
     },
   },
 ];

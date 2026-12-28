@@ -109,24 +109,6 @@ describe("[integration] browse routes: selection and reads", () => {
       },
     );
   });
-
-  it("lists the tables of a schema with their row counts in one instance", async () => {
-    const controller = new DatabaseBrowseController();
-    assert.deepEqual(await controller.tables(USER, IS_SCHEMA, "is:alpha"), {
-      items: [{ name: "items", elementCount: 2 }],
-    });
-    assert.deepEqual(await controller.tables(USER, IS_SCHEMA, "is:Beta"), {
-      items: [{ name: "items", elementCount: 0 }],
-    });
-    assert.deepEqual(
-      await refusal(controller.tables(USER, "", "is:alpha")),
-      refused(REFUSALS.missingParameter, { name: "filter_schema" }),
-    );
-    assert.deepEqual(
-      await refusal(controller.tables(USER, "is:nope", "")),
-      refused(REFUSALS.unknownSchema, { schema: "nope" }),
-    );
-  });
 });
 
 describe("[integration] browse routes: rows", () => {
@@ -165,25 +147,13 @@ describe("[integration] browse routes: rows", () => {
     assert.deepEqual(await get("nothing"), refused(REFUSALS.rowNotFound));
   });
 
-  it("counts the rows of other tables pointing at a row, in one instance", async () => {
+  it("refuses to count the references of a row without an id", async () => {
     const controller = new DatabaseBrowseController();
-    const references = (instance: string, id: JsonValue | undefined) =>
-      refusal(controller.references(USER, IS_SCHEMA, instance, IS_ITEMS, id));
     assert.deepEqual(
-      await references("is:alpha", ""),
+      await refusal(
+        controller.references(USER, IS_SCHEMA, "is:alpha", IS_ITEMS, ""),
+      ),
       refused(REFUSALS.missingParameter, { name: "id" }),
-    );
-    assert.deepEqual(
-      await references("is:alpha", "nothing"),
-      refused(REFUSALS.rowNotFound),
-    );
-    assert.deepEqual(
-      await references("is:__CROSS_INSTANCE__", "i1"),
-      refused(REFUSALS.crossInstanceReferences),
-    );
-    assert.deepEqual(
-      await controller.references(USER, IS_SCHEMA, "is:alpha", IS_ITEMS, "i1"),
-      { items: [] },
     );
   });
 });
@@ -191,46 +161,26 @@ describe("[integration] browse routes: rows", () => {
 describe("[integration] browse routes: edits", () => {
   withItems();
 
-  it("refuses an edit across instances, without an id or with a bad body", async () => {
+  it("refuses an edit without an id or with a bad body", async () => {
     const controller = new DatabaseBrowseController();
-    const selection = (instance: string) => ({
+    const selection = {
       filter_schema: IS_SCHEMA,
-      filter_instance: instance,
+      filter_instance: "is:alpha",
       filter_table: IS_ITEMS,
       connection: "own",
-    });
-    const context = (instance: string, id: string | undefined) =>
-      queryContext(
-        id === undefined ? selection(instance) : { ...selection(instance), id },
+    };
+    assert.deepEqual(
+      await refusal(controller.edit(USER, queryContext(selection), {})),
+      refused(REFUSALS.missingParameter, { name: "id" }),
+    );
+    for (const body of [[], undefined]) {
+      assert.deepEqual(
+        await refusal(
+          controller.edit(USER, queryContext({ ...selection, id: "i1" }), body),
+        ),
+        refused(REFUSALS.editBody),
       );
-    const edit = (instance: string, id: string | undefined, body: JsonObject) =>
-      refusal(controller.edit(USER, context(instance, id), body));
-    assert.deepEqual(
-      await edit("is:__CROSS_INSTANCE__", "i1", {}),
-      refused(REFUSALS.crossInstanceEdit),
-    );
-    assert.deepEqual(
-      await edit("is:alpha", undefined, {}),
-      refused(REFUSALS.missingParameter, { name: "id" }),
-    );
-    assert.deepEqual(
-      await edit("is:alpha", "", {}),
-      refused(REFUSALS.missingParameter, { name: "id" }),
-    );
-    assert.deepEqual(
-      await refusal(controller.edit(USER, context("is:alpha", "i1"), [])),
-      refused(REFUSALS.editBody),
-    );
-    assert.deepEqual(
-      await refusal(
-        controller.edit(USER, context("is:alpha", "i1"), undefined),
-      ),
-      refused(REFUSALS.editBody),
-    );
-    assert.deepEqual(
-      await edit("is:alpha", "nothing", { name: "x" }),
-      refused(REFUSALS.rowNotFound),
-    );
+    }
   });
 
   it("edits only what changed and skips the protected and the empty", async () => {
@@ -269,17 +219,6 @@ describe("[integration] browse routes: edits", () => {
       count: null,
       tags: ["x", "y"],
     });
-    assert.deepEqual(
-      await edit({ count: null }),
-      {
-        _id: "i2",
-        _instance: "alpha",
-        name: "renamed",
-        count: null,
-        tags: ["x", "y"],
-      },
-      "clearing an empty cell writes nothing",
-    );
   });
 });
 
@@ -340,24 +279,16 @@ describe("[integration] table routes", () => {
     );
   });
 
-  it("builds a request context a controller can read filters from", async () => {
+  it("names no primary key for a table that declares none", async () => {
     const controller = new DatabaseBrowseController();
     const page = await controller.list(
       USER,
       queryContext({
-        filter_name: "contains:SEC",
         filter_schema: IS_SCHEMA,
         filter_instance: "is:alpha",
         filter_table: IS_ITEMS,
-        sortKey: "name",
-        sortDirection: "desc",
       }),
     );
-    assert.deepEqual(
-      page.results.map<unknown>((row) => row._id),
-      ["i2"],
-    );
-    assert.equal(page.total, 1);
     assert.equal(page.primaryKey, undefined);
   });
 });

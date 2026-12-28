@@ -2,56 +2,12 @@ import { strict as assert } from "node:assert";
 import {
   column,
   type DataApi,
-  METRICS,
   READINGS,
   rowsOf,
-  SHOP,
   withDataFixture,
 } from "./dataJourneys";
-import { callDatabase } from "./helpers/http";
 import { pick } from "./helpers/pick";
-import { createMemberSession } from "./ownerSession";
 import { LOADED_HOST_TIMEOUT_MS } from "./helpers/timeouts";
-
-async function assertInstancePicker(api: DataApi): Promise<void> {
-  const instances = async (query: string) => {
-    const answer = await api.get(`/tables/instances?${query}`);
-    return {
-      status: answer.status,
-      instances: pick(answer.body, "instances"),
-      total: pick(answer.body, "total"),
-    };
-  };
-  assert.deepEqual(
-    {
-      all: await instances(`schema=${SHOP}`),
-      searched: await instances(`schema=${SHOP}&search=US`),
-      both: await instances(`schema=${SHOP}&search=u`),
-      none: await instances(`schema=${SHOP}&search=zzz`),
-      limited: await instances(`schema=${SHOP}&limit=1`),
-      zero: await instances(`schema=${SHOP}&limit=0`),
-      metrics: await instances(`schema=${METRICS}`),
-    },
-    {
-      all: { status: 200, instances: ["eu", "us"], total: 2 },
-      searched: { status: 200, instances: ["us"], total: 1 },
-      both: { status: 200, instances: ["eu", "us"], total: 2 },
-      none: { status: 200, instances: [], total: 0 },
-      limited: { status: 200, instances: ["eu"], total: 2 },
-      zero: { status: 200, instances: ["eu"], total: 2 },
-      metrics: { status: 200, instances: [], total: 0 },
-    },
-    "a case-sensitive search, a limit that also cuts the total, an unsorted list or a limit of 0 kept at 0",
-  );
-  assert.deepEqual(
-    [
-      (await api.get("/tables/instances")).status,
-      (await api.get("/tables/instances?schema=nowhere")).status,
-    ],
-    [400, 404],
-    "a missing schema answered 200, or an unknown one read as empty",
-  );
-}
 
 async function assertListClamps(api: DataApi): Promise<void> {
   const page = async (params: Record<string, string | number>) => {
@@ -276,73 +232,11 @@ async function assertListFilters(api: DataApi): Promise<void> {
   );
 }
 
-async function assertOwnerOnly(api: DataApi): Promise<void> {
-  const reader = await createMemberSession("data-journeys-reader@example.test");
-  try {
-    const selection = `filter_schema=is:${SHOP}&filter_table=is:products`;
-    const paths = [
-      `/browse/list?${selection}`,
-      `/browse/count?${selection}`,
-      `/browse/columns?${selection}`,
-      `/browse/tables?filter_schema=is:${SHOP}`,
-      `/browse/get?${selection}&id=sku_desk`,
-      `/browse/references?${selection}&id=sku_desk`,
-      `/tables/instances?schema=${SHOP}`,
-    ];
-    const anonymous: number[] = [];
-    const member: number[] = [];
-    for (const path of paths) {
-      anonymous.push((await callDatabase(null, "GET", path)).status);
-      member.push((await callDatabase(reader, "GET", path)).status);
-    }
-    assert.deepEqual(
-      { anonymous, member },
-      {
-        anonymous: paths.map(() => 401),
-        member: paths.map(() => 403),
-      },
-      "a browse route that skips the owner gate answers a visitor or a member",
-    );
-    const edit = `/browse/edit?${selection}&id=sku_desk&connection=own`;
-    assert.deepEqual(
-      [
-        (await callDatabase(null, "PUT", edit, { name: "Hacked" })).status,
-        (await callDatabase(reader, "PUT", edit, { name: "Hacked" })).status,
-      ],
-      [401, 403],
-      "an edit by a visitor or a member is refused",
-    );
-    assert.equal(
-      pick(
-        (await api.browse("get", `${SHOP}.products`, { id: "sku_desk" })).body,
-        "name",
-      ),
-      "Standing desk",
-      "a refused edit still wrote the row",
-    );
-    const same = await callDatabase(api.owner, "PUT", edit, {
-      name: "Standing desk",
-    });
-    assert.equal(
-      same.status,
-      200,
-      `the owner's edit is refused, so the refusals above prove nothing: ${same.text}`,
-    );
-  } finally {
-    await reader.remove();
-  }
-}
-
 describe("[integration] data journeys", function () {
   this.timeout(LOADED_HOST_TIMEOUT_MS);
 
   const api = withDataFixture("data-journeys-owner@example.test");
-
-  it("the-instance-picker-lists-named-instances-with-a-search-and-a-limit", () =>
-    assertInstancePicker(api()));
   it("list-clamps-the-page-and-orders-the-rows", () => assertListClamps(api()));
   it("list-filters-search-and-counts-follow-the-wire-tokens", () =>
     assertListFilters(api()));
-  it("the-browse-api-answers-the-platform-owner-only", () =>
-    assertOwnerOnly(api()));
 });

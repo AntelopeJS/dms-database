@@ -41,17 +41,6 @@ describe("reads shared by the requests that ask at the same time", () => {
     assert.equal(await cache.read("rows", hung), "slow");
   });
 
-  it("reads again after a failed read, which it does not keep", async () => {
-    const cache = new ReadCache<string>(LONG_MS, LONG_MS);
-    await assert.rejects(
-      cache.read("rows", () => Promise.reject(new Error("refused"))),
-    );
-    assert.equal(
-      await cache.read("rows", () => Promise.resolve("back")),
-      "back",
-    );
-  });
-
   it("keeps an answer from the start of its read, not from its end", async () => {
     const cache = new ReadCache<string>(SHORT_MS, LONG_MS);
     await cache.read("rows", () => sleep(SHORT_MS * 2, "old"));

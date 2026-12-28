@@ -1,4 +1,5 @@
 import { check, isRow, parseJson, text } from "../../database.mjs";
+import { settle } from "./browse.mjs";
 import { drawer, facts, openInspector, titledUntil } from "./schema-inspector.mjs";
 import { paramsUntil } from "./schema-page.mjs";
 
@@ -45,7 +46,7 @@ async function bodyLines(tab) {
 /** @type {JourneyDef} */
 export const factsAndColumns = {
   id: "the-inspector-states-the-counts-and-lists-each-column-with-its-type-null-and-notes",
-  title: "the inspector header gives the schema, instance count, rows across instances and the column, index and relation counts in singular and plural, and the Columns tab lists type naming, Null (string | null reads string with yes), and hashed, encrypted and localized notes",
+  title: "the inspector header gives the schema, instance count, rows across instances and the column, index and relation counts in singular and plural, and the Columns tab lists type naming, Null (string | null reads string with yes), and hashed, encrypted and localized notes, for a column named constructor too",
   entryPoint: "/modules/database/schemas?record=",
   async run(ctx) {
     const orders = await openInspector(ctx, `${SHOP}&record=shop::orders`, "orders");
@@ -86,25 +87,10 @@ export const factsAndColumns = {
     const posts = await openInspector(ctx, "?record=demo::posts", "posts");
     const postsColumns = await columnRows(posts);
     await ctx.verify("demo.posts", [check("a relation column shows the table it points to", postsColumns.includes("tag_ids | tags | no |") && postsColumns.includes("views | number | no |"), postsColumns), check("rows are counted", (await facts(posts)).rows === "3 rows", await facts(posts))]);
-  },
-};
 
-/** @type {JourneyDef} */
-export const quirkColumn = {
-  id: "a-column-named-constructor-is-listed-like-any-other-column",
-  title: "a table holding a column named constructor opens in the inspector and lists that column with its type, as every other column",
-  entryPoint: "/modules/database/schemas?record=quirks::members",
-  async run(ctx) {
-    const tab = await ctx.tab();
-    await tab.signIn("admin");
-    await tab.goto("/modules/database/schemas?record=quirks::members");
-    const shown = await tab.visible({ role: "dialog", name: "members" });
-    const rendered = shown.pass && (await tab.page.locator('[role="dialog"] table tbody tr').first().waitFor({ timeout: 15_000 }).then(() => true, () => false));
-    const columns = rendered ? await columnRows(tab) : [];
-    await ctx.verify("the inspector of quirks.members", [
-      shown,
-      check("constructor is a string column next to _id and note", JSON.stringify(columns) === JSON.stringify(["_id | primary key | no |", "constructor | string | no |", "note | string | no |"]), columns),
-    ]);
+    const members = await openInspector(ctx, "?record=quirks::members", "members");
+    const memberColumns = await columnRows(members);
+    await ctx.verify("quirks.members", [check("a column named constructor is listed like any other", JSON.stringify(memberColumns) === JSON.stringify(["_id | primary key | no |", "constructor | string | no |", "note | string | no |"]), memberColumns)]);
   },
 };
 
@@ -169,36 +155,35 @@ export const sampleRow = {
       const source = await tab.page.evaluate(() => document.querySelector('[role="dialog"] code')?.textContent ?? "");
       return parseJson(source.trim());
     };
-    const label = async (/** @type {Tab} */ tab) => (await bodyLines(tab)).find((line) => line.startsWith("row ")) ?? "";
+    const label = async (/** @type {Tab} */ tab) => (await bodyLines(tab)).find((line) => /^row \d/.test(line)) ?? "";
+    const rowAfter = (/** @type {Tab} */ tab, /** @type {string} */ previousId) => settle(() => code(tab), (row) => text(row, "_id") !== previousId);
+    const labelUntil = (/** @type {Tab} */ tab, /** @type {string} */ expected) => settle(() => label(tab), (line) => line === expected);
     const orders = await openInspector(ctx, `${SHOP}&record=shop::orders`, "orders");
     await openTab(orders, "Sample row");
-    await orders.page.waitForTimeout(1500);
+    const firstLabel = await labelUntil(orders, "row 1 of 80 · instance eu");
     const first = await code(orders);
-    const firstLabel = await label(orders);
     await ctx.verify("a row of a table whose rows live in named instances", [
       check("the label names the row, the total and the instance", firstLabel === "row 1 of 80 · instance eu", firstLabel),
       check("the row is eu's", text(first, "_id").startsWith("eu_ord_") && text(first, "currency") === "EUR", first),
       check("the instance tag is not shown", !Object.keys(isRow(first) ? first : {}).includes("_instance"), first),
     ]);
     await drawer(orders).getByRole("button", { name: "Another row" }).click();
-    await orders.page.waitForTimeout(1500);
-    const second = await code(orders);
+    const secondLabel = await labelUntil(orders, "row 2 of 80 · instance eu");
+    const second = await rowAfter(orders, text(first, "_id"));
     await ctx.verify("Another row", [
-      check("the label moves to row 2", (await label(orders)) === "row 2 of 80 · instance eu", await label(orders)),
+      check("the label moves to row 2", secondLabel === "row 2 of 80 · instance eu", secondLabel),
       check("it shows a different row of eu", text(second, "_id") !== text(first, "_id") && text(second, "_id").startsWith("eu_ord_"), [first, second]),
     ]);
 
     const products = await openInspector(ctx, `${SHOP}&record=shop::products`, "products");
     await openTab(products, "Sample row");
-    await products.page.waitForTimeout(1500);
     const ids = [];
-    const labels = [await label(products)];
+    const labels = [await labelUntil(products, "row 1 of 6 · default instance")];
     ids.push(text(await code(products), "_id"));
     for (let step = 1; step <= 6; step += 1) {
       await drawer(products).getByRole("button", { name: "Another row" }).click();
-      await products.page.waitForTimeout(1200);
-      labels.push(await label(products));
-      ids.push(text(await code(products), "_id"));
+      labels.push(await labelUntil(products, `row ${(step % 6) + 1} of 6 · default instance`));
+      ids.push(text(await rowAfter(products, ids.at(-1) ?? ""), "_id"));
     }
     await ctx.verify("the default instance and the wrap-around", [
       check("a table with rows in the default instance reads from it", labels[0] === "row 1 of 6 · default instance", labels),
@@ -209,22 +194,20 @@ export const sampleRow = {
 
     const single = await openInspector(ctx, "?record=vault::plain_notes", "plain_notes");
     await openTab(single, "Sample row");
-    await single.page.waitForTimeout(1500);
-    const lone = await label(single);
+    const lone = await labelUntil(single, "row 1 of 1 · default instance");
     const disabled = await drawer(single).getByRole("button", { name: "Another row" }).isDisabled();
     await ctx.verify("a table of one row", [check("Row 1 of 1 and Another row disabled", lone === "row 1 of 1 · default instance" && disabled === true, [lone, disabled])]);
 
     const empty = await openInspector(ctx, "?record=metrics::empty_log", "empty_log");
     await openTab(empty, "Sample row");
-    await empty.page.waitForTimeout(1500);
-    const lines = (await bodyLines(empty)).join("|");
+    const lines = await settle(async () => (await bodyLines(empty)).join("|"), (content) => content.includes("this table has no row yet."));
     await ctx.verify("an empty table", [
       check("it says it has no row yet", lines.includes("this table has no row yet."), lines),
       check("it offers no Another row", (await drawer(empty).getByRole("button", { name: "Another row" }).count()) === 0, lines),
     ]);
     const named = await openInspector(ctx, `${SHOP}&record=shop::customers`, "customers");
     await openTab(named, "Sample row");
-    await named.page.waitForTimeout(1500);
-    await ctx.verify("a table with no row in the default instance", [check("it reads the first named instance holding rows", (await label(named)) === "row 1 of 24 · instance eu", await label(named))]);
+    const namedLabel = await labelUntil(named, "row 1 of 24 · instance eu");
+    await ctx.verify("a table with no row in the default instance", [check("it reads the first named instance holding rows", namedLabel === "row 1 of 24 · instance eu", namedLabel)]);
   },
 };

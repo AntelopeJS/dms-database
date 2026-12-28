@@ -172,7 +172,8 @@ export const journeys = [
       const tab = await openConsole(ctx);
       await runSource(tab, 'schemas.metrics.instance().table("readings").orderBy("seq").slice(0, 1000)');
       const whole = await resultText(tab);
-      await ctx.verify("exactly 1,000 rows", [check("the header counts 1,000 rows", whole.startsWith('Result 1,000 rows'), whole.slice(0, 100)), check("no cut of the returned rows is announced", !whole.includes("results are cut") && !whole.includes("Showing 1,000 of"), whole.slice(-300))]);
+      const shown = (await firstColumn(tab)).length;
+      await ctx.verify("exactly 1,000 rows", [check("the table lists the 1,000 rows", shown === 1000, shown), check("the header counts 1,000 rows", whole.startsWith('Result 1,000 rows'), whole.slice(0, 100)), check("no cut of the returned rows is announced", !whole.includes("results are cut") && !whole.includes("Showing 1,000 of"), whole.slice(-300))]);
       await runSource(tab, 'schemas.metrics.instance().table("readings").orderBy("seq").slice(0, 1001)');
       const cut = await resultText(tab);
       await ctx.verify("1,001 rows", [check("the header counts 1,001", cut.startsWith('Result 1,001 rows'), cut.slice(0, 100)), check("the footer names the cut", cut.includes("Showing 1,000 of 1,001 rows: results are cut at 1,000. Add .slice() to page through them."), cut.slice(-300))]);
@@ -188,17 +189,6 @@ export const journeys = [
         check("the first and the last row", lines[1] === "r_0001,1,band-1,0," && lines.at(-1) === "r_1000,1000,band-5,24,", [lines[1], lines.at(-1)]),
         check("a .csv file", csv.name.endsWith(".csv"), csv.name),
       ]);
-    },
-  },
-  {
-    id: "the-table-view-shows-every-returned-row",
-    title: "the Table view lists the rows the console returned, up to 1,000, as the docs table says",
-    entryPoint: "/modules/database/query, docs 'Table: the rows returned by the console, up to 1,000'",
-    async run(/** @type {Ctx} */ ctx) {
-      const tab = await openConsole(ctx);
-      await runSource(tab, 'schemas.metrics.instance().table("readings").orderBy("seq").slice(0, 1000)');
-      const shown = (await firstColumn(tab)).length;
-      await ctx.verify("the table", [check("1,000 rows are listed", shown === 1000, shown)]);
     },
   },
   ...extraJourneys,

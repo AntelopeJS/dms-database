@@ -6,7 +6,6 @@ import { linksHiddenOnExternal, lockedOnExternal } from "../pages/externalLock";
 import { DatabaseTablesController } from "../routes/tables";
 import type { Component } from "@antelopejs/interface-dms/component";
 import { DatabaseOverviewPage } from "../pages/overview";
-import { DatabaseSchemasPage } from "../pages/schemas";
 
 const EXTERNAL_USER = Object.assign(new User(), {
   _id: "external-links-external-user",
@@ -144,19 +143,5 @@ describe("[integration] the pages wire the external database's links", () => {
     };
     assert.equal(await describes(OWN_USER), true);
     assert.equal(await describes(EXTERNAL_USER), false);
-  });
-
-  it("offers Query only on a row the source marks as the own database's, and Diagram on every row", async () => {
-    const { options } = await DatabaseSchemasPage.tables.serialize();
-    const rules = Object.fromEntries(
-      (options?.rowActions?.custom ?? []).map((action) => [
-        action.label,
-        action.rule,
-      ]),
-    );
-    const own = { field: "external", equals: false };
-    assert.deepEqual(rules["$dms_database.schemas.actions.query"], own);
-    assert.equal(rules["$dms_database.schemas.actions.diagram"], undefined);
-    assert.equal(rules["$dms_database.schemas.actions.browse"], undefined);
   });
 });

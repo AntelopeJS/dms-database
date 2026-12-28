@@ -219,19 +219,39 @@ export class Tab {
   }
 
   /**
-   * Signs an account in through the form once it hydrated, as the skill's guard did: opens `/auth`, clicks Show
-   * password until the button reads Hide password, fills Email address and Password, clicks Login, and fails the test
-   * unless the path leaves `/auth` within 60 s; then waits until the page it landed on rendered its content.
+   * Signs an account in with the request the login form sends, `POST /auth/login` from the dashboard's own origin,
+   * whose answer sets the session cookies of the tab's browser context. Fails the test unless it answers 200.
    */
   signIn(account: string): Promise<void> {
     return test.step(
       `${this.#label} signed in as ${account}`,
       async () => {
-        const credentials = this.#accounts.get(account);
-        if (credentials === undefined)
+        const { email, password } = this.#credentials(account);
+        const answer = await this.page
+          .context()
+          .request.post(new URL("/auth/login", this.#webUrl).href, {
+            headers: { origin: new URL(this.#webUrl).origin },
+            data: { email, password },
+          });
+        if (!answer.ok())
           throw new Error(
-            `${account} signs in and leaves /auth: no account ${account}`,
+            `${account} signs in: POST /auth/login answered ${answer.status()}: ${flatten(await answer.text())}`,
           );
+      },
+      { box: true },
+    );
+  }
+
+  /**
+   * Signs an account in through the form once it hydrated: opens `/auth`, clicks Show
+   * password until the button reads Hide password, fills Email address and Password, clicks Login, and fails the test
+   * unless the path leaves `/auth` within 60 s; then waits until the page it landed on rendered its content.
+   */
+  signInWithForm(account: string): Promise<void> {
+    return test.step(
+      `${this.#label} signed in as ${account} with the form`,
+      async () => {
+        const credentials = this.#credentials(account);
         await this.goto("/auth");
         for (let attempt = 0; attempt < REVEAL_TOGGLE_ATTEMPTS; attempt += 1) {
           await this.click(SHOW_PASSWORD);
@@ -351,6 +371,13 @@ export class Tab {
     return locate(this.page, target)
       .first()
       .inputValue({ timeout: EXPECT_TIMEOUT_MS });
+  }
+
+  #credentials(account: string): Account {
+    const credentials = this.#accounts.get(account);
+    if (credentials === undefined)
+      throw new Error(`${account} signs in: no account ${account}`);
+    return credentials;
   }
 
   #act(label: string, loads: boolean, run: () => Promise<void>): Promise<void> {

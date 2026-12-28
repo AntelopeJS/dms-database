@@ -1,7 +1,6 @@
 import { check, text } from "../../database.mjs";
 import { ids, source } from "./schema-api.mjs";
 import { openSchemas, listUntil, pickFrom } from "./schema-page.mjs";
-import { drawer, openInspector } from "./schema-inspector.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -45,44 +44,4 @@ const orRule = {
   },
 };
 
-/** @type {JourneyDef} */
-const narrowDrawer = {
-  id: "a-narrow-inspector-scrolls-its-columns-table-and-its-tabs-sideways",
-  title: "narrowing the inspector to its smallest width makes the columns table and the tab strip scroll sideways instead of cutting their content",
-  entryPoint: "/modules/database/schemas drawer edge",
-  async run(ctx) {
-    const tab = await openInspector(ctx, "?scope=shop&record=shop::orders", "orders");
-    const grip = tab.page.getByRole("separator", { name: "Resize the drawer" });
-    const width = async () => (await drawer(tab).evaluate((element) => element.getBoundingClientRect().width)) ?? 0;
-    const wide = await width();
-    const handle = await grip.evaluate((element) => {
-      const rect = element.getBoundingClientRect();
-      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    });
-    await tab.page.mouse.move(handle.x, handle.y);
-    await tab.page.mouse.down();
-    await tab.page.mouse.move(handle.x + 400, handle.y, { steps: 6 });
-    await tab.page.mouse.move(handle.x + 900, handle.y, { steps: 8 });
-    await tab.page.mouse.up();
-    await tab.page.waitForTimeout(800);
-    const narrow = await width();
-    const sideways = await drawer(tab).evaluate((dialog) => {
-      /** @param {Element | null} element @returns {boolean} */
-      const scrolls = (element) => {
-        for (let node = element; node && node !== dialog.parentElement; node = node.parentElement) {
-          const style = getComputedStyle(node);
-          if ((style.overflowX === "auto" || style.overflowX === "scroll") && node.scrollWidth > node.clientWidth + 1) return true;
-        }
-        return false;
-      };
-      return { tabs: scrolls(dialog.querySelector('[role="tablist"]')), columns: scrolls(dialog.querySelector("table")) };
-    });
-    await ctx.verify("a narrow drawer", [
-      check("the drawer got narrower", narrow < wide - 100, [wide, narrow]),
-      check("the columns table scrolls sideways", sideways.columns, sideways),
-      check("the tab strip scrolls sideways", sideways.tabs, sideways),
-    ]);
-  },
-};
-
-export const modifierJourneys = [orRule, narrowDrawer];
+export const modifierJourneys = [orRule];

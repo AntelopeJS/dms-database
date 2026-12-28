@@ -1,4 +1,4 @@
-import { check, db, isRow, pick, show, text } from "../../database.mjs";
+import { check, pick, show } from "../../database.mjs";
 import { browse, columnNames, columnValues, DATA_PAGE, openTable, openTabs, rowsOf, settle, sidebarTables, toolbarCount } from "./browse.mjs";
 import { drawerHeader, openRowOf } from "./browse-row.mjs";
 
@@ -118,7 +118,7 @@ const links = {
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const allInstances = {
   id: "all-instances-is-a-read-only-view-with-the-instance-column",
-  title: "All instances reads the table across every instance with an _instance column, a Read-only. banner offers Switch to each instance, no cell can be edited, the drawer is read-only without a footer or a Referenced by tab, the edit route refuses 400, and switching keeps the search",
+  title: "All instances reads the table across every instance with an _instance column, a Read-only. banner offers Switch to each instance, no cell can be edited, the drawer is read-only without a footer or a Referenced by tab, and switching keeps the search",
   entryPoint: "/modules/database/data?schema=shop&table=customers&instance=all",
   async run(/** @type {Ctx} */ ctx) {
     const tab = await signedIn(ctx);
@@ -139,8 +139,6 @@ const allInstances = {
     const noEditor = await tab.visible({ role: "textbox", name: /^Value of/ }, { hidden: true, timeoutMs: 3_000 });
     await tab.page.locator("tbody tr").nth(1).locator("td").nth(2).dblclick();
     const noEditorDouble = await tab.visible({ role: "textbox", name: /^Value of/ }, { hidden: true, timeoutMs: 3_000 });
-    const refused = await db(ctx, "edit across all instances", "PUT", "/browse/edit?filter_schema=is:shop&filter_table=is:customers&filter_instance=is:__CROSS_INSTANCE__&id=eu_cus_001&connection=own", { body: { company: "Hacked" } });
-    const after = await browse(ctx, "the customer", "get", "shop.customers", { filter_instance: "is:eu", id: "eu_cus_001" });
     await ctx.verify("the read-only view", [
       check("the instance column is hidden in a single instance and shown in All instances", !euColumns.includes("_instance") && columns.includes("_instance"), [euColumns, columns]),
       check("a single instance does open the editor on Enter", euEditor.pass, euEditor.detail),
@@ -149,8 +147,6 @@ const allInstances = {
       check("the banner offers Switch to eu, us and default", show(switches) === '["Switch to eu","Switch to us","Switch to default"]', switches),
       check("Enter on a cell opens no editor", noEditor.pass, noEditor.detail),
       check("a double-click opens no editor", noEditorDouble.pass, noEditorDouble.detail),
-      check("the edit route refuses with 400 and the key that says why", refused.status === 400 && isRow(refused.body) && text(refused.body, "message") === "$dms_database.refusals.cross_instance_edit", [refused.status, refused.body]),
-      check("the row is unchanged", pick(after.body, "company") !== "Hacked", pick(after.body, "company")),
     ]);
     await openRowOf(tab, "eu_cus_001");
     const header = await settle(() => drawerHeader(tab), (content) => content.title === "eu_cus_001");

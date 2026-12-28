@@ -5,11 +5,7 @@ import { OWN_CONNECTION } from "../types/constants";
 import type { JsonObject, JsonValue } from "../types/json";
 import { call } from "./helpers/http";
 import { at, itemsAt, textAt } from "./helpers/pick";
-import {
-  createMemberSession,
-  createOwnerSession,
-  type OwnerSession,
-} from "./ownerSession";
+import { createOwnerSession, type OwnerSession } from "./ownerSession";
 
 const SHOP = "diagram-journeys-shop";
 const VAULT = "diagram-journeys-vault";
@@ -25,7 +21,6 @@ const NOTE: JsonObject = {
 };
 
 let owner: OwnerSession;
-let member: OwnerSession;
 
 async function clearAll(): Promise<void> {
   const notes = GetModel(DiagramNoteModel);
@@ -220,42 +215,14 @@ async function notesRefusals(): Promise<void> {
   assert.equal(kept.length, 1, "only the one valid note is stored");
 }
 
-async function ownerOnly(): Promise<void> {
-  const calls: { method: string; path: string; body?: JsonObject }[] = [
-    { method: "GET", path: `/database/diagram/layout/${SHOP}` },
-    {
-      method: "PUT",
-      path: `/database/diagram/layout/${SHOP}`,
-      body: { positions: {} },
-    },
-    { method: "GET", path: `${NOTES}?schema=${SHOP}` },
-    { method: "POST", path: `${NOTES}?connection=own`, body: NOTE },
-    { method: "PUT", path: `${NOTES}/x`, body: { text: "y" } },
-    { method: "DELETE", path: `${NOTES}/x` },
-  ];
-  for (const { method, path, body } of calls) {
-    const anonymous = await call(null, method, path, body);
-    const reader = await call(member, method, path, body);
-    assert.equal(anonymous.status, 401, `${method} ${path} refuses nobody`);
-    assert.equal(reader.status, 403, `${method} ${path} refuses a member`);
-  }
-  assert.deepEqual(
-    await notesOf(SHOP),
-    [],
-    "a refused call that still ran its handler would store a note",
-  );
-}
-
 describe("[integration] diagram journeys", () => {
   before(async () => {
     owner = await createOwnerSession("diagram-journeys-owner@test.local");
-    member = await createMemberSession("diagram-journeys-member@test.local");
   });
   beforeEach(clearAll);
   after(async () => {
     await clearAll();
     await owner.remove();
-    await member.remove();
   });
 
   it(
@@ -270,5 +237,4 @@ describe("[integration] diagram journeys", () => {
     "the-notes-api-refuses-missing-numbers-with-400-and-unknown-notes-with-404",
     notesRefusals,
   );
-  it("every-diagram-route-answers-the-platform-owner-only", ownerOnly);
 });

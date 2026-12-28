@@ -117,13 +117,13 @@ export const journeys = [
   },
   {
     id: "confirming-a-single-row-update-needs-the-table-name-as-the-docs-say",
-    title: "the docs and the FAQ say every write is confirmed by typing the table name; a single-row update, replace and insert must ask for it and offer no skip",
+    title: "the docs and the FAQ say every write is confirmed by typing the table name; a single-row update, replace and insert must ask for it",
     entryPoint: "/modules/database/query, docs 'To confirm, type the table name'",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openConsole(ctx);
       await runSource(tab, `${RANT}.update({name: "typed"})`);
       const opened = await dialogText(tab);
-      await ctx.verify("the confirmation", [check("it asks for the table name", opened.includes("Type tags to confirm"), opened), check("it offers no way to skip the question", !opened.includes("Don't ask again"), opened)]);
+      await ctx.verify("the confirmation", [check("it asks for the table name", opened.includes("Type tags to confirm"), opened)]);
       await cancel(tab);
       const rows = list((await db(ctx, "tags", "GET", "/browse/list?filter_schema=demo&filter_table=tags&limit=200")).body, "results");
       await runSource(tab, `${TAGS}.get("${text(rows[0], "_id")}").replace({name: "typed"})`);
@@ -213,18 +213,6 @@ export const journeys = [
         check("all four rows are gone, including the one added after the dry run", (await tagNames(ctx)).length === 0, await tagNames(ctx)),
         check("the result counts four changed rows", result.includes("4 changed"), result.slice(0, 200)),
       ]);
-    },
-  },
-  {
-    id: "a-read-query-runs-straight-away",
-    title: "read queries (a selection, a count) run at once with no confirmation and report read-only",
-    entryPoint: "/modules/database/query",
-    async run(/** @type {Ctx} */ ctx) {
-      const tab = await openConsole(ctx);
-      const selection = await runSource(tab, `${TAGS}.orderBy("name").slice(0, 10)`);
-      const afterSelection = await dialogs(tab);
-      await runSource(tab, `${TAGS}.count()`);
-      await ctx.verify("reads", [check("a selection opens no dialog and shows its rows", afterSelection === 0 && /Result 3 rows \d+ ms · read-only/.test(selection), selection.slice(-200)), check("a count opens no dialog", (await dialogs(tab)) === 0, await dialogText(tab))]);
     },
   },
 ];

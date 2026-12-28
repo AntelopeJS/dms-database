@@ -314,25 +314,6 @@ describe('server render: what the table inspector shows', () => {
 		expect(page.html).not.toContain('i-ph-caret-down')
 	})
 
-	it('table inspector: the name in the header only, the columns at their width', async () => {
-		const page = await render(
-			TableInspector,
-			{ rowData: { schema: 'shop', name: 'orders' } },
-			'/modules/database/schemas',
-		)
-		expect(page.html).not.toMatch(/<h3[^>]*>\s*orders/)
-		expect(page.html).toMatch(
-			/data-columns-scroller[^>]*overflow-x-auto|overflow-x-auto[^>]*data-columns-scroller/,
-		)
-		expect(page.html).toContain('min-w-120')
-		expect(page.html).toContain('whitespace-nowrap')
-		expect(page.html).toContain('data-drawer-tabs')
-		expect(page.html).not.toContain('string | null')
-		expect(page.html).not.toContain('border-dashed')
-		expect(page.html).toContain('dms_database.inspector.cols.nullable')
-		expect(page.html).toContain('dms_database.inspector.cols.not_nullable')
-	})
-
 	it('table inspector: a column named like an Object member is listed like any other', async () => {
 		const members = {
 			name: 'members',

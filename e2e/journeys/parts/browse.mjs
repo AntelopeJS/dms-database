@@ -73,14 +73,7 @@ export async function openTable(tab, schema, table, instance) {
  * @returns {Promise<string[][]>} One list of cell texts per row
  */
 export async function gridRows(tab) {
-  const rows = tab.page.locator("tbody tr");
-  const count = await rows.count();
-  /** @type {string[][]} */
-  const out = [];
-  for (let index = 0; index < count; index += 1) {
-    out.push((await rows.nth(index).locator("td").allInnerTexts()).map((text) => text.replace(/\s+/g, " ").trim()));
-  }
-  return out;
+  return tab.page.locator("tbody tr").evaluateAll((rows) => rows.map((row) => [...row.querySelectorAll("td")].map((cell) => cell.innerText.replace(/\s+/g, " ").trim())));
 }
 
 /**

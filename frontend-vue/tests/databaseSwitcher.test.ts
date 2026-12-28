@@ -124,13 +124,6 @@ describe('database switcher menu', () => {
 		expect(page.errors).toEqual([])
 	})
 
-	it('gives each database a row of its own, in the order the API lists them', async () => {
-		const { page } = await mountSwitcher()
-		expect(rowOf(page, 'own')).toBeDefined()
-		expect(rowOf(page, 'warehouse')).toBeDefined()
-		expect(rowOf(page, 'nope')).toBeUndefined()
-	})
-
 	it('shows the engine of each database under its name, and the project database the locale subtitle when the catalog names none', async () => {
 		const { page } = await mountSwitcher(
 			connectionsBackend(

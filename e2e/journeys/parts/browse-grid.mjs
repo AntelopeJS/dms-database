@@ -29,10 +29,52 @@ async function ariaSort(tab, column) {
   return tab.page.getByRole("columnheader", { name: new RegExp(`^${column}\\b`) }).getAttribute("aria-sort");
 }
 
+/**
+ * The options an open menu offers, then closes it.
+ *
+ * @param {Tab} tab The tab
+ * @returns {Promise<string[]>} The option names in order
+ */
+async function offered(tab) {
+  await tab.page.getByRole("option").first().waitFor({ state: "visible" });
+  const options = await tab.page.getByRole("option").allInnerTexts();
+  await tab.page.keyboard.press("Escape");
+  await tab.page.getByRole("option").first().waitFor({ state: "hidden" });
+  return options.map((option) => option.replace(/\s+/g, " ").trim());
+}
+
+/**
+ * Checks that Add filter and the funnel of a column offer the same two modes.
+ *
+ * @param {Ctx} ctx The journey
+ * @param {Tab} tab The tab on readings, unfiltered
+ * @returns {Promise<void>}
+ */
+async function checkFilterModes(ctx, tab) {
+  await tab.click({ role: "button", name: "Add filter" });
+  const dialog = tab.page.getByRole("dialog");
+  await dialog.getByRole("combobox").nth(0).click();
+  const columns = await offered(tab);
+  await dialog.getByRole("combobox").nth(1).click();
+  const dialogModes = await offered(tab);
+  await tab.page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await tab.click({ role: "button", name: "Filter seq" });
+  await dialog.getByRole("combobox").click();
+  const funnelModes = await offered(tab);
+  await tab.page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  await ctx.verify("the filter modes", [
+    check("Add filter lists the table's columns", show(columns) === '["_id","seq","band","value"]', columns),
+    check("Add filter offers exactly contains and is exactly", show(dialogModes) === '["contains","is exactly"]', dialogModes),
+    check("a column's funnel offers exactly contains and is exactly", show(funnelModes) === '["contains","is exactly"]', funnelModes),
+  ]);
+}
+
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const searchFilterSort = {
   id: "search-filters-and-sort-narrow-and-order-the-rows",
-  title: "Ctrl / focuses Search rows and its text narrows the rows across every column; Add filter with contains and is exactly adds a chip, each chip removes alone and Clear all removes them all; a header click sorts ascending, then descending, then back to the stored order, and every page matches what the API answers for the same request",
+  title: "Ctrl / focuses Search rows and its text narrows the rows across every column; Add filter and a column's funnel offer exactly the modes contains and is exactly, a filter adds a chip, each chip removes alone and Clear all removes them all; a header click sorts ascending, then descending, then back to the stored order, and every page matches what the API answers for the same request",
   entryPoint: "/modules/database/data?schema=metrics&table=readings",
   async run(/** @type {Ctx} */ ctx) {
     const tab = await browser(ctx, "metrics", "readings");
@@ -54,6 +96,7 @@ const searchFilterSort = {
       check("the grid shows the rows the API answers for the same search", show((await columnValues(tab, "_id")).length) === "50" && pick(apiSearch.body, "total") === 250, pick(apiSearch.body, "total")),
       check("a search reads the id column too: r_0042 alone", show(byId) === '["r_0042"]', byId),
     ]);
+    await checkFilterModes(ctx, tab);
     await addFilter(tab, "band", "is exactly", "band");
     const exactNone = await settle(() => toolbarCount(tab), (text) => text === "0 rows");
     const chipExact = await filterChips(tab);
@@ -203,6 +246,9 @@ const paging = {
       check("the page buttons are 1 to 3 around the first page and the last, 25", first.pages.join() === "1,2,3,25", first.pages),
       check("50 rows, numbered 1 to 50", firstRows.length === 50 && firstRows[0]?.[0] === "1" && firstRows[49]?.[0] === "50", [firstRows.length, firstRows[0]?.[0], firstRows.at(-1)?.[0]]),
     ]);
+    await tab.page.locator("footer", { has: tab.page.getByRole("navigation", { name: "Pagination" }) }).getByRole("combobox").click();
+    const sizes = await offered(tab);
+    await ctx.verify("the rows-per-page menu", [check("exactly 25, 50, 100 and 200 in that order", show(sizes) === '["25","50","100","200"]', sizes)]);
     for (const size of [25, 100, 200, 50]) await checkSize(ctx, tab, size);
     await tab.page.getByRole("button", { name: "Previous page" }).click();
     const previous = await settle(() => pagingFooter(tab), (state) => state.range === "1151–1200");

@@ -41,7 +41,7 @@ const names = (rows) => rows.map((row) => row.name).sort().join();
 /** @type {JourneyDef} */
 export const eachFilter = {
   id: "each-filter-of-the-bar-narrows-the-list-and-sets-its-own-url-key",
-  title: "the Schema and Instance menus, the name or column search and the relations, modifiers and empty chips each narrow the list, set their key in the URL, and the bar counts N of M tables only while filtered",
+  title: "the Schema and Instance menus, the name or column search and the relations, modifiers and empty chips each narrow the list, set their key in the URL, the bar counts N of M tables only while filtered, and filters matching nothing say so and offer Clear filters",
   entryPoint: "/modules/database/schemas filter bar",
   async run(ctx) {
     const all = await registered(ctx);
@@ -122,10 +122,21 @@ export const eachFilter = {
       check("the flags keep their fixed order", three.get("has") === "relations,modifiers,empty", tab.page.url()),
       check("no table of shop has modifiers", none.length === 0, none.length),
       check("the count says 0", (await countText(tab)) === `0 of ${all} tables`, await countText(tab)),
+      tab.shows(/No result/),
+      tab.shows(/No table matches these filters\./),
     ]);
     await tab.click({ role: "button", name: "With modifiers", within: BAR });
     const off = await paramsUntil(tab, (query) => query.get("has") === "relations,empty");
     await ctx.verify("a chip toggles off", [check("has loses the flag", off.get("has") === "relations,empty" && (await pressed(tab, "With modifiers")) === "false", tab.page.url())]);
+    await tab.fill(SEARCH, "zzz");
+    await listUntil(tab, (rows) => rows.length === 0);
+    await tab.click({ role: "link", name: "Clear filters" });
+    const restoredList = await listUntil(tab, (rows) => rows.length > 30);
+    await ctx.verify("Clear filters", [
+      check("the page is the bare Schemas page", new URL(tab.page.url()).pathname === "/modules/database/schemas" && new URL(tab.page.url()).search === "", tab.page.url()),
+      check("every table is listed again", restoredList.length > 30, restoredList.length),
+      tab.shows(/No result/, { not: true, timeoutMs: 3000 }),
+    ]);
   },
 };
 
@@ -220,32 +231,6 @@ export const slash = {
       check("/ focuses Find a table or column", afterSlash === "Find a table or column", afterSlash),
       check("the pressed / does not enter the field, a typed one does", value === "/x", value),
       check("the typed text filters the list", params(tab).get("q") === "/x" || (await paramsUntil(tab, (query) => query.get("q") === "/x")).get("q") === "/x", tab.page.url()),
-    ]);
-  },
-};
-
-/** @type {JourneyDef} */
-export const noResult = {
-  id: "a-filter-that-matches-nothing-says-no-result-and-clear-filters-restores-the-list",
-  title: "filters matching no table show No result with No table matches these filters., and Clear filters opens the bare Schemas page",
-  entryPoint: "/modules/database/schemas?q=",
-  async run(ctx) {
-    const all = await registered(ctx);
-    const tab = await openSchemas(ctx, "?scope=shop&has=modifiers&q=ord");
-    await tab.page.getByText("No result").first().waitFor({ state: "visible", timeout: 20_000 });
-    await ctx.verify("the empty state", [
-      tab.shows(/No result/),
-      tab.shows(/No table matches these filters\./),
-      tab.visible({ role: "link", name: "Clear filters" }),
-      check("the bar counts 0", (await countText(tab)) === `0 of ${all} tables`, await countText(tab)),
-      check("no row is listed", (await listed(tab)).length === 0, (await listed(tab)).length),
-    ]);
-    await tab.click({ role: "link", name: "Clear filters" });
-    const bare = await listUntil(tab, (rows) => rows.length > 30);
-    await ctx.verify("Clear filters", [
-      check("the page is the bare Schemas page", new URL(tab.page.url()).pathname === "/modules/database/schemas" && new URL(tab.page.url()).search === "", tab.page.url()),
-      check("every table is listed again", bare.length > 30, bare.length),
-      tab.shows(/No result/, { not: true, timeoutMs: 3000 }),
     ]);
   },
 };

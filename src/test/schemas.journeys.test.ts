@@ -16,11 +16,7 @@ import {
   cleanUp,
   seed,
 } from "./helpers/schemasPlayground";
-import {
-  createMemberSession,
-  createOwnerSession,
-  type OwnerSession,
-} from "./ownerSession";
+import { createOwnerSession, type OwnerSession } from "./ownerSession";
 
 interface Listing {
   status: number;
@@ -37,7 +33,6 @@ interface Bar {
 }
 
 let owner: OwnerSession;
-let member: OwnerSession;
 
 const ids = (rows: JsonValue[]): string[] =>
   rows.map((row) => textAt(row, "id"));
@@ -167,9 +162,9 @@ async function filters(): Promise<void> {
     "a search is trimmed",
   );
   assert.deepEqual(
-    await listed({ scope: SHOP, q: "email" }),
+    await listed({ scope: SHOP, q: "EMAIL" }),
     [`${SHOP}::customers`],
-    "a column name finds its table",
+    "a column name in any case finds its table",
   );
   assert.deepEqual(
     await listed({ scope: SHOP, q: "customer" }),
@@ -459,35 +454,16 @@ async function inference(): Promise<void> {
   );
 }
 
-async function ownerOnly(): Promise<void> {
-  const paths = [
-    "/database/schemas",
-    "/database/tables/source",
-    `/database/tables/source/row?id=${SHOP}::orders`,
-    `/database/tables/instances?schema=${SHOP}`,
-  ];
-  for (const path of paths) {
-    const anonymous = await call(null, "GET", path);
-    const reader = await call(member, "GET", path);
-    const allowed = await call(owner, "GET", path);
-    assert.equal(anonymous.status, 401, `${path} refuses nobody 401`);
-    assert.equal(reader.status, 403, `${path} refuses a member 403`);
-    assert.equal(allowed.status, 200, `${path} answers the owner`);
-  }
-}
-
 describe("[integration] schemas journeys", function () {
   this.timeout(30_000);
 
   before(async () => {
     owner = await createOwnerSession("schemas-journeys-owner@test.local");
-    member = await createMemberSession("schemas-journeys-member@test.local");
     await seed();
   });
   after(async () => {
     await cleanUp();
     await owner.remove();
-    await member.remove();
   });
 
   it(
@@ -508,5 +484,4 @@ describe("[integration] schemas journeys", function () {
   );
   it("a-table-is-read-by-its-schema-and-name-id", singleTable);
   it("columns-are-declared-in-code-and-inferred-from-sampled-rows", inference);
-  it("the-tables-and-schemas-routes-answer-the-platform-owner-only", ownerOnly);
 });

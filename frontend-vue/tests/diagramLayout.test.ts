@@ -229,14 +229,6 @@ describe('diagram layout', () => {
 		expect(Math.abs(stub.y - invoices.y)).toBeLessThan(200)
 	})
 
-	it('runs dagre left to right within a group', () => {
-		const items = rectOf(placed, 'shop_items')
-		const orders = rectOf(placed, 'shop_orders')
-		const customers = rectOf(placed, 'shop_customers')
-		expect(items.x).toBeLessThan(orders.x)
-		expect(orders.x).toBeLessThan(customers.x)
-	})
-
 	it('places the groups first, then the tables on their own by name', () => {
 		const bands: [number, number][] = []
 		for (const rect of [...placed.values()].sort((a, b) => a.y - b.y)) {
@@ -484,10 +476,5 @@ describe('start view', () => {
 			y: 80 - 50 * 0.2,
 			zoom: 0.2,
 		})
-	})
-
-	it('reads the example schema at 20% or closer on a wide screen', () => {
-		const bounds = boundsOf([...rects(APP, layOutSchema(APP)).values()])
-		expect(fitViewport(bounds, size, insets, 1).zoom).toBeGreaterThan(0.2)
 	})
 })

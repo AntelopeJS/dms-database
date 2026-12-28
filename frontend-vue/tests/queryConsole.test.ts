@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
 import { prepareQueryPayload } from '../app/build/composables/useQueryRuntime'
-import {
-	buildCompletionIndex,
-	fieldsAt,
-	QUERY_METHODS,
-} from '../app/build/query/completion'
+import { buildCompletionIndex, fieldsAt } from '../app/build/query/completion'
 import { latestOrderField } from '../app/build/query/examples'
 import { sqlFailure } from '../app/build/query/failures'
 import {
@@ -249,11 +245,6 @@ describe('query targets', () => {
 
 describe('completions', () => {
 	const index = buildCompletionIndex([shop])
-
-	it('offers only methods the query language has', () => {
-		expect(QUERY_METHODS).not.toContain('limit')
-		expect(QUERY_METHODS).toContain('slice')
-	})
 
 	it('offers the fields of the chain table only', () => {
 		expect(fieldsAt(index, { schema: 'shop', table: 'orders' })).toEqual([

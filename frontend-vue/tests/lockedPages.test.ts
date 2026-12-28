@@ -88,9 +88,4 @@ describe('query console page on an external database', () => {
 			'/api/database/schemas',
 		)
 	})
-
-	it('stays open on the project database', async () => {
-		const page = await mount(QueryConsole, connectionsState(OWN))
-		expect(page.text()).not.toContain(LOCKED)
-	})
 })

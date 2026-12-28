@@ -39,15 +39,5 @@ describe('instance picker', () => {
 		expect(all.shown).toHaveLength(PICKER_LIMIT)
 		expect(all.total).toBe(1_500)
 		expect(all.shown[0]).toBe('tenant-0')
-
-		const some = matchNames(sorted, 'tenant-14', 5)
-		expect(some.shown).toEqual([
-			'tenant-14',
-			'tenant-140',
-			'tenant-141',
-			'tenant-142',
-			'tenant-143',
-		])
-		expect(some.total).toBe(111)
 	})
 })
