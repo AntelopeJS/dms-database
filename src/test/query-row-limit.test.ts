@@ -4,6 +4,7 @@ import { GetModel } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import { QueryHistoryModel } from "../db";
 import { DatabaseQueryController } from "../routes/query";
+import { readsOf } from "./ownDatabase";
 import { encode } from "./stagedWire";
 
 const SCHEMA = "query-row-limit-qa";
@@ -26,7 +27,10 @@ const schema = new Schema<{ items: Item }>(SCHEMA, {
 });
 
 /** A read the console runs: the rows of the table, or a projection of them. */
-type ConsoleQuery = Stream<Item> | Stream<Pick<Item, "_id" | "label">>;
+type ConsoleQuery =
+  | Stream<Item>
+  | Stream<Pick<Item, "_id" | "label">>
+  | Stream<Pick<Item, "rank" | "label">>;
 
 function items() {
   return schema.instance().table("items");
@@ -46,7 +50,7 @@ function fixture(): Item[] {
 
 /** What the console answered before it cut in the database: the whole run, cut in Node. */
 async function answerBefore(query: ConsoleQuery) {
-  const rows = await query.run();
+  const rows: Partial<Item>[] = await query.run();
   return {
     rows: rows.slice(0, MAX_RESULT_ROWS),
     rowCount: rows.length,
@@ -110,6 +114,13 @@ const QUERIES: [string, () => ConsoleQuery][] = [
   ],
   ["the query's own slice", () => items().orderBy("rank").slice(100, 1200)],
   ["a projection", () => items().orderBy("rank").pluck("_id", "label")],
+  [
+    "a sort with ties on rows without their key",
+    () =>
+      items()
+        .map((row) => ({ rank: row.key("rank"), label: row.key("label") }))
+        .orderBy("label"),
+  ],
 ];
 
 describe("[integration] query console row limit", () => {
@@ -144,6 +155,17 @@ describe("[integration] query console row limit", () => {
     );
     assert.equal(answer.rows.length, before.rows.length);
     assert.equal(mostRowsRead, before.rowCount);
+  });
+
+  it("asks the database for no row past the cap when the query does not sort", async () => {
+    const past = await readsOf(
+      new RegExp(`${SCHEMA}.*items`),
+      async () => {
+        await answerNow(items());
+      },
+      { nreturned: { $gt: MAX_RESULT_ROWS + 1 } },
+    );
+    assert.equal(past, 0);
   });
 
   it("keeps the total of a cut result in the run's history", async () => {

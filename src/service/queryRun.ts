@@ -94,9 +94,10 @@ export interface RunAnswer {
 
 /**
  * Runs a query. A read stream is read from its cursor and closed one row past
- * `maxRows`, so a run never takes a whole table; the query itself is
- * unchanged, so ties keep the order a full run gives them, which a `slice`
- * sorted by the database would not.
+ * `maxRows`, so a run never takes a whole table. The database is asked for no
+ * more rows than that, except by a query that sorts: it runs unchanged, so
+ * ties keep the order a full run gives them, which a `slice` sorted by the
+ * database would not.
  *
  * @param root The query
  * @param mutation Whether the query writes
@@ -109,8 +110,10 @@ export async function runQuery(
   maxRows: number,
 ): Promise<RunAnswer> {
   if (mutation || !IsStream(root)) return { raw: await root.run() };
+  const sorts = root.build().some(({ stage }) => stage === "orderBy");
+  const read = sorts ? root : root.slice(0, maxRows + 1);
   const raw: QueryAnswer[] = [];
-  for await (const row of root.cursor()) {
+  for await (const row of read.cursor()) {
     raw.push(row);
     if (raw.length > maxRows) break;
   }
