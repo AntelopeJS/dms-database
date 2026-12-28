@@ -8,6 +8,7 @@ import { resolveDatabase } from "../service/connections";
 import type { Database } from "../service/database";
 import { TIMED_OUT, withDeadline } from "../utils/deadline";
 import { REFUSALS } from "../service/refusals";
+import { withOwnDatabase } from "./ownDatabase";
 import { refusal, refused } from "./refusal";
 import { queryContext } from "./requestContext";
 
@@ -26,6 +27,24 @@ function customers(erp: Database) {
   const table = erp.schemas().get("erp")?.instance().table("customers");
   assert.ok(table, "the erp binding declares customers");
   return table;
+}
+
+/** How many operations `work` sends to the external customers table, counted by MongoDB's profiler. */
+function customerOperations(work: () => Promise<object>): Promise<number> {
+  return withOwnDatabase(async ({ client }) => {
+    const erp = client.db("erp");
+    await erp.command({ profile: 2 });
+    try {
+      await work();
+      await erp.command({ profile: 0 });
+      return await erp
+        .collection("system.profile")
+        .countDocuments({ ns: "erp.customers" });
+    } finally {
+      await erp.command({ profile: 0 });
+      await erp.dropCollection("system.profile");
+    }
+  });
 }
 
 const browse = new DatabaseBrowseController();
@@ -128,6 +147,34 @@ describe("[integration] browse inputs name the table's own columns", () => {
         ),
       ),
       refused(REFUSALS.unknownColumn, { column: "segment.$" }),
+    );
+  });
+
+  it("asks for the table's columns only for a field the edited row lacks, and names each unknown one", async () => {
+    setModuleConfig({
+      ...original,
+      externalConnections: { erp: { access: "read-write" } },
+    });
+    const edit = (body: Record<string, string>) =>
+      browse.edit(
+        USER,
+        queryContext({ ...CUSTOMERS, id: "c1", connection: "erp" }),
+        body,
+      );
+    assert.equal(
+      await customerOperations(() => edit({ _id: "c1", name: "Ada L." })),
+      2,
+      "the row's read and its write",
+    );
+    await edit({ name: "Ada" });
+    assert.equal(
+      await customerOperations(() => refusal(edit({ constructor: "x" }))),
+      2,
+      "the row's read and the sample's",
+    );
+    assert.deepEqual(
+      await refusal(edit({ ghost: "x", name: "Eve", constructor: "y" })),
+      refused(REFUSALS.unknownColumn, { column: "ghost, constructor" }),
     );
   });
 });

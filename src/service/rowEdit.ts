@@ -183,7 +183,8 @@ export function buildEditUpdates(
  * neither declares, nor shows in its rows, nor holds in the edited row: the
  * field name goes to the customer's database as it is. The project's own
  * database, schemaless, keeps taking a new field. The fields an edit skips
- * (`_id`, `_instance`) pass.
+ * (`_id`, `_instance`) pass. The table is only asked for its columns when the
+ * edited row lacks a field.
  *
  * @param db The database written to
  * @param selection The table
@@ -197,14 +198,15 @@ async function assertKnownFields(
   body: JsonObject,
 ): Promise<void> {
   if (hasInstances(db)) return;
-  const { columns } = await fetchColumns(db, selection);
-  const known = new Set([
-    ...columns,
+  const onRow = new Set([
     ...rowFields,
     ...SYNTHETIC_FIELDS,
     ...READONLY_FIELDS,
   ]);
-  const unknown = Object.keys(body).filter((field) => !known.has(field));
+  const others = Object.keys(body).filter((field) => !onRow.has(field));
+  if (others.length === 0) return;
+  const { columns } = await fetchColumns(db, selection);
+  const unknown = others.filter((field) => !columns.includes(field));
   refuse(unknown.length === 0, REFUSALS.unknownColumn, {
     column: unknown.join(", "),
   });
