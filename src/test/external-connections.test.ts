@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { mock } from "node:test";
+import type { CatalogInfo } from "@antelopejs/interface-database-catalog";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import {
@@ -44,7 +45,7 @@ describe("[integration] external connections: listing and selection", () => {
           database: "erp",
           engine: "mongodb",
           access: "read",
-          canWrite: true,
+          canWrite: null,
           unsupported,
           missing: [],
         },
@@ -55,7 +56,7 @@ describe("[integration] external connections: listing and selection", () => {
           database: "archive",
           engine: "mongodb",
           access: "read",
-          canWrite: false,
+          canWrite: null,
           unsupported,
           missing: [],
         },
@@ -66,7 +67,7 @@ describe("[integration] external connections: listing and selection", () => {
           database: id === "shop" ? "erp" : null,
           engine: id === "shop" ? "mongodb" : null,
           access: id === "ledger" ? "read-write" : "read",
-          canWrite: id === "shop" ? true : null,
+          canWrite: null,
           unsupported,
           missing: id === "shop" ? ["database"] : ["database", "catalog"],
         })),
@@ -233,5 +234,95 @@ describe("[integration] external connections: relations", () => {
       await refusal(controller.relation(reader, "nope", "erp.customers")),
       refused(REFUSALS.unknownConnection),
     );
+  });
+});
+
+describe("[integration] external connections: a database that is slow or down", () => {
+  const owner = user("silent-database-user");
+  const pick = (connection: string) =>
+    GetModel(ConnectionSelectionModel).select(owner._id, connection);
+  const read = async (id: string) =>
+    (await controller.list(owner)).connections.find((row) => row.id === id);
+
+  async function readPastDeadline(id: string, asked: () => number) {
+    const before = asked();
+    const row = read(id);
+    while (asked() === before) await new Promise(setImmediate);
+    await new Promise(setImmediate);
+    mock.timers.tick(3_000);
+    return row;
+  }
+
+  beforeEach(() =>
+    mock.timers.enable({ apis: ["setTimeout", "Date"], now: Date.now() }),
+  );
+  afterEach(() => {
+    mock.timers.reset();
+    mock.restoreAll();
+  });
+  after(() => GetModel(ConnectionSelectionModel).clearForUser(owner._id));
+
+  it("tells what the account may do on the browsed database alone, which reading every database's relations gets wrong", async () => {
+    const listed = ["erp", "archive"].map((id) =>
+      mock.method(resolveCatalog(id), "ListRelations"),
+    );
+    const calls = () => listed.map((call) => call.mock.callCount());
+    await pick("own");
+    assert.equal((await read("erp"))?.canWrite, null);
+    assert.deepEqual(calls(), [0, 0]);
+    await pick("archive");
+    assert.equal((await read("archive"))?.canWrite, false);
+    await pick("erp");
+    assert.equal((await read("erp"))?.canWrite, true);
+    assert.deepEqual(calls(), [1, 1]);
+  });
+
+  it("holds up one page and not the next, then is asked again after 30 s or as soon as it answers, which waiting on every page or giving up for good gets wrong", async () => {
+    const answers: PromiseWithResolvers<CatalogInfo>[] = [];
+    const { mock: info } = mock.method(
+      resolveCatalog("archive"),
+      "Info",
+      () => {
+        const answer = Promise.withResolvers<CatalogInfo>();
+        answers.push(answer);
+        return answer.promise;
+      },
+    );
+    const asked = () => info.callCount();
+    await pick("own");
+    assert.equal((await readPastDeadline("archive", asked))?.engine, null);
+    assert.equal((await read("archive"))?.engine, null);
+    assert.equal(asked(), 1);
+    mock.timers.tick(30_000);
+    await readPastDeadline("archive", asked);
+    assert.equal(asked(), 2);
+    const answer = {
+      engine: "mongodb",
+      version: "8",
+      database: "archive",
+      role: "",
+    };
+    answers[1]?.resolve(answer);
+    await new Promise(setImmediate);
+    const row = read("archive");
+    while (asked() === 2) await new Promise(setImmediate);
+    answers[2]?.resolve(answer);
+    assert.equal((await row)?.engine, "mongodb");
+  });
+
+  it("asks the browsed database on each page, silent a moment ago or not, which skipping it leaves with a locked write toggle", async () => {
+    const silent = Promise.withResolvers<CatalogInfo>();
+    const info = mock.method(
+      resolveCatalog("erp"),
+      "Info",
+      () => silent.promise,
+    );
+    await pick("own");
+    await readPastDeadline("erp", () => info.mock.callCount());
+    info.mock.restore();
+    await pick("erp");
+    const row = await read("erp");
+    silent.reject(new Error("the server went away"));
+    assert.deepEqual([row?.engine, row?.canWrite], ["mongodb", true]);
   });
 });

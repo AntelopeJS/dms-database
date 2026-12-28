@@ -1,6 +1,9 @@
 import { Logging } from "@antelopejs/interface-core/logging";
 import { GetRuntimeInfo } from "@antelopejs/interface-core/runtime";
-import type { RelationSummary } from "@antelopejs/interface-database-catalog";
+import type {
+  CatalogInfo,
+  RelationSummary,
+} from "@antelopejs/interface-database-catalog";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   type ConnectionAccess,
@@ -67,7 +70,8 @@ interface ConnectionSummary {
   access: ConnectionAccess;
   /**
    * Whether the connection's account holds a write privilege on any relation
-   * its catalog lists; `null` when the catalog does not answer.
+   * its catalog lists; `null` when the catalog does not answer, and on an
+   * external database the user does not browse, whose relations are not read.
    */
   canWrite: boolean | null;
   unsupported: ConsoleFeature[];
@@ -114,6 +118,30 @@ async function catalogAnswer<T>(
   return undefined;
 }
 
+/** How long a database that passed {@link CATALOG_DEADLINE_MS} is not asked again, in milliseconds. */
+const SILENCE_MS = 30_000;
+
+/** When each connection was asked for the info it has not answered yet, by connection id. */
+const infoAskedAt = new Map<string, number>();
+
+/**
+ * What a database the user does not browse is, for its row of the switcher.
+ * One that passed the deadline is not waited for again until it answers, or
+ * for {@link SILENCE_MS}: a database that is down holds up one page, not each.
+ */
+async function infoOfOther(
+  id: string,
+  catalog: CatalogBinding,
+): Promise<CatalogInfo | undefined> {
+  const waited = Date.now() - (infoAskedAt.get(id) ?? 0);
+  if (waited >= CATALOG_DEADLINE_MS && waited < SILENCE_MS) return undefined;
+  if (waited >= SILENCE_MS) infoAskedAt.set(id, Date.now());
+  return catalogAnswer(
+    id,
+    catalog.Info().finally(() => infoAskedAt.delete(id)),
+  );
+}
+
 /**
  * The access every registered source gives a connection, as the check of each
  * write reads it: `"read"` when a source throws, so one never empties the list.
@@ -126,10 +154,11 @@ async function summarizeCatalog(
   id: string,
   catalog: CatalogBinding,
   missing: MissingBinding[],
+  browsed: boolean,
 ): Promise<ConnectionSummary> {
   const [info, relations, access] = await Promise.all([
-    catalogAnswer(id, catalog.Info()),
-    catalogAnswer(id, catalog.ListRelations()),
+    browsed ? catalogAnswer(id, catalog.Info()) : infoOfOther(id, catalog),
+    browsed ? catalogAnswer(id, catalog.ListRelations()) : undefined,
     grantedAccess(id),
   ]);
   return {
@@ -145,8 +174,11 @@ async function summarizeCatalog(
   };
 }
 
-function summarizeExternal(id: string): Promise<ConnectionSummary> {
-  return summarizeCatalog(id, resolveCatalog(id), []);
+function summarizeExternal(
+  id: string,
+  browsed: boolean,
+): Promise<ConnectionSummary> {
+  return summarizeCatalog(id, resolveCatalog(id), [], browsed);
 }
 
 async function summarizeUnregistered({
@@ -166,7 +198,7 @@ async function summarizeUnregistered({
       missing,
     };
   }
-  return summarizeCatalog(id, resolveDeclaredCatalog(id), missing);
+  return summarizeCatalog(id, resolveDeclaredCatalog(id), missing, false);
 }
 
 const OWN_SUMMARY: ConnectionSummary = {
@@ -222,10 +254,12 @@ export async function resolveSelectedDatabase(
 export async function readConnectionsState(
   userId: string,
 ): Promise<ConnectionsState> {
-  const [selected, editable, external, unregistered] = await Promise.all([
-    selectedConnection(userId),
+  const selected = await selectedConnection(userId);
+  const [editable, external, unregistered] = await Promise.all([
     accessEditable(),
-    Promise.all(listExternalIds().map((id) => summarizeExternal(id))),
+    Promise.all(
+      listExternalIds().map((id) => summarizeExternal(id, id === selected)),
+    ),
     Promise.all(listUnregisteredConnections().map(summarizeUnregistered)),
   ]);
   return {
@@ -295,7 +329,7 @@ async function writeAccessNow(
 ): Promise<void> {
   assertExternal(connection);
   if (access === "read-write") {
-    const { canWrite } = await summarizeExternal(connection);
+    const { canWrite } = await summarizeExternal(connection, true);
     refuse(canWrite !== null, REFUSALS.unverifiedAccount);
     refuse(canWrite, REFUSALS.readOnlyAccount);
   }
