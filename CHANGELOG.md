@@ -1,5 +1,81 @@
 # Changelog
 
+## v0.15.0
+
+[compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.14.0...v0.15.0)
+
+### 🚀 Enhancements
+
+- Move to dms 0.34, with the corrections of the review ([#436](https://github.com/AntelopeJS/dms-database/pull/436))
+
+### 🔥 Performance
+
+- **query-console:** Read only the newest runs after a run ([#396](https://github.com/AntelopeJS/dms-database/pull/396))
+- **connections:** Skip the stored pick when no external database exists ([#397](https://github.com/AntelopeJS/dms-database/pull/397))
+- **schemas:** Share the reads of requests that arrive together ([#404](https://github.com/AntelopeJS/dms-database/pull/404))
+- **package:** Leave the layer's tests and lockfile out of the package ([#406](https://github.com/AntelopeJS/dms-database/pull/406))
+- **health:** Probe one row instead of counting the first table ([#398](https://github.com/AntelopeJS/dms-database/pull/398))
+- **ci:** Skip the merged e2e report on green runs ([#403](https://github.com/AntelopeJS/dms-database/pull/403))
+- **ci:** Run two e2e workers in each shard ([#400](https://github.com/AntelopeJS/dms-database/pull/400))
+- **ci:** Install Chromium's system packages only when a library is missing ([#401](https://github.com/AntelopeJS/dms-database/pull/401))
+- **e2e:** Build the dashboard's four bundles in parallel ([#405](https://github.com/AntelopeJS/dms-database/pull/405))
+- **ci:** Run the checks and the backend tests in parallel jobs ([#402](https://github.com/AntelopeJS/dms-database/pull/402))
+- **instances:** Read every instance at once before reading each one ([#409](https://github.com/AntelopeJS/dms-database/pull/409))
+- **health:** Sample no table for what shows no column ([#410](https://github.com/AntelopeJS/dms-database/pull/410))
+- **schemas:** Sample only the tables a filter or a link leaves ([#413](https://github.com/AntelopeJS/dms-database/pull/413))
+- **overview:** List the largest tables without the driver label ([#414](https://github.com/AntelopeJS/dms-database/pull/414))
+- **connections:** Read only the selection when the window regains focus ([#417](https://github.com/AntelopeJS/dms-database/pull/417))
+- **health:** Count the totals across schemas ([#431](https://github.com/AntelopeJS/dms-database/pull/431))
+- **query:** Ask the database for no more rows than a run shows ([#418](https://github.com/AntelopeJS/dms-database/pull/418))
+- **diagram:** Ask a MongoDB database for no foreign keys ([#421](https://github.com/AntelopeJS/dms-database/pull/421))
+- **connections:** Answer a switch of database with the selection alone ([#422](https://github.com/AntelopeJS/dms-database/pull/422))
+- **connections:** Ask less of the databases the user is not on ([#423](https://github.com/AntelopeJS/dms-database/pull/423))
+- **data:** Read no sample before an edit of a field the row holds ([#429](https://github.com/AntelopeJS/dms-database/pull/429))
+- **query:** Answer a run without waiting for the history prune ([#416](https://github.com/AntelopeJS/dms-database/pull/416))
+- **query:** Draw the newest 50 runs before the rest of the history ([#420](https://github.com/AntelopeJS/dms-database/pull/420))
+- **instances:** Look for the sampled row six instances at a time ([#432](https://github.com/AntelopeJS/dms-database/pull/432))
+- **health:** Ask for the driver beside the probe ([#433](https://github.com/AntelopeJS/dms-database/pull/433))
+- **connections:** Stop waiting for a silent external database ([#434](https://github.com/AntelopeJS/dms-database/pull/434))
+
+### 🩹 Fixes
+
+- Correct wrong results, hung reads and misleading texts in the console ([#399](https://github.com/AntelopeJS/dms-database/pull/399))
+- Repeat no stored diagram write, refuse scalars over JSON and list the granted access ([#407](https://github.com/AntelopeJS/dms-database/pull/407))
+- **automation:** Reconnect the table watch at each isolated feed error ([#408](https://github.com/AntelopeJS/dms-database/pull/408))
+- **connections:** Keep describing a large external catalog ([#415](https://github.com/AntelopeJS/dms-database/pull/415))
+- Answer six backend reads right after a bad cell, a failure or a typo ([#419](https://github.com/AntelopeJS/dms-database/pull/419))
+- **diagram:** Keep a stored layout the page could not read ([#424](https://github.com/AntelopeJS/dms-database/pull/424))
+- **data:** Fix nine wrong answers of the data browser and the Overview ([#425](https://github.com/AntelopeJS/dms-database/pull/425))
+- **query:** Fix seven faults of the query console ([#426](https://github.com/AntelopeJS/dms-database/pull/426))
+
+### 📦 Build
+
+- **deps:** Update the AntelopeJS module locks ([#395](https://github.com/AntelopeJS/dms-database/pull/395))
+- **deps:** Update the AntelopeJS module locks ([#428](https://github.com/AntelopeJS/dms-database/pull/428))
+
+### 🏡 Chore
+
+- **deps:** Update dependency @antelopejs/core to v1.27.1 ([#394](https://github.com/AntelopeJS/dms-database/pull/394))
+- **deps:** Update non-major dependencies ([#412](https://github.com/AntelopeJS/dms-database/pull/412))
+- **deps:** Update dependency @antelopejs/interface-api to v0.4.2 ([#411](https://github.com/AntelopeJS/dms-database/pull/411))
+
+### ✅ Tests
+
+- Make checks, titles and fixtures say what they verify ([#427](https://github.com/AntelopeJS/dms-database/pull/427))
+- Drop the unit tests another test already covers ([b5a5b6c](https://github.com/AntelopeJS/dms-database/commit/b5a5b6caa1688327248e858ff83ad23578a076aa))
+- **e2e:** Fold repeated journeys and stop waiting for nothing ([ba2b853](https://github.com/AntelopeJS/dms-database/commit/ba2b85379ce0c21e5078fce6363fa44de7642f52))
+
+#### ⚠️ Breaking Changes
+
+- Move to dms 0.34, with the corrections of the review ([#436](https://github.com/AntelopeJS/dms-database/pull/436))
+
+  - **Update this module together with `@antelopejs/dms` 0.34**,
+  `@antelopejs/interface-dms` 0.24 and `@antelopejs/core` 1.27.2.
+
+### ❤️ Contributors
+
+- Antony Rizzitelli
+
 ## v0.14.0
 
 [compare changes](https://github.com/AntelopeJS/dms-database/compare/v0.13.0...v0.14.0)
