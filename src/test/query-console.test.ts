@@ -24,7 +24,7 @@ import {
   type JsonValue,
 } from "../types/json";
 import { isFunction, isObject } from "../utils/guards";
-import { queryFailure } from "./refusal";
+import { bodyText, queryFailure } from "./refusal";
 import { encode } from "./stagedWire";
 
 const SCHEMA = "query-console-qa";
@@ -236,6 +236,42 @@ describe("[integration] query console", () => {
     const run = await lastRun();
     assert.equal(run?.status, "error");
     assert.match(run?.error ?? "", /Unknown instance/);
+  });
+});
+
+describe("[integration] a query that embeds another", () => {
+  before(() => schema().createInstance(INSTANCE).run());
+
+  after(() => schema().destroyInstance(INSTANCE).run());
+
+  it("names an unknown table or instance a query embeds, which reads as an empty table", async () => {
+    const controller = new DatabaseQueryController();
+    const missing = schema().instance().table("tagz");
+    const known = tags().union(tags(INSTANCE));
+    const embedded = [
+      [tags().union(missing), /^Unknown table "tagz" in schema/],
+      [tags().union(tags().union(tags("zz"))), /^Unknown instance "zz"/],
+      [
+        tags().joinInner(
+          missing,
+          (left, right) => left.key("_id").eq(right.key("_id")),
+          (left) => left,
+        ),
+        /^Unknown table "tagz" in schema/,
+      ],
+    ] as const;
+    for (const [query, message] of embedded) {
+      const body = { query: encode(query), source: "x", language: "aql" };
+      await assert.rejects(
+        controller.execute(USER, body),
+        (error: HTTPResult) => message.test(queryFailure(error).message),
+      );
+      await assert.rejects(controller.dryRun(USER, body), (error: HTTPResult) =>
+        message.test(bodyText(error)),
+      );
+    }
+    const body = { query: encode(known), source: "x", language: "aql" };
+    assert.equal((await controller.execute(USER, body)).mutation, false);
   });
 });
 

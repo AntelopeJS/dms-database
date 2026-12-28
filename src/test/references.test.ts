@@ -61,6 +61,10 @@ describe("[integration] the rows that point at a row", () => {
         { _id: "o1", customer_code: "ACME", watcher_ids: ["c1", "c2"] },
         { _id: "o2", customer_code: null, watcher_ids: null },
         { _id: "o3" },
+        ...["c1", 7, true, { c1: "c1" }, [["c1"]]].map((held, index) => ({
+          _id: `odd-${index}`,
+          watcher_ids: held,
+        })),
       ])
       .run();
   });
@@ -69,7 +73,7 @@ describe("[integration] the rows that point at a row", () => {
     await orders().delete().run();
   });
 
-  it("counts a list of keys when other rows hold no list, which a store refusing the whole count answers as 0", async () => {
+  it("counts a list of keys when other rows hold no list, or a value that is none, which a store refuses to search", async () => {
     assert.deepEqual(await pointingAt({ _id: "c1", code: "ACME" }), {
       "customer_code -> code": 1,
       "watcher_ids -> _id": 1,
