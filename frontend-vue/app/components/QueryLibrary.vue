@@ -13,6 +13,10 @@ import type {
 
 type LibraryTab = 'history' | 'saved' | 'team'
 
+/** Runs drawn with the page, more than the column shows at once; the others follow once the browser is idle. */
+const FIRST_RUNS = 50
+const DRAW_ALL_WITHIN_MS = 1000
+
 const props = defineProps<{
 	history: HistoryEntry[]
 	saved: SavedQuery[]
@@ -64,11 +68,27 @@ const runs = computed(() =>
 	})),
 )
 
+const drawsAll = ref(false)
+
+function drawAll() {
+	drawsAll.value = true
+}
+
+onMounted(() => {
+	if ('requestIdleCallback' in globalThis)
+		requestIdleCallback(drawAll, { timeout: DRAW_ALL_WITHIN_MS })
+	else setTimeout(drawAll)
+})
+
+const foundRuns = computed(() =>
+	runs.value.filter(({ entry, target }) =>
+		matches(entry.source, entry.error, target),
+	),
+)
+
 const historyGroups = computed(() =>
 	groupByDay(
-		runs.value.filter(({ entry, target }) =>
-			matches(entry.source, entry.error, target),
-		),
+		drawsAll.value ? foundRuns.value : foundRuns.value.slice(0, FIRST_RUNS),
 		({ entry }) => entry.executedAt,
 		regionalDayKey,
 	).map((group) => ({ ...group, label: dayLabel(group.date) })),

@@ -5,6 +5,7 @@ import {
 	confirmations,
 	callHandler,
 	propText,
+	serverRender,
 	type BackendAnswer,
 	type BackendRead,
 	type BrowserMount,
@@ -182,7 +183,41 @@ describe('a run the server refuses', () => {
 	})
 })
 
+const KEPT_RUNS = Array.from({ length: 500 }, (_, index) => ({
+	id: `run-${index}`,
+	userId: 'me',
+	query: {},
+	source: `source-${index}.`,
+	language: 'aql',
+	executedAt: '2026-10-14T08:00:00.000Z',
+	durationMs: 1,
+	rowCount: 1,
+	status: 'ok',
+	mutation: false,
+}))
+
+const rowsIn = (page: string) => page.split('group/run ').length - 1
+
 describe('the query library', () => {
+	const history = {
+		history: KEPT_RUNS,
+		saved: [],
+		team: [],
+		activeSavedId: null,
+		activeHistoryId: null,
+		loading: false,
+	}
+
+	it('draws the newest runs with the page and every run right after', async () => {
+		const { html } = await serverRender(QueryLibrary, history)
+		expect(rowsIn(html)).toBe(50)
+		expect(html).toContain('source-0.')
+		const page = browserMount(QueryLibrary, library, history)
+		await page.shown
+		expect(rowsIn(page.text())).toBe(50)
+		await vi.waitFor(() => expect(rowsIn(page.text())).toBe(500))
+	})
+
 	it.each(['Enter', ' '])(
 		'opens a query on the key "%s" on its row only, not on the delete button inside it',
 		async (key) => {
