@@ -121,7 +121,7 @@ describe("[integration] a database that stopped answering", () => {
     assert.deepEqual(health, { status: "down", totalRows: 0, storage: [] });
   });
 
-  it("leaves the driver unnamed when the catalog does not answer", async () => {
+  it("leaves the driver unnamed when the catalog does not answer either, within the probe's deadline, which a driver asked for after the probe doubles", async () => {
     mock.method(
       resolveCatalog("erp"),
       "Info",
@@ -131,6 +131,10 @@ describe("[integration] a database that stopped answering", () => {
       await answerAfter(PROBE_DEADLINE_MS, () => driverLabelOf(erp)),
       null,
     );
+    const health = await answerAfter(PROBE_DEADLINE_MS, () =>
+      getOverviewHealth(erp).then(({ status, driver }) => ({ status, driver })),
+    );
+    assert.deepEqual(health, { status: "down", driver: null });
   });
 });
 
