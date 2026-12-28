@@ -65,11 +65,17 @@ export class ProcedureWriteRegistry {
   constructor(private readonly settleMs = WRITE_SETTLE_MS) {}
 
   /**
-   * Records a write as running.
+   * Records a write as running, and forgets the ones whose changes no watch
+   * may still read: a process where none runs never asks for them.
    *
    * @returns The write's id, for {@link settle}
    */
-  begin(origin: ProcedureOrigin, target: WriteTarget): number {
+  begin(
+    origin: ProcedureOrigin,
+    target: WriteTarget,
+    now = Date.now(),
+  ): number {
+    this.prune(now);
     const writeId = this.nextId++;
     this.writes.push({
       writeId,

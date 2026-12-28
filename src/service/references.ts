@@ -49,10 +49,12 @@ function listInboundRelations(
 
 /**
  * The rows whose relation column holds a value. A row with no value points at
- * nothing, so an empty one counts no row. A row without the list of a `many`
- * relation holds none, where a store refuses to search a missing list. A
- * table of another schema has no instance of this one: it is read in its
- * default instance.
+ * nothing, so an empty one counts no row. A row whose `many` column holds no
+ * list points at nothing either: a store refuses to search it, and fails the
+ * whole count. No stage reads a value's type, so the least element tells a list
+ * from any other value, whose least element is the value itself. A table of
+ * another schema has no instance of this one: it is read in its default
+ * instance.
  */
 async function countReferences({
   db,
@@ -68,9 +70,10 @@ async function countReferences({
   return rows
     .filter((row) => {
       const field = row.key(relation.fromField);
-      return relation.many
-        ? field.default([]).includes(value)
-        : field.eq(value);
+      if (!relation.many) return field.eq(value);
+      const list = field.default([]);
+      const least = list.cast<string[]>().min().cast<unknown>();
+      return least.ne(list).and(list.includes(value));
     })
     .count()
     .run();

@@ -13,6 +13,7 @@ import { QueryHistoryModel } from "../db";
 import { DatabaseBrowseController } from "../routes/data";
 import { DatabaseQueryController } from "../routes/query";
 import { DatabaseTablesController } from "../routes/tables";
+import { resolveDatabase } from "../service/connections";
 import { OWN_DATABASE } from "../service/database";
 import { listRecentQueries, listSchemaCards } from "../service/overview";
 import {
@@ -233,6 +234,11 @@ describe("[integration] v2 redesign: browsing", () => {
         params: { count: { type: "count", value: 1 } },
       },
     ]);
+  });
+  it("counts no instance on the card of a schema of an external database, which has none", async () => {
+    const cards = await listSchemaCards(await resolveDatabase("erp"));
+    assert.ok(cards.length > 0, "the external database has a schema");
+    assert.ok(cards.every((card) => card.tag === undefined));
   });
 });
 

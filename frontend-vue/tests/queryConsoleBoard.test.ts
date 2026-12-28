@@ -104,6 +104,41 @@ describe('saving over the open saved query', () => {
 	})
 })
 
+describe('a run of a write', () => {
+	it('asks once, and again only after an answer, when it is started twice while the rows it changes are counted', async () => {
+		let answerDryRun!: (answer: BackendAnswer) => void
+		const page = browserMount(QueryConsole, (read) => {
+			if (read.url.endsWith('/query/saved') && read.query.scope === 'me')
+				return { items: [INSERT_QUERY] }
+			if (read.url.endsWith('/query/dry-run'))
+				return new Promise((resolve) => (answerDryRun = resolve))
+			return library(read)
+		})
+		await showSaved(page)
+		callHandler(savedRow(page), 'onClick')
+		const editor = () =>
+			page.find((props) => props.icon === 'i-ph-play' && !props.disabled)
+		await vi.waitFor(() => expect(editor()).toBeDefined())
+		const button = editor()
+		callHandler(button, 'onClick')
+		callHandler(button, 'onClick')
+		const dryRuns = () =>
+			page.reads.filter((read) => read.url.endsWith('/query/dry-run'))
+		await vi.waitFor(() => expect(dryRuns()).not.toHaveLength(0))
+		answerDryRun({
+			operation: 'insert',
+			schema: 'shop',
+			table: 'orders',
+			rows: 1,
+		})
+		await vi.waitFor(() => expect(confirmations).not.toHaveLength(0))
+		expect(dryRuns()).toHaveLength(1)
+		await vi.waitFor(() => expect(editor()).toBeDefined())
+		callHandler(editor(), 'onClick')
+		await vi.waitFor(() => expect(dryRuns()).toHaveLength(2))
+	})
+})
+
 describe('a run the server refuses', () => {
 	async function failedRun(saved: typeof REMOVED_SCHEMA_QUERY) {
 		const page = browserMount(QueryConsole, (read) => {
@@ -183,33 +218,38 @@ describe('the query library', () => {
 		await vi.waitFor(() => expect(rowsIn(page.text())).toBe(500))
 	})
 
-	it('opens a query on Enter on its row only, not on Enter on the delete button inside it', async () => {
-		const opened = vi.fn()
-		const page = browserMount(QueryLibrary, library, {
-			history: [],
-			saved: [REMOVED_SCHEMA_QUERY],
-			team: [],
-			activeSavedId: null,
-			activeHistoryId: null,
-			loading: false,
-			onOpenSaved: () => {
-				opened()
-			},
-		})
-		await showSaved(page)
-		expect(labelled(page, 'library.delete')).toBeDefined()
-		const row = { role: 'button' }
-		callHandler(savedRow(page), 'onKeydown', {
-			key: 'Enter',
-			target: { role: 'delete' },
-			currentTarget: row,
-		})
-		expect(opened).not.toHaveBeenCalled()
-		callHandler(savedRow(page), 'onKeydown', {
-			key: 'Enter',
-			target: row,
-			currentTarget: row,
-		})
-		expect(opened).toHaveBeenCalledOnce()
-	})
+	it.each(['Enter', ' '])(
+		'opens a query on the key "%s" on its row only, not on the delete button inside it',
+		async (key) => {
+			const opened = vi.fn()
+			const page = browserMount(QueryLibrary, library, {
+				history: [],
+				saved: [REMOVED_SCHEMA_QUERY],
+				team: [],
+				activeSavedId: null,
+				activeHistoryId: null,
+				loading: false,
+				onOpenSaved: () => {
+					opened()
+				},
+			})
+			await showSaved(page)
+			expect(labelled(page, 'library.delete')).toBeDefined()
+			const row = { role: 'button' }
+			callHandler(savedRow(page), 'onKeydown', {
+				key,
+				preventDefault: () => undefined,
+				target: { role: 'delete' },
+				currentTarget: row,
+			})
+			expect(opened).not.toHaveBeenCalled()
+			callHandler(savedRow(page), 'onKeydown', {
+				key,
+				preventDefault: () => undefined,
+				target: row,
+				currentTarget: row,
+			})
+			expect(opened).toHaveBeenCalledOnce()
+		},
+	)
 })

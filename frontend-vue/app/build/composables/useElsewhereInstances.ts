@@ -6,12 +6,14 @@ import type { ExecuteResult } from './useQueryStore'
 import { CROSS_INSTANCE_VALUE } from './browserInstance'
 
 const BROWSE_COUNT = '/api/database/browse/count'
+const COUNTS_AT_ONCE = 6
 
 /**
  * The named instances holding rows of the table a read found empty in the
  * default instance (decision 11): counted after the run, in the browser. Past
  * two of them, every instance is first counted at once, and none by name when
- * the default instance holds every row.
+ * the default instance holds every row. The counts by name go out a few at a
+ * time, as a schema may have an instance per customer.
  */
 export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 	const elsewhere = ref<InstanceRows[]>([])
@@ -41,14 +43,18 @@ export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 			)
 				return []
 		}
-		const counts = await Promise.all(
-			instances.map((id) =>
-				count({ ...table, filter_instance: `is:${id}` }).then(
-					(res) => ({ id, count: res.total }),
-					() => ({ id, count: 0 }),
-				),
-			),
-		)
+		const counts: InstanceRows[] = []
+		for (let from = 0; from < instances.length; from += COUNTS_AT_ONCE)
+			counts.push(
+				...(await Promise.all(
+					instances.slice(from, from + COUNTS_AT_ONCE).map((id) =>
+						count({ ...table, filter_instance: `is:${id}` }).then(
+							(res) => ({ id, count: res.total }),
+							() => ({ id, count: 0 }),
+						),
+					),
+				)),
+			)
 		return counts.filter((entry) => entry.count > 0)
 	}
 

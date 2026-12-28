@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { computed, reactive } from 'vue'
 import { freshState, sharedState } from './fixtures/dmsState'
 import { present } from './fixtures/present'
+import { CROSS_INSTANCE_VALUE } from '../app/build/composables/browserInstance'
 import { useDataBrowserTabs } from '../app/build/composables/useDataBrowserTabs'
 import { useStagedEdits } from '../app/build/data/stagedEdits'
 
@@ -415,5 +416,33 @@ describe('data browser: the route it writes itself', () => {
 		expect(browser.tabs.value).toEqual([
 			expect.objectContaining({ id: 'sales::eu::orders', preview: false }),
 		])
+	})
+})
+
+it('stays on a table opened in an instance named all when the page follows the link it wrote, which reads as every instance', () => {
+	setup()
+	const query: Record<string, string> = {}
+	vi.stubGlobal('useDmsRoute', () => ({ query }))
+	vi.stubGlobal('useDmsRouter', () => ({
+		replace: (to: { query: Record<string, string> }) => {
+			for (const key of Object.keys(query)) Reflect.deleteProperty(query, key)
+			Object.assign(query, to.query)
+		},
+	}))
+	vi.stubGlobal('window', {
+		sessionStorage: { getItem: () => null, setItem: vi.fn() },
+	})
+	const browser = useDataBrowserTabs()
+	browser.openTab('shop', 'all', 'orders', true)
+	expect(query).toEqual({ schema: 'shop', instance: 'all', table: 'orders' })
+	browser.openFromRoute()
+	expect(browser.tabs.value).toEqual([
+		expect.objectContaining({ instance: 'all', preview: true }),
+	])
+	query.table = 'customers'
+	browser.openFromRoute()
+	expect(browser.activeTab.value).toMatchObject({
+		instance: CROSS_INSTANCE_VALUE,
+		table: 'customers',
 	})
 })

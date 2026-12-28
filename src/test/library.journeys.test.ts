@@ -48,7 +48,7 @@ describe("[integration] library journeys", () => {
     await schema.instance().table("tags").delete().run();
   });
 
-  it("the-library-survives-a-backend-restart", async () => {
+  it("a-run-and-a-shared-saved-query-are-stored-in-the-modules-tables-and-listed-back", async () => {
     const run = await call(owner, "POST", "/database/query/execute", {
       query: QUERY,
       source: SOURCE,

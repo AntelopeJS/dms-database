@@ -196,8 +196,8 @@ export const extraJourneys = [
   },
   {
     id: "copy-as-json-puts-the-returned-rows-on-the-clipboard",
-    title: "Copy as JSON copies the returned rows, as JSON, and says how many rows were copied",
-    entryPoint: "/modules/database/query Copy as JSON",
+    title: "Copy as JSON copies the returned rows, as JSON, and says how many rows were copied; without the Clipboard API, as on a page served over plain http, it still does, and so does the inspector's Copy table name",
+    entryPoint: "/modules/database/query Copy as JSON, /modules/database/schemas?record= Copy table name",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openConsole(ctx);
       await tab.page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
@@ -216,6 +216,29 @@ export const extraJourneys = [
       await ctx.verify("the clipboard", [
         check("a JSON list of the three rows", Array.isArray(rows) && rows.length === 3 && JSON.stringify(rows.map((row) => pick(row, "_id"))) === '["r_0001","r_0002","r_0003"]', copied.slice(0, 200)),
         check("the console says 3 rows copied as JSON", body.includes("3 rows copied as JSON"), body.slice(-300)),
+      ]);
+
+      await tab.page.addInitScript(() => Reflect.deleteProperty(Navigator.prototype, "clipboard"));
+      await tab.goto("/modules/database/query");
+      await tab.visible({ role: "textbox", name: "Query editor (AQL)" }, { timeoutMs: 30_000 });
+      await runSource(tab, 'schemas.metrics.instance().table("readings").orderBy("seq").slice(3, 2)');
+      await tab.page.getByRole("button", { name: "Copy as JSON" }).click();
+      const said = await tab.shows(/2 rows copied as JSON/);
+      const search = tab.page.getByPlaceholder("Search queries");
+      await search.press("ControlOrMeta+V");
+      const pasted = parseJson(await search.inputValue());
+      await tab.goto("/modules/database/schemas?scope=shop&record=shop::orders");
+      await tab.click({ role: "button", name: "Copy table name" });
+      const named = await tab.shows(/orders copied/);
+      await tab.goto("/modules/database/query");
+      await tab.visible({ role: "textbox", name: "Query editor (AQL)" }, { timeoutMs: 30_000 });
+      await search.press("ControlOrMeta+V");
+      const name = await search.inputValue();
+      await ctx.verify("without the Clipboard API", [
+        said,
+        check("Copy as JSON still puts the two rows on the clipboard", Array.isArray(pasted) && JSON.stringify(pasted.map((row) => pick(row, "_id"))) === '["r_0004","r_0005"]', pasted),
+        named,
+        check("Copy table name puts the name on the clipboard", name === "orders", name),
       ]);
     },
   },

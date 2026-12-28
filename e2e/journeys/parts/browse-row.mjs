@@ -1,5 +1,5 @@
 import { check, isRow, parseJson, pick, show, text } from "../../database.mjs";
-import { browse, filterChips, openTable, openTabs, settle, toolbarCount } from "./browse.mjs";
+import { browse, columnNames, filterChips, openTable, openTabs, settle, toolbarCount } from "./browse.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
@@ -124,6 +124,7 @@ const drawerTabs = {
   entryPoint: "/modules/database/data row drawer",
   async run(/** @type {Ctx} */ ctx) {
     const tab = await sortedBrowser(ctx, "shop", "orders", "eu");
+    const columns = await columnNames(tab);
     await openRowOf(tab, "eu_ord_10402");
     await drawerAt(tab, "eu_ord_10402");
     const fields = await drawerText(tab);
@@ -144,7 +145,11 @@ const drawerTabs = {
     const expected = Object.fromEntries(Object.entries(isRow(orderRow.body) ? orderRow.body : {}).filter(([key]) => key !== "_instance"));
     /** @param {unknown} row @returns {string} */
     const byKey = (row) => show(Object.fromEntries(Object.entries(isRow(row) ? row : {}).sort(([a], [b]) => a.localeCompare(b))));
-    await ctx.verify("the JSON tab", [check("it holds the stored row, the instance tag aside, in the grid's column order", byKey(parsed) === byKey(expected), [parsed, expected])]);
+    const keys = Object.keys(isRow(parsed) ? parsed : {});
+    await ctx.verify("the JSON tab", [
+      check("it holds the stored row, the instance tag aside", byKey(parsed) === byKey(expected), [parsed, expected]),
+      check("its keys are in the grid's column order", show(keys) === show(columns), [keys, columns]),
+    ]);
     await tab.click({ role: "tab", name: /^Referenced by/ });
     const references = await settle(() => drawerText(tab), (content) => /2 rows · order_id/.test(content));
     await tab.page.getByRole("dialog").getByRole("link", { name: /order_items/ }).click();

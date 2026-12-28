@@ -8,7 +8,14 @@ import {
 } from './fixtures/connections'
 import { diagramCanvas } from './fixtures/diagramCanvas'
 import { present } from './fixtures/present'
-import { browserMount, type JsonValue } from './fixtures/serverRender'
+import {
+	browserMount,
+	type BackendAnswer,
+	callHandler,
+	type JsonValue,
+	type MountProps,
+	type MountValue,
+} from './fixtures/serverRender'
 
 const ORDERS = 'shop::orders'
 const CUSTOMERS = 'shop::customers'
@@ -43,13 +50,16 @@ const LARGE_SCHEMA = [
 	...Array.from({ length: 40 }, (_, i) => table(`log_${i}`, 'companies')),
 ]
 
+const LAYOUT_URL = '/api/database/diagram/layout/shop'
+const NOTES_URL = '/api/database/diagram/notes'
+
 const ANSWERS = new Map<string, JsonValue>([
 	[
-		'/api/database/diagram/layout/shop',
+		LAYOUT_URL,
 		{ positions: { orders: { x: 0, y: 0 }, customers: { x: 600, y: 0 } } },
 	],
 	[
-		'/api/database/diagram/notes',
+		NOTES_URL,
 		{
 			items: [
 				{
@@ -67,20 +77,26 @@ const ANSWERS = new Map<string, JsonValue>([
 	],
 ])
 
-async function openDiagram(tables = TABLES) {
+function mountDiagram(
+	tables = TABLES,
+	answer = (url: string): BackendAnswer => ANSWERS.get(url) ?? {},
+) {
 	const schemas = [{ id: 'shop', options: {}, instances: [], tables }]
 	const canvas = diagramCanvas()
 	const page = browserMount(
 		SchemaDiagram,
 		connectionsBackend(connectionsState(OWN), {
 			others: ({ url }) =>
-				url === '/api/database/schemas'
-					? { schemas }
-					: (ANSWERS.get(url) ?? {}),
+				url === '/api/database/schemas' ? { schemas } : answer(url),
 		}),
 		{},
 		{ components: { DmsFlowCanvas: canvas.component } },
 	)
+	return { canvas, page }
+}
+
+async function openDiagram(tables = TABLES) {
+	const { canvas, page } = mountDiagram(tables)
 	await page.shown
 	await vi.waitFor(() =>
 		expect(canvas.flow().nodes.value).toHaveLength(tables.length + 1),
@@ -131,6 +147,47 @@ async function openDiagram(tables = TABLES) {
 		litArrows: () => flow.edges.value.filter(({ data }) => data.active).length,
 	}
 }
+
+function isAction(value: MountValue): value is MountProps {
+	return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+describe('a diagram whose stored layout or notes cannot be read', () => {
+	it.each([LAYOUT_URL, NOTES_URL])(
+		'draws and saves nothing until a retry reads them, then saves a move next to the stored places (%s)',
+		async (failing) => {
+			let down = true
+			const { canvas, page } = mountDiagram(TABLES, (url) =>
+				down && url === failing
+					? Promise.reject(new Error('Gateway timeout'))
+					: (ANSWERS.get(url) ?? {}),
+			)
+			await page.shown
+			const failure = () =>
+				page.find(
+					({ title }) => title === 'dms_database.diagram.load_failed shop',
+				)
+			await vi.waitFor(() => expect(failure()).toBeDefined())
+			expect(canvas.flow().nodes.value).toEqual([])
+
+			down = false
+			const actions = failure()?.actions
+			const retry = Array.isArray(actions) ? actions.find(isAction) : undefined
+			callHandler(retry, 'onClick')
+			await vi.waitFor(() =>
+				expect(canvas.flow().nodes.value).toHaveLength(TABLES.length + 1),
+			)
+			expect(failure()).toBeUndefined()
+
+			canvas.drag(ORDERS, 40, [])
+			const saves = () => page.reads.filter(({ method }) => method === 'PUT')
+			await vi.waitFor(() => expect(saves()).toHaveLength(1), 3000)
+			expect(saves()[0]?.body).toEqual({
+				positions: { orders: { x: 40, y: 0 }, customers: { x: 600, y: 0 } },
+			})
+		},
+	)
+})
 
 describe('deleting a note of the diagram', () => {
 	it('takes it off and leaves the tables', async () => {

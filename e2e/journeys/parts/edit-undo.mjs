@@ -34,10 +34,12 @@ const undoRestores = {
     const saved = await storedRow(ctx, "orders", "eu_ord_10401", "eu");
     let seenAt = 0;
     let goneAt = 0;
+    let notice = "";
     const writes = await recordEdits(tab, async () => {
       await tab.click({ role: "button", name: "Undo" });
       for (let attempt = 0; attempt < 400 && seenAt === 0; attempt += 1) {
-        if (/undone/.test(await barStatus(tab))) seenAt = Date.now();
+        notice = await barStatus(tab);
+        if (/undone/.test(notice)) seenAt = Date.now();
         else await tab.page.waitForTimeout(50);
       }
       for (let attempt = 0; attempt < 400 && goneAt === 0; attempt += 1) {
@@ -45,7 +47,6 @@ const undoRestores = {
         else await tab.page.waitForTimeout(50);
       }
     });
-    const notice = "3 changes undone";
     const restored = await storedRow(ctx, "orders", "eu_ord_10401", "eu");
     const byQuery = await queryRow(ctx, "shop", "orders", "eu_ord_10401", "eu");
     const shown = await cellState(tab, "eu_ord_10401", "coupon_id");
@@ -53,7 +54,7 @@ const undoRestores = {
       check("the save wrote the three values", saved.coupon_id === "SAVE5" && saved.total === 1 && saved.status === null, [saved.coupon_id, saved.total, saved.status]),
       check("the row had a null coupon before", before.coupon_id === null, before.coupon_id),
       check("one PUT writes the previous values back, null for the empty one", show(writes) === `[{"id":"eu_ord_10401","body":{"coupon_id":null,"total":${JSON.stringify(before.total)},"status":${JSON.stringify(before.status)}}}]`, writes),
-      check("the bar says 3 changes undone", seenAt > 0, notice),
+      check("the bar says 3 changes undone", notice === "3 changes undone", notice),
       check("the API holds the old values again, the empty coupon null", restored.coupon_id === null && restored.total === before.total && restored.status === before.status, [restored.coupon_id, restored.total, restored.status]),
       check("the query console reads the same restored row", byQuery?.coupon_id === null && byQuery.total === before.total, byQuery),
       check("the grid shows the restored values, nothing struck", shown.text === "null" && shown.struck === "", shown),

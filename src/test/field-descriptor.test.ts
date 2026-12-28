@@ -27,54 +27,14 @@ describe("the field descriptors of a schema", () => {
     });
   });
 
-  it("describes a codec without a tag by its own properties", () => {
-    const descriptor = toFieldDescriptor(untaggedCodec);
-    assert.equal(descriptor.kind, "object");
-    assert.deepEqual(descriptor.kind === "object" && descriptor.fields.is, {
-      kind: "unknown",
+  it("describes a codec without a tag by its name, never by its methods, wherever it stands", () => {
+    const born = { ...untaggedCodec, name: "Date" };
+    assert.deepEqual(toFieldDescriptor(untaggedCodec), { kind: "unknown" });
+    assert.deepEqual(toFieldDescriptor(born), { kind: "date" });
+    const person = { ...untaggedCodec, _tag: "InterfaceType", props: { born } };
+    assert.deepEqual(toFieldDescriptor(person), {
+      kind: "object",
+      fields: { born: { kind: "date" } },
     });
-    assert.deepEqual(descriptor.kind === "object" && descriptor.fields._A, {
-      kind: "unknown",
-    });
-  });
-
-  it("describes a property of an untagged codec that holds a non-string leaf as unknown", () => {
-    const codec = {
-      ...untaggedCodec,
-      mixed: ["string", () => 1],
-      plain: ["string", "date"],
-    };
-    const descriptor = toFieldDescriptor(codec);
-    assert.equal(descriptor.kind, "object");
-    assert.deepEqual(descriptor.kind === "object" && descriptor.fields.mixed, {
-      kind: "unknown",
-    });
-    assert.deepEqual(descriptor.kind === "object" && descriptor.fields.plain, {
-      kind: "array",
-      element: { kind: "string" },
-    });
-  });
-
-  it("describes a record property of an untagged codec by its leaves", () => {
-    const codec = {
-      ...untaggedCodec,
-      badRecord: { a: "string", b: () => 1 },
-      goodRecord: { a: "string", b: "date" },
-    };
-    const descriptor = toFieldDescriptor(codec);
-    assert.equal(descriptor.kind, "object");
-    assert.deepEqual(
-      descriptor.kind === "object" && descriptor.fields.badRecord,
-      {
-        kind: "unknown",
-      },
-    );
-    assert.deepEqual(
-      descriptor.kind === "object" && descriptor.fields.goodRecord,
-      {
-        kind: "object",
-        fields: { a: { kind: "string" }, b: { kind: "date" } },
-      },
-    );
   });
 });

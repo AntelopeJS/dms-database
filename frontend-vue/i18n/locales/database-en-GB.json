@@ -173,6 +173,7 @@
 				"invalid_number": "Expected a number, e.g. 860.50 · Esc to cancel",
 				"invalid_boolean": "Expected true or false · Esc to cancel",
 				"invalid_date": "Expected a date, e.g. 2026-10-09 or 2026-10-09T14:30Z · Esc to cancel",
+				"invalid_json": "Expected a JSON object or list, e.g. {'{'}\"a\": 1{'}'} · Esc to cancel",
 				"edit_cell": "Value of {column}",
 				"null_hint": "Type null to empty the cell, \\null for the text null",
 				"empty_text": "Empty text"
@@ -357,6 +358,7 @@
 				"schema": "Schema {schema} not found",
 				"table": "Table {table} not found in {schema}"
 			},
+			"load_failed": "Couldn't load the {schema} diagram",
 			"references_failed": "The database did not report the references of {schema}: the diagram shows its tables without them.",
 			"large": "{count} tables: select one and focus on it to read its relations.",
 			"save": {
@@ -532,7 +534,8 @@
 		"common": {
 			"retry": "Try again",
 			"cancel": "Cancel",
-			"clear": "Clear"
+			"clear": "Clear",
+			"copy_failed": "Couldn't copy"
 		},
 		"pickers": {
 			"schema": {

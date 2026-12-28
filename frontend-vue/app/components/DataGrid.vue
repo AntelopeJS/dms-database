@@ -387,21 +387,13 @@ function showWritten(tab: BrowserTab, row: GridRow) {
 		...list,
 		results: withWrittenRow(list.results ?? [], row, rowIdOf),
 	}
+	const rowId = rowIdOf(row)
+	if (rowId !== null && rowId === shownRowId)
+		showRow(rows.value.findIndex((shown) => rowIdOf(shown) === rowId))
 }
 
 function afterSave({ fields, gone }: SavedChanges) {
-	const filtered = Object.entries(state.filters)
-		.filter(([, filter]) => filter.value)
-		.map(([field]) => field)
-	if (
-		gone > 0 ||
-		mayMoveRows(fields, {
-			sortKey: state.sortKey,
-			search: state.search,
-			filtered,
-		})
-	)
-		reload()
+	if (gone > 0 || mayMoveRows(fields, state)) reload()
 }
 
 const {
@@ -436,6 +428,8 @@ function rowNavigation(index: number): RowNavigation {
 }
 
 let drawer: ReturnType<typeof openDrawer> | null = null
+/** The row the drawer shows, drawn again once it is written. */
+let shownRowId: string | null = null
 
 function rowDrawerOptions(index: number) {
 	const row = rows.value[index] ?? {}
@@ -464,12 +458,16 @@ function rowDrawerOptions(index: number) {
 }
 
 function showRow(index: number) {
-	if (index < 0 || index >= rows.value.length) return
+	const row = rows.value[index]
+	if (!row) return
+	shownRowId = rowIdOf(row)
 	drawer?.patch(rowDrawerOptions(index))
 }
 
 function openRow(index: number) {
-	if (!rows.value[index]) return
+	const row = rows.value[index]
+	if (!row) return
+	shownRowId = rowIdOf(row)
 	drawer = openDrawer({
 		direction: 'right',
 		component: RowDrawer,
@@ -477,6 +475,7 @@ function openRow(index: number) {
 	})
 	void drawer.result.finally(() => {
 		drawer = null
+		shownRowId = null
 	})
 }
 

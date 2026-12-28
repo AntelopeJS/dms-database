@@ -12,7 +12,7 @@ let lastTab: InspectorTab = 'columns'
 
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import { useClipboard } from '@vueuse/core'
+import { useCopyText } from '../build/composables/useCopyText'
 import {
 	findTableIn,
 	inboundRelationsIn,
@@ -54,8 +54,7 @@ const BROWSE_COUNT = '/api/database/browse/count'
 
 const { t, n } = useI18n()
 const { lacks } = useDatabaseConnections()
-const { copy } = useClipboard()
-const toast = useToast()
+const copyText = useCopyText()
 
 const isBrowser = typeof window !== 'undefined'
 
@@ -291,14 +290,11 @@ const {
 	nextSample,
 } = useTableSample({ schemaId, tableName, tableKey, schema, tab, loading })
 
-async function copyName() {
-	await copy(tableName.value)
-	toast.add({
-		title: t('dms_database.inspector.copied', { name: tableName.value }),
-		color: 'success',
-		icon: 'i-ph-check',
-	})
-}
+const copyName = () =>
+	copyText(
+		tableName.value,
+		t('dms_database.inspector.copied', { name: tableName.value }),
+	)
 </script>
 
 <template>

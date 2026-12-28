@@ -57,8 +57,6 @@ function isStagedQuery(value: unknown): value is StagedQuery {
 	)
 }
 
-const TRAILING_SEMICOLONS = /[;\s]+$/
-
 export function prepareQueryPayload(
 	editorText: string,
 	summaries: SchemaSummary[],
@@ -68,10 +66,7 @@ export function prepareQueryPayload(
 		throw new Error('Query is empty')
 	}
 
-	const result = interpretQuery(
-		editorText.replace(TRAILING_SEMICOLONS, ''),
-		buildSchemasMap(summaries),
-	)
+	const result = interpretQuery(editorText, buildSchemasMap(summaries))
 	if (!IsStagedObject(result)) {
 		throw new TypeError(
 			'Query must evaluate to a staged object (e.g. schemas.<id>.instance().table("...").slice(0, 10))',

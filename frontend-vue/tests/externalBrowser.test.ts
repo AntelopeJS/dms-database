@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { provideReadOnlyReason } from '../app/build/data/readOnlyReason'
 import {
 	browserMount,
@@ -17,6 +17,8 @@ import {
 	connectionsState,
 } from './fixtures/connections'
 import type { DatabaseConnection } from '../app/build/composables/useDatabaseConnections'
+import { useDataBrowserTabs } from '../app/build/composables/useDataBrowserTabs'
+import { inertia } from './fixtures/inertia'
 import DataBrowserSidebar from '../app/components/DataBrowserSidebar.vue'
 import DataGrid from '../app/components/DataGrid.vue'
 import TableInspector from '../app/components/TableInspector.vue'
@@ -137,6 +139,26 @@ describe('data browser sidebar', () => {
 		await new Promise((resolve) => setTimeout(resolve, 0))
 		return page
 	}
+
+	it.each([
+		{ schemas: 'loading', loading: true, error: false },
+		{ schemas: 'failed', loading: false, error: true },
+	])(
+		'does not say a linked schema has no table while the schemas are $schemas',
+		async ({ loading, error }) => {
+			inertia.page.url = '/modules/database/data?schema=shop&table=orders'
+			const Page = defineComponent({
+				setup() {
+					useDataBrowserTabs().openFromRoute()
+					return () => h(DataBrowserSidebar, { schemas: [], loading, error })
+				},
+			})
+			const page = browserMount(Page, connectionsBackend(connectionsState(OWN)))
+			await page.shown
+			await nextTick()
+			expect(page.text()).not.toContain('dms_database.data.scope.no_table')
+		},
+	)
 
 	it('offers the instance picker on the project database', async () => {
 		expect((await sidebar(OWN)).text()).toContain(PICKER)

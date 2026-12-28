@@ -77,9 +77,7 @@ export function refusesEdits(
 }
 
 export function useDatabaseConnections() {
-	const read = useApiData<ConnectionsState>(CONNECTIONS_ENDPOINT, {
-		default: () => EMPTY_STATE,
-	})
+	const read = useApiData<ConnectionsState>(CONNECTIONS_ENDPOINT)
 	const { $authFetch } = useAuthFetch()
 	const presenter = useApiErrorPresenter()
 
@@ -178,7 +176,8 @@ export function useDatabaseConnections() {
 		/**
 		 * Settles once the first read is in, at once when the connections were
 		 * read before: a page awaiting it does not fetch for a selection it
-		 * does not know yet.
+		 * does not know yet. The read takes no default: with one, a page that
+		 * joins a read another component started would not wait for it.
 		 */
 		ready: read.then(() => undefined),
 	}

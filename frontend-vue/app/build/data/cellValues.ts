@@ -6,12 +6,9 @@ import {
 	isText,
 } from '../utils/values'
 
-/** A cell value that is not structured. */
-type CellScalar = string | number | boolean | null | undefined
-
 type DraftResult =
-	| { ok: true; value: CellScalar; unchanged: boolean }
-	| { ok: false; reason: 'number' | 'boolean' | 'date' }
+	| { ok: true; value: CellValue; unchanged: boolean }
+	| { ok: false; reason: 'number' | 'boolean' | 'date' | 'json' }
 
 type Parser = (text: string) => DraftResult
 
@@ -29,7 +26,7 @@ const ESCAPED_NULL = /^\\+null$/
 const DATE_DRAFT =
 	/^(\d{4})-(\d{2})-(\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/i
 
-function parsed(value: CellScalar): DraftResult {
+function parsed(value: CellValue): DraftResult {
 	return { ok: true, value, unchanged: false }
 }
 
@@ -56,6 +53,11 @@ function parseDate(text: string): DraftResult {
 	return parsed(new Date(time).toISOString())
 }
 
+function parseStructured(text: string): DraftResult {
+	const result = parseJsonDraft(text)
+	return result.ok ? parsed(result.value) : { ok: false, reason: 'json' }
+}
+
 const PARSERS = new Map<string, Parser>([
 	[
 		'number',
@@ -77,6 +79,8 @@ const PARSERS = new Map<string, Parser>([
 		},
 	],
 	['date', parseDate],
+	['object', parseStructured],
+	['array', parseStructured],
 ])
 
 function isEmpty(value: CellValue): value is null | undefined {
@@ -100,8 +104,10 @@ function sampledType(value: CellValue): string {
  * The value a draft stands for, given the cell's current value and column
  * type. The stored type is kept, and a column whose cell is empty falls back
  * to the type sampled for it, so filling an empty cell of a number column
- * stores a number. A date column takes a date whatever its cell holds, as
- * dates travel as ISO text. Leaving an empty cell empty is not an edit.
+ * stores a number, and filling one of an object or list column takes JSON. A
+ * date column takes a date whatever its cell holds, as dates travel as ISO
+ * text. Leaving a text as the editor opened it, or an empty cell empty, is not
+ * an edit.
  *
  * "null" empties a cell, whatever its type. The text "null" itself is typed
  * escaped, "\null" (and "\\null" for "\null"): an editor opens a cell holding
@@ -114,6 +120,8 @@ export function parseDraft(
 ): DraftResult {
 	if (draft === true || draft === false)
 		return { ok: true, value: draft, unchanged: draft === before }
+	if (isText(before) && draft === draftText(before))
+		return { ok: true, value: before, unchanged: true }
 	if (draft.trim() === NULL_DRAFT)
 		return { ok: true, value: null, unchanged: isEmpty(before) }
 	if (isEmpty(before) && draft === '')
@@ -132,7 +140,7 @@ export function parseDraft(
 		unchanged:
 			!isEmpty(before) &&
 			!isStructured(before) &&
-			String(before) === String(result.value),
+			cellText(before) === cellText(result.value),
 	}
 }
 

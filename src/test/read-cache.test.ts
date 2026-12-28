@@ -1,11 +1,13 @@
 import { strict as assert } from "node:assert";
+import { mock } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Schema } from "@antelopejs/interface-database";
+import { Query, Schema } from "@antelopejs/interface-database";
 import { OWN_DATABASE } from "../service/database";
 import { getStorageStats } from "../service/health";
 import {
   getTableElementCount,
   listSchemaSummaries,
+  listSchemaSummariesWithStats,
 } from "../service/introspect";
 import { listSchemaCards } from "../service/overview";
 import { listRowReferences } from "../service/references";
@@ -92,5 +94,23 @@ describe("[integration] a table two requests describe at the same time", () => {
       await listRowReferences(db, "shared-reads", "events", row, undefined);
     });
     assert.equal(reads, 1);
+  });
+
+  it("is counted again after a count that failed, on its own and in the figures of its schema", async () => {
+    const db = databaseNamed("failed-counts");
+    const figures = async () => {
+      const [summary] = await listSchemaSummariesWithStats(db);
+      const rows = await getTableElementCount(db, "shared-reads", "events");
+      return { rows, total: summary?.stats.elementCount };
+    };
+    const refused = mock.method(Query.prototype, "run", () =>
+      Promise.reject(new Error("connection closed")),
+    );
+    try {
+      assert.deepEqual(await figures(), { rows: 0, total: 0 });
+    } finally {
+      refused.mock.restore();
+    }
+    assert.deepEqual(await figures(), { rows: 1, total: 1 });
   });
 });

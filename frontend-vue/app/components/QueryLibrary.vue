@@ -181,7 +181,7 @@ function initials(name?: string): string {
 						role="button"
 						tabindex="0"
 						@click="emit('open-history', entry)"
-						@keydown.enter.self="emit('open-history', entry)"
+						@keydown.enter.space.self.prevent="emit('open-history', entry)"
 					>
 						<span
 							class="rounded-pill mt-1.5 size-2"
@@ -239,7 +239,7 @@ function initials(name?: string): string {
 					role="button"
 					tabindex="0"
 					@click="emit('open-saved', query)"
-					@keydown.enter.self="emit('open-saved', query)"
+					@keydown.enter.space.self.prevent="emit('open-saved', query)"
 				>
 					<div class="flex items-center gap-2">
 						<span class="text-highlighted text-md truncate font-medium">

@@ -2,13 +2,13 @@ import { check, db, list, pick } from "../database.mjs";
 
 /** @typedef {import("../database.mjs").Ctx} Ctx */
 
-/** The introduction's path: check the connection, find a table, read its rows, run a query. */
+/** The introduction's path: check the connection, find a table, read its rows. */
 export const journeys = [
   {
     id: "smoke",
     tag: "@smoke",
-    title: "the owner reads a healthy connection on the Overview, finds shop.products in Schemas, reads its six rows in the Data browser and runs a query on it in the Query console",
-    entryPoint: "/modules/database/overview, /schemas, /data, /query",
+    title: "the owner reads a healthy connection on the Overview, finds shop.products in Schemas and reads its six rows in the Data browser",
+    entryPoint: "/modules/database/overview, /schemas, /data",
     async run(/** @type {Ctx} */ ctx) {
       const health = await db(ctx, "health", "GET", "/health");
       await ctx.verify("the API reports a healthy connection", [check("status ok with a probe latency", pick(health.body, "status") === "ok" && Number.isFinite(pick(health.body, "latencyMs")), health.body)], { critical: true });

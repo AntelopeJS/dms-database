@@ -462,16 +462,21 @@ export async function listSchemaInstances(
   schema: Pick<Schema, "listInstances">,
 ): Promise<string[]> {
   if (!hasInstances(db)) return [];
-  try {
-    const named = await schema.listInstances().run();
-    if (!Array.isArray(named)) return [];
-    return named.filter((v): v is string => typeof v === "string");
-  } catch {
-    return [];
-  }
+  return readInstances(schema).catch(() => []);
 }
 
-/** Rows of a table in one instance, the default one when none is named. */
+async function readInstances(
+  schema: Pick<Schema, "listInstances">,
+): Promise<string[]> {
+  const named: unknown = await schema.listInstances().run();
+  if (!Array.isArray(named)) return [];
+  return named.filter((v): v is string => typeof v === "string");
+}
+
+/**
+ * Rows of a table in one instance, the default one when none is named. A count
+ * that fails reads as 0 and is not kept: the next request counts again.
+ */
 export async function getTableElementCount(
   db: Database,
   schemaId: string,
@@ -480,10 +485,11 @@ export async function getTableElementCount(
 ): Promise<number> {
   const schema = db.schemas().get(schemaId);
   if (!schema) return 0;
-  return tableCountCache.read(
-    tableCountKey(db, schemaId, tableName, instance),
-    () => countTableRows(schema, tableName, instance).catch(() => 0),
-  );
+  return tableCountCache
+    .read(tableCountKey(db, schemaId, tableName, instance), () =>
+      countTableRows(schema, tableName, instance),
+    )
+    .catch(() => 0);
 }
 
 /**
@@ -508,7 +514,13 @@ interface SchemaInsights {
   instances: string[];
 }
 
-async function computeInsights(
+const instancesCache = new ReadCache<string[]>(STATS_TTL_MS, SHARED_READ_MS);
+
+/**
+ * The figures of a schema, from counts and instances that are each kept for a
+ * while: one that failed is read again by the next request.
+ */
+async function getInsights(
   db: Database,
   id: string,
   schema: Schema,
@@ -516,7 +528,11 @@ async function computeInsights(
   const tableNames = Object.keys(schema.definition);
   const [counts, instances] = await Promise.all([
     Promise.all(tableNames.map((name) => getTableElementCount(db, id, name))),
-    listSchemaInstances(db, schema),
+    hasInstances(db)
+      ? instancesCache
+          .read(cacheKey(db, id), () => readInstances(schema))
+          .catch(() => [])
+      : [],
   ]);
   return {
     stats: {
@@ -526,21 +542,6 @@ async function computeInsights(
     },
     instances,
   };
-}
-
-const insightsCache = new ReadCache<SchemaInsights>(
-  STATS_TTL_MS,
-  SHARED_READ_MS,
-);
-
-function getInsights(
-  db: Database,
-  id: string,
-  schema: Schema,
-): Promise<SchemaInsights> {
-  return insightsCache.read(cacheKey(db, id), () =>
-    computeInsights(db, id, schema),
-  );
 }
 
 /** The schemas of the DMS, its modules and the event store. */

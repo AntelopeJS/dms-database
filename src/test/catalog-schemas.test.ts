@@ -179,7 +179,7 @@ describe("defining a connection's catalog schemas on its binding", () => {
       fakeCatalog(new Error("outside development")),
       run,
     );
-    assert.equal(outcome, "settled");
+    assert.equal(outcome, "refused");
     assert.equal(definitions.size, 0);
   });
 
@@ -196,6 +196,31 @@ describe("defining a connection's catalog schemas on its binding", () => {
     await ensureCatalogSchemas("ensure-test", define);
     await ensureCatalogSchemas("ensure-test", define);
     assert.equal(calls, 2);
+  });
+
+  it("asks a catalog that refused at once again after a while, as a database that came back needs, and not on every request", async () => {
+    mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    try {
+      const { registry, definitions } = fakeRegistry();
+      let calls = 0;
+      let catalog = fakeCatalog(new Error("connection refused"));
+      const request = () =>
+        ensureCatalogSchemas("refused-early", () => {
+          calls += 1;
+          return defineCatalogSchemas("refused-early", registry, catalog, run);
+        });
+      await request();
+      catalog = fakeCatalog([ORDERS]);
+      mock.timers.tick(29_000);
+      await request();
+      assert.equal(calls, 1);
+      mock.timers.tick(1_000);
+      await request();
+      assert.equal(calls, 2);
+      assert.deepEqual([...definitions.keys()], ["public"]);
+    } finally {
+      mock.timers.reset();
+    }
   });
 });
 

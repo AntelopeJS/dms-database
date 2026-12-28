@@ -199,6 +199,9 @@ export interface ConfirmRequest {
 export interface DrawerComponentOptions {
 	readOnly?: boolean
 	showReferences?: boolean
+	row?: Record<string, MountValue>
+	onStage?: (rowId: string, field: string, value: MountValue) => void
+	onReview?: () => Promise<void>
 }
 
 /** The confirmation dialogs the mounted components opened, in order. */
@@ -214,12 +217,15 @@ vi.stubGlobal('useConfirm', () => ({
 		return confirmationAnswer
 	},
 }))
-/** The options of each drawer the mounted components opened, in order. */
+/** The options of each drawer the mounted components opened, in order, as last patched. */
 export const drawers: { componentOptions?: DrawerComponentOptions }[] = []
 vi.stubGlobal('useDrawer', () => ({
 	open: (options: { componentOptions?: DrawerComponentOptions }) => {
 		drawers.push(options)
-		return { result: new Promise(noop), patch: noop }
+		return {
+			result: new Promise(noop),
+			patch: (next: (typeof drawers)[number]) => Object.assign(options, next),
+		}
 	},
 }))
 vi.stubGlobal('resolveDmsComponent', engine.resolveDmsComponent)

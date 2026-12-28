@@ -65,6 +65,19 @@ function backendFor(selected: DatabaseConnection, edit: Backend): Backend {
 	return (read) => (read.url === EDIT_URL ? edit(read) : connections(read))
 }
 
+it.each([
+	{ selected: OWN, scope: 'public.orders @dms_database.data.scope.default' },
+	{ selected: WAREHOUSE, scope: 'public.orders' },
+])(
+	'reviews a save to $selected.id as written to $scope, as an external database has no instances',
+	async ({ selected, scope }) => {
+		await saveAnEdit(backendFor(selected, () => ({ _id: '1' })))
+		expect(confirmations[0]?.description).toBe(
+			`dms_database.data.save.description ${scope}`,
+		)
+	},
+)
+
 const edits = (reads: BackendRead[]) =>
 	reads.filter((read) => read.url === EDIT_URL)
 

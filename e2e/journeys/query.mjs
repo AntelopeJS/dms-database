@@ -165,7 +165,7 @@ export const journeys = [
     title: "a run returns at most 1,000 rows: exactly 1,000 are all shown, 1,001 are cut with the total named, and the JSON view and the CSV export hold the 1,000 returned rows",
     entryPoint: "/modules/database/query, metrics.readings (1,250 rows)",
     knownFailures: {
-      "a header and 1,000 rows": "open question: the CSV puts the _instance tag second on @antelopejs/mongodb 1.8.6, and no doc page fixes the order",
+      "the header": "open question: the CSV puts the _instance tag second on @antelopejs/mongodb 1.8.6, and no doc page fixes the order",
       "the first and the last row": "open question: the CSV puts the _instance tag second on @antelopejs/mongodb 1.8.6, and no doc page fixes the order",
     },
     async run(/** @type {Ctx} */ ctx) {
@@ -183,7 +183,8 @@ export const journeys = [
       const csv = await exportCsv(tab);
       const lines = csv.text.trim().split("\n");
       await ctx.verify("the CSV export", [
-        check("a header and 1,000 rows", lines.length === 1001 && lines[0] === "_id,seq,band,value,_instance", [lines.length, lines[0]]),
+        check("a header and 1,000 rows, r_0001 to r_1000", lines.length === 1001 && lines[1]?.startsWith("r_0001,") === true && lines.at(-1)?.startsWith("r_1000,") === true, [lines.length, lines[1], lines.at(-1)]),
+        check("the header", lines[0] === "_id,seq,band,value,_instance", lines[0]),
         check("the first and the last row", lines[1] === "r_0001,1,band-1,0," && lines.at(-1) === "r_1000,1000,band-5,24,", [lines[1], lines.at(-1)]),
         check("a .csv file", csv.name.endsWith(".csv"), csv.name),
       ]);

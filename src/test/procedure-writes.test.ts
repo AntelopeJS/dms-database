@@ -49,6 +49,16 @@ describe("the procedure write registry", () => {
     assert.equal(writes.attribute(WATCH, ROWS, 1_001), undefined);
   });
 
+  it("forgets the writes whose settle window passed when another write begins, on a node where no watch reads", () => {
+    const writes = new ProcedureWriteRegistry(1_000);
+    const ended = writes.begin(ORIGIN, ROWS, 0);
+    writes.settle(ended, 5, 0);
+    const running = writes.begin(ORIGIN, { ...ROWS, table: "items" }, 1_001);
+    assert.equal(writes.attribute(WATCH, ROWS, 1_000), undefined);
+    writes.settle(running, 1, 1_001);
+    assert.ok(writes.attribute(WATCH, { ...ROWS, table: "items" }, 1_002));
+  });
+
   it("attributes any number of changes in the window when the write did not say how many rows it changed", () => {
     const writes = new ProcedureWriteRegistry(1_000);
     const id = writes.begin(ORIGIN, ROWS);
