@@ -1,4 +1,4 @@
-import { type Db, MongoClient } from "mongodb";
+import { type Db, type Document, type Filter, MongoClient } from "mongodb";
 
 /** The database the harness's `mongodb` module stores the module's own tables in. */
 export const OWN_DATABASE_NAME = "dms-database-test";
@@ -28,11 +28,13 @@ export async function withOwnDatabase<T>(
 
 /**
  * How many operations `work` sends to the own database's collections whose
- * name matches, counted by MongoDB's profiler.
+ * name matches, counted by MongoDB's profiler; `only` narrows them by their
+ * profile, such as by the rows each sent.
  */
 export async function readsOf(
   collections: RegExp,
   work: () => Promise<void>,
+  only: Filter<Document> = {},
 ): Promise<number> {
   return withOwnDatabase(async (own) => {
     await own.command({ profile: 0 });
@@ -43,6 +45,8 @@ export async function readsOf(
     } finally {
       await own.command({ profile: 0 });
     }
-    return own.collection("system.profile").countDocuments({ ns: collections });
+    return own
+      .collection("system.profile")
+      .countDocuments({ ...only, ns: collections });
   });
 }
