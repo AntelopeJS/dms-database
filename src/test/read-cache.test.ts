@@ -1,7 +1,11 @@
 import { strict as assert } from "node:assert";
 import { mock } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
-import { Query, Schema } from "@antelopejs/interface-database";
+import {
+  Query,
+  Schema,
+  type SchemaDefinition,
+} from "@antelopejs/interface-database";
 import { OWN_DATABASE } from "../service/database";
 import { getStorageStats } from "../service/health";
 import {
@@ -112,5 +116,62 @@ describe("[integration] a table two requests describe at the same time", () => {
       refused.mock.restore();
     }
     assert.deepEqual(await figures(), { rows: 1, total: 1 });
+  });
+});
+
+describe("[integration] the totals of a database of many schemas", () => {
+  const original = Object.getOwnPropertyDescriptor(Query.prototype, "run");
+  assert.ok(original);
+  let running = 0;
+  let most = 0;
+
+  before(() => {
+    Query.prototype.run = async function () {
+      running += 1;
+      most = Math.max(most, running);
+      await sleep(SHORT_MS);
+      running -= 1;
+      return 0;
+    };
+  });
+
+  after(() => Object.defineProperty(Query.prototype, "run", original));
+
+  const tablesOf = (count: number) =>
+    Array.from({ length: count }, (_, index) => `t${index}`);
+
+  async function totals(connection: string, sizes: number[]) {
+    const schemas = new Map(
+      sizes.map((size, at) => {
+        const id = `${connection}-${at}`;
+        const definition: SchemaDefinition = {};
+        for (const name of tablesOf(size))
+          definition[name] = { fields: { _id: "string" }, indexes: {} };
+        return [id, new Schema(id, definition)];
+      }),
+    );
+    most = 0;
+    const { storage } = await getStorageStats({
+      ...OWN_DATABASE,
+      connection,
+      schemas: () => schemas,
+    });
+    return {
+      most,
+      listed: storage.map(({ schema, table }) => `${schema}.${table}`),
+    };
+  }
+
+  it("count 20 tables at once across schemas, which one schema after another or every table at once gets wrong, listed as declared", async () => {
+    assert.deepEqual(await totals("small-schemas", [15, 15, 15]), {
+      most: 20,
+      listed: [0, 1, 2].flatMap((at) =>
+        tablesOf(15).map((name) => `small-schemas-${at}.${name}`),
+      ),
+    });
+  });
+
+  it("count a schema of more tables at once, which a limit of 20 on every database slows down", async () => {
+    assert.equal((await totals("large-schema", [30, 5])).most, 30);
   });
 });

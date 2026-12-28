@@ -60,6 +60,8 @@ interface StorageAggregate {
 
 /** The longest the health probe waits, in milliseconds. */
 const PROBE_DEADLINE_MS = 3_000;
+/** The most tables the totals count at once, or as many as the largest schema has. */
+const COUNTS_AT_ONCE = 20;
 const PROBE_OK = "ok";
 const PROBE_REFUSED = "refused";
 
@@ -121,28 +123,42 @@ async function aggregateStorage(
   db: Database,
   schemas: SchemaDeclaration[],
 ): Promise<StorageAggregate> {
-  let tableCount = 0;
+  const declared = schemas.flatMap(({ id, tables }) =>
+    tables.map((table) => ({ schema: id, table })),
+  );
+  const atOnce = Math.max(
+    COUNTS_AT_ONCE,
+    ...schemas.map(({ tables }) => tables.length),
+  );
   let indexCount = 0;
   let relationCount = 0;
   let totalRows = 0;
   const storage: StorageEntry[] = [];
 
-  for (const { id, tables } of schemas) {
-    tableCount += tables.length;
+  for (let start = 0; start < declared.length; start += atOnce) {
+    const batch = declared.slice(start, start + atOnce);
     const counts = await Promise.all(
-      tables.map((table) => getTableElementCount(db, id, table.name)),
+      batch.map(({ schema, table }) =>
+        getTableElementCount(db, schema, table.name),
+      ),
     );
-    tables.forEach((table, idx) => {
+    batch.forEach(({ schema, table }, idx) => {
       const rows = counts[idx] ?? 0;
       totalRows += rows;
       indexCount += Object.keys(table.indexes ?? {}).length;
       relationCount += table.relations.length;
-      storage.push({ schema: id, table: table.name, rows });
+      storage.push({ schema, table: table.name, rows });
     });
   }
 
   storage.sort((a, b) => b.rows - a.rows);
-  return { tableCount, relationCount, indexCount, totalRows, storage };
+  return {
+    tableCount: declared.length,
+    relationCount,
+    indexCount,
+    totalRows,
+    storage,
+  };
 }
 
 /**
