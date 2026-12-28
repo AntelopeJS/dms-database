@@ -10,11 +10,10 @@ export class QueryHistoryModel extends BasicDataModel(
   QueryHistoryRow,
   queryHistoryTableName,
 ) {
-  async addAndPrune(entry: Omit<QueryHistoryRow, "_id">): Promise<void> {
-    await this.insert(entry);
-
+  /** Deletes the runs of one user older than their newest {@link MAX_HISTORY_PER_USER}. */
+  async prune(userId: string): Promise<void> {
     const overflow = await this.table
-      .filter((d) => d.key("userId").eq(entry.userId))
+      .filter((d) => d.key("userId").eq(userId))
       .orderBy("executedAt", "desc")
       .slice(MAX_HISTORY_PER_USER)
       .run();
