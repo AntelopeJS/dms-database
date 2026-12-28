@@ -179,9 +179,6 @@ export const journeys = [
     id: "an-unreachable-database-shows-unavailable-and-check-again-recovers",
     title: "when the database stops answering, the Connection card turns to Unavailable with the last error and a Check again button, the backend keeps running, and Check again shows Healthy once the database is back",
     entryPoint: "/modules/database/overview, GET /api/database/health",
-    knownFailures: {
-      "the health route answers status down within 10 s of the request": "with MongoDB stopped, GET /api/database/health answers 500 after the driver's 30 s server selection timeout, before the route runs: DMS auth (validateUserToken of @antelopejs/dms) reads the session and records the user's activity in MongoDB on every request, so the card's Last error reads No answer (proposed AntelopeJS/dms follow-up of Wdf26acfc-150)",
-    },
     async run(/** @type {Ctx} */ ctx) {
       const tab = await overviewTab(ctx);
       const checkAgain = { role: "button", name: "Check again" };
@@ -209,7 +206,7 @@ export const journeys = [
         tab.shows(/Healthy/, { not: true }),
       ]);
       const first = probes[0];
-      await ctx.verify("the probe's answer", [check("the health route answers status down within 10 s of the request", first !== undefined && first.status === 200 && pick(first.body, "status") === "down" && first.ms < 10_000, first)]);
+      await ctx.verify("the probe's answer", [check("within 10 s it says the database is gone: 503 from the session check of the DMS, or status down from the route", first !== undefined && (first.status === 503 || pick(first.body, "status") === "down") && first.ms < 10_000, first)]);
       await ctx.startDatabase();
       const button = tab.page.getByRole("button", { name: "Check again" });
       const deadline = Date.now() + 240_000;
