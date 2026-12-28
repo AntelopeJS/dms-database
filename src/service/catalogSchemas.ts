@@ -27,6 +27,9 @@ const CATALOG_SCHEMA = Symbol.for("@antelopejs/dms-database/catalog-schema");
 /** The longest a request waits for a catalog's relations, in milliseconds. */
 const CATALOG_SCHEMAS_DEADLINE_MS = 5_000;
 
+/** The longest a description runs before a request may start another, in milliseconds. */
+const DESCRIPTION_DEADLINE_MS = 600_000;
+
 /** A schema a binding lists, as far as this module reads it. */
 export interface ListedSchema {
   readonly id: string;
@@ -127,7 +130,8 @@ type Outcome = "settled" | "retry";
  * @param registry The binding's `Schema` export
  * @param catalog The connection's catalog
  * @param define Runs a definition as this module, which then owns it
- * @returns `"retry"` when the catalog did not answer in time
+ * @returns `"retry"` when the catalog did not answer in time, or refused later
+ *   than a request waits for it
  */
 export async function defineCatalogSchemas(
   connection: string,
@@ -135,15 +139,17 @@ export async function defineCatalogSchemas(
   catalog: RelationCatalog,
   define: (work: () => void) => void,
 ): Promise<Outcome> {
+  const startedAt = Date.now();
   const described = await withDeadline(
     describeAll(catalog).catch((error: unknown) => {
       Logging.Warn(
         `[dms-database] the catalog of ${connection} lists no relation to browse`,
         error,
       );
-      return [];
+      const late = Date.now() - startedAt >= CATALOG_SCHEMAS_DEADLINE_MS;
+      return late ? TIMED_OUT : [];
     }),
-    CATALOG_SCHEMAS_DEADLINE_MS,
+    DESCRIPTION_DEADLINE_MS,
   );
   if (described === TIMED_OUT) return "retry";
   const definitions = catalogDefinitions(described, moduleSchemas(registry));
@@ -160,17 +166,22 @@ const settled = new Map<string, Promise<Outcome>>();
 
 /**
  * {@link defineCatalogSchemas} once per connection and module generation;
- * again on the next request when the catalog did not answer in time.
+ * again on the next request when the catalog did not answer in time. A request
+ * waits at most {@link CATALOG_SCHEMAS_DEADLINE_MS}: the description goes on
+ * without it, and a later request finds the schemas it defined.
  */
 export async function ensureCatalogSchemas(
   connection: string,
   define: () => Promise<Outcome>,
 ): Promise<void> {
-  const pending = settled.get(connection) ?? define();
-  settled.set(connection, pending);
-  const outcome = await pending.catch((error: unknown) => {
-    settled.delete(connection);
-    throw error;
-  });
-  if (outcome === "retry") settled.delete(connection);
+  let pending = settled.get(connection);
+  if (!pending) {
+    pending = define();
+    settled.set(connection, pending);
+    const forget = () => settled.delete(connection);
+    pending.then((outcome) => {
+      if (outcome === "retry") forget();
+    }, forget);
+  }
+  await withDeadline(pending, CATALOG_SCHEMAS_DEADLINE_MS);
 }
