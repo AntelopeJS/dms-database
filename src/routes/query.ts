@@ -28,6 +28,7 @@ import {
   describeUnknownTarget,
   type DryRunResult,
   dryRun,
+  storedQueryTarget,
 } from "../service/queryInspection";
 import {
   decodeQuery,
@@ -40,6 +41,8 @@ import { REFUSALS, queryDiagnostic, refuse } from "../service/refusals";
 import type {
   ExecuteResult,
   HistoryEntry,
+  HistoryRun,
+  ListedRun,
   QueryLanguage,
   SavedQuery,
 } from "../service/types";
@@ -161,11 +164,10 @@ async function ownerNames(userIds: string[]): Promise<Map<string, string>> {
   );
 }
 
-function toHistoryWire(row: QueryHistoryRow): HistoryEntry {
-  const entry: HistoryEntry = {
+function toRunWire(row: QueryHistoryRow): HistoryRun {
+  const run: HistoryRun = {
     id: row._id,
     userId: row.userId,
-    query: row.query,
     source: row.source,
     language: row.language,
     executedAt:
@@ -177,8 +179,8 @@ function toHistoryWire(row: QueryHistoryRow): HistoryEntry {
     status: row.status ?? "ok",
     mutation: row.mutation ?? false,
   };
-  if (row.error) entry.error = row.error;
-  return entry;
+  if (row.error) run.error = row.error;
+  return run;
 }
 
 interface ExecuteBodyParsed {
@@ -403,7 +405,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
       row !== undefined && row.userId === user._id,
       REFUSALS.historyEntryNotFound,
     );
-    return toHistoryWire(row);
+    return { ...toRunWire(row), query: row.query };
   }
 
   @Get("/history")
@@ -411,7 +413,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
     @AuthRawUser() user: User,
     @Parameter("limit", "query") limitRaw: unknown,
     @Parameter("offset", "query") offsetRaw: unknown,
-  ): Promise<PaginatedResult<HistoryEntry>> {
+  ): Promise<PaginatedResult<ListedRun>> {
     const limit = clamp(
       parseInteger(
         isString(limitRaw) ? limitRaw : undefined,
@@ -432,7 +434,10 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
       offset,
     );
     return {
-      items: items.map((r) => toHistoryWire(r)),
+      items: items.map((row) => ({
+        ...toRunWire(row),
+        target: storedQueryTarget(row.query),
+      })),
       total,
     };
   }

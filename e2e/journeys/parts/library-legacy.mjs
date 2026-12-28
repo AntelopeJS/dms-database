@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { check, runQuery, tableQuery, text, pick } from "../../database.mjs";
+import { check, db, runQuery, tableQuery, text, pick } from "../../database.mjs";
 import { flat, openConsole } from "./console.mjs";
 import { SLICE, TAGS_SOURCE, history } from "./library-kit.mjs";
 
@@ -98,12 +98,13 @@ export const legacyJourneys = [
     async run(/** @type {Ctx} */ ctx) {
       await runQuery(ctx, NEWER_SOURCE, tableQuery("demo", "tags", [SLICE(2)]));
       const written = (await history(ctx)).items[0];
+      const alone = await db(ctx, "my run", "GET", `/query/history/${text(written, "id")}`);
       const stored = await ctx.database("write a row as an older release stored it", async (database) => {
         const runs = await historyCollection(database);
         const row = {
           _id: randomUUID(),
           userId: text(written, "userId"),
-          query: pick(written, "query"),
+          query: pick(alone.body, "query"),
           source: LEGACY_SOURCE,
           language: text(written, "language"),
           durationMs: 7,

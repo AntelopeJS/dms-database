@@ -108,13 +108,12 @@ export function targetFromSource(source: string): QueryTarget {
 	}
 }
 
-/** Where a past run pointed: its encoded query, else its text. */
+/** Where a past run pointed: what the server read in its query, else what its text names. */
 export function runTarget(run: {
-	query?: EncodedQuery | null
+	target?: QueryTarget
 	source: string
 }): QueryTarget {
-	const encoded = readQueryTarget(run.query ?? null)
-	return encoded.schema ? encoded : targetFromSource(run.source)
+	return run.target?.schema ? run.target : targetFromSource(run.source)
 }
 
 /**

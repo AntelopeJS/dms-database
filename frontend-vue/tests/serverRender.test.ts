@@ -69,7 +69,7 @@ function backend({ url, query }: BackendRead): BackendAnswer {
 					{
 						id: 'run-1',
 						userId: 'me',
-						query: {},
+						target: { schema: 'shop', instance: 'eu', table: 'orders' },
 						source: 'db.schema("shop").table("orders")',
 						language: 'aql',
 						executedAt: '2026-10-14T08:00:00.000Z',
@@ -192,6 +192,7 @@ describe('server render: every read is handed to the browser', () => {
 		expect(page.html).toContain(
 			'db.schema(&quot;shop&quot;).table(&quot;orders&quot;)',
 		)
+		expect(page.html).toContain('shop.orders @eu')
 	})
 
 	it('diagram: no layout or notes, which only the browser draws', async () => {

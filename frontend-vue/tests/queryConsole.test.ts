@@ -191,18 +191,12 @@ describe('query targets', () => {
 	it('names where a past run pointed, failed ones included', () => {
 		expect(
 			runTarget({
-				query: {
-					stages: [
-						{ stage: 'schema', options: { id: 'shop' } },
-						{ stage: 'instance', options: { id: 'eu' } },
-						{ stage: 'table', options: { id: 'orders' } },
-					],
-				},
+				target: { schema: 'shop', instance: 'eu', table: 'orders' },
 				source: 'whatever',
 			}),
 		).toEqual({ schema: 'shop', instance: 'eu', table: 'orders' })
 		expect(
-			runTarget({ query: {}, source: 'schemas.demo.instance().table("tags"' }),
+			runTarget({ target: {}, source: 'schemas.demo.instance().table("tags"' }),
 		).toEqual({ schema: 'demo', instance: '', table: undefined })
 	})
 

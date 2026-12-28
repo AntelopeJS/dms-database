@@ -8,9 +8,11 @@ import {
   StagedObject,
 } from "@antelopejs/interface-database/common";
 import { CROSS_INSTANCE_SENTINEL } from "../types/constants";
+import type { JsonObject } from "../types/json";
 import { isNumber, isObject, isRecord, isString } from "../utils/guards";
 import { OWN_DATABASE } from "./database";
 import { listSchemaInstances } from "./introspect";
+import type { QueryTarget } from "./types";
 
 export type QueryOperation =
   | "read"
@@ -18,13 +20,6 @@ export type QueryOperation =
   | "update"
   | "replace"
   | "delete";
-
-/** Where a query reads or writes, as far as its chain names it. */
-export interface QueryTarget {
-  schema?: string;
-  instance?: string;
-  table?: string;
-}
 
 /** What a mutating query is about to do, measured before it runs. */
 export interface DryRunResult extends QueryTarget {
@@ -92,6 +87,29 @@ export function readQueryTarget(root: StagedObject): QueryTarget {
       ? (instanceLabel(optionId(instanceStage)) ?? "")
       : undefined,
     table: isString(table) ? table : undefined,
+  };
+}
+
+/**
+ * {@link readQueryTarget} of a query as it is stored. Reads the encoded stages
+ * without decoding them, so a run an older release kept, whose query no longer
+ * decodes, still tells where it pointed.
+ */
+export function storedQueryTarget(query: JsonObject | null): QueryTarget {
+  const stages: unknown[] =
+    isRecord(query) && Array.isArray(query.stages) ? query.stages : [];
+  const find = (name: string) =>
+    stages.filter(isRecord).find((stage) => stage.stage === name);
+  const idOf = (name: string) => {
+    const options = find(name)?.options;
+    return isRecord(options) && isString(options.id) ? options.id : undefined;
+  };
+  return {
+    schema: idOf("schema"),
+    instance: find("instance")
+      ? (instanceLabel(idOf("instance")) ?? "")
+      : undefined,
+    table: idOf("table"),
   };
 }
 

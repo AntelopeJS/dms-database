@@ -87,10 +87,17 @@ export interface SavedQuery {
 /** How a query run ended. */
 export type QueryRunStatus = "ok" | "error";
 
-export interface HistoryEntry {
+/** Where a query reads or writes, as far as its chain names it. */
+export interface QueryTarget {
+  schema?: string;
+  /** Empty for the default instance, `*` for every one. */
+  instance?: string;
+  table?: string;
+}
+
+export interface HistoryRun {
   id: string;
   userId: string;
-  query: JsonObject;
   source: string;
   language: QueryLanguage;
   executedAt: string;
@@ -101,6 +108,16 @@ export interface HistoryEntry {
   mutation: boolean;
   /** What the failed run reported. */
   error?: string;
+}
+
+/** A run read alone, with its encoded query. */
+export interface HistoryEntry extends HistoryRun {
+  query: JsonObject;
+}
+
+/** A run of the history list: where it pointed stands for its encoded query, often longer than its text. */
+export interface ListedRun extends HistoryRun {
+  target: QueryTarget;
 }
 
 export interface ExecuteResult {

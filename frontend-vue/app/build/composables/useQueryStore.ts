@@ -1,5 +1,6 @@
 import type { CellValue } from '../utils/values'
 import { HISTORY_KEPT } from '../query/runs'
+import type { QueryTarget } from '../query/target'
 import type { StagedQuery } from './useQueryRuntime'
 
 export type QueryLanguage = 'aql'
@@ -24,7 +25,8 @@ type QueryRunStatus = 'ok' | 'error'
 export interface HistoryEntry {
 	id: string
 	userId: string
-	query: StagedQuery
+	/** Where the query points; only a listed run has it. */
+	target?: QueryTarget
 	source: string
 	language: QueryLanguage
 	executedAt: string
