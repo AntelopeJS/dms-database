@@ -72,9 +72,7 @@ if (locales.length === 0)
   failures.push(`${shown(LOCALES_DIR)}: no locale file found`);
 
 const components = new Set(
-  list(COMPONENTS_DIR, ".vue").map((file) =>
-    file.slice(COMPONENTS_DIR.length + 1),
-  ),
+  list(COMPONENTS_DIR, ".vue").map((file) => basename(file)),
 );
 const named = pages.flatMap(({ file, source }) =>
   [...source.matchAll(/CustomComponent\("DmsDatabase(\w+)"\)/g)].map(

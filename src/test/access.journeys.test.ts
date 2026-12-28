@@ -44,6 +44,7 @@ const READS = [
   "/overview/largest",
   "/overview/recent-queries",
   "/tables/source",
+  `/tables/source/row?id=${SCHEMA}::products`,
   `/tables/instances?schema=${SCHEMA}`,
   `/browse/list?${SELECTION}`,
   `/browse/count?${SELECTION}`,
@@ -56,6 +57,11 @@ const READS = [
   "/query/saved",
   "/query/history",
   "/query/history/none",
+  "/connections",
+  "/connections/selected",
+  "/connections/none/relations",
+  "/connections/none/relations/none",
+  "/connections/none/schemas/none/references",
 ];
 
 /** The source of the run the member sends, which only a run that went through records in the history table. */
@@ -109,6 +115,8 @@ const WRITES: readonly Write[] = [
   ADD_NOTE,
   ["PUT", "/diagram/notes/none", { text: "x" }],
   ["DELETE", "/diagram/notes/none", undefined],
+  ["PUT", "/connections/selected", { connection: "own" }],
+  ["PUT", "/connections/none/access", { access: "read" }],
 ];
 
 /** The status every read and write route answers `session`, keyed by method and path. */

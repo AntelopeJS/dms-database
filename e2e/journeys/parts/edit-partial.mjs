@@ -6,6 +6,8 @@ import { queryDelete } from "./query-wire.mjs";
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
 
+const SAVE_ERROR = /Something went wrong and the action couldn.t be completed\. Try again\./;
+
 /**
  * @param {Ctx} ctx The journey
  * @param {string} table A table of the shop
@@ -110,13 +112,13 @@ const partialWrites = {
     });
     await openReview(tab);
     await tab.click({ role: "button", name: /^Save \d+ changes?$/ });
-    await tab.page.waitForTimeout(2_000);
-    const refused = await dialogText(tab);
+    const refused = await settle(() => dialogText(tab), (content) => SAVE_ERROR.test(content));
     const monitor = await storedRow(ctx, "products", "eu_sku_monitor", "eu");
     await tab.page.unroute("**/api/database/browse/edit**");
     await tab.click({ role: "button", name: "Keep editing" });
     await ctx.verify("nothing written", [
       check("the dialog stays open for a retry, and nothing was written", /Save 1 change to products\?/.test(refused) && monitor.name === "27-inch monitor", [refused, monitor.name]),
+      check("the dialog says the save failed", SAVE_ERROR.test(refused), refused),
       check("the change is still staged", (await reviewLabel(tab)) === "Review and save 1 change", await reviewLabel(tab)),
     ]);
   },

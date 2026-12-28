@@ -40,7 +40,7 @@ type Role = Parameters<Page["getByRole"]>[0];
 
 /**
  * An element found by ARIA role and accessible name, as a user finds it; `within` scopes it to the first match of
- * another one. `level` is accepted and ignored.
+ * another one, and `level` is a heading's.
  */
 export interface Target {
   readonly role: Role;
@@ -78,6 +78,7 @@ function locate(page: Page, target: Target): Locator {
   const found = scope.getByRole(target.role, {
     name: target.name,
     exact: target.exact,
+    level: target.level,
   });
   return target.nth === undefined ? found : found.nth(target.nth);
 }
