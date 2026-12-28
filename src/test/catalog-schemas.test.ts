@@ -1,4 +1,6 @@
 import { strict as assert } from "node:assert";
+import { mock } from "node:test";
+import { setImmediate as settle } from "node:timers/promises";
 import type { SchemaDefinition } from "@antelopejs/interface-database";
 import type {
   ColumnDescription,
@@ -194,5 +196,79 @@ describe("defining a connection's catalog schemas on its binding", () => {
     await ensureCatalogSchemas("ensure-test", define);
     await ensureCatalogSchemas("ensure-test", define);
     assert.equal(calls, 2);
+  });
+});
+
+describe("a catalog slower than a request waits for it", () => {
+  const REQUEST_WAIT_MS = 5_000;
+  let connections = 0;
+
+  beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"] }));
+  afterEach(() => mock.timers.reset());
+
+  function slowConnection() {
+    connections += 1;
+    const connection = `slow-${connections}`;
+    const { registry, definitions } = fakeRegistry();
+    const descriptions: PromiseWithResolvers<RelationDescription[]>[] = [];
+    const catalog: RelationCatalog = {
+      ListRelations: async () => [ORDERS],
+      DescribeRelations: () => {
+        const description = Promise.withResolvers<RelationDescription[]>();
+        descriptions.push(description);
+        return description.promise;
+      },
+    };
+    const pass = async (ms: number) => {
+      await settle();
+      mock.timers.tick(ms);
+      await settle();
+    };
+    return {
+      descriptions,
+      defined: () => [...definitions.keys()],
+      pass,
+      request: async () => {
+        const answer = ensureCatalogSchemas(connection, () =>
+          defineCatalogSchemas(connection, registry, catalog, run),
+        );
+        await pass(REQUEST_WAIT_MS);
+        await answer;
+      },
+    };
+  }
+
+  it("is described once, and a later request finds its schemas", async () => {
+    const { descriptions, defined, request } = slowConnection();
+    await request();
+    assert.deepEqual(defined(), []);
+    await request();
+    assert.equal(descriptions.length, 1);
+    descriptions[0]?.resolve([ORDERS]);
+    await request();
+    assert.deepEqual(defined(), ["public"]);
+    assert.equal(descriptions.length, 1);
+  });
+
+  it("is described again after it refused late, as a database that came back needs", async () => {
+    const { descriptions, defined, pass, request } = slowConnection();
+    await request();
+    await pass(REQUEST_WAIT_MS);
+    descriptions[0]?.reject(new Error("the server went away"));
+    await settle();
+    await request();
+    descriptions[1]?.resolve([ORDERS]);
+    await settle();
+    assert.deepEqual(defined(), ["public"]);
+  });
+
+  it("is described again when a description never ends", async () => {
+    const { descriptions, defined, pass, request } = slowConnection();
+    await request();
+    await pass(600_000);
+    await request();
+    descriptions[1]?.resolve([ORDERS]);
+    await settle();
+    assert.deepEqual(defined(), ["public"]);
   });
 });
