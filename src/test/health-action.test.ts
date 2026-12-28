@@ -3,7 +3,8 @@ import { Schema } from "@antelopejs/interface-database";
 import type { ExecutionCtx } from "@antelopejs/interface-dms-automation";
 import { createHealthAction, healthAction } from "../automation/health";
 import { OWN_DATABASE } from "../service/database";
-import { getStorageStats, probeConnection } from "../service/health";
+import { getStorageStats } from "../service/health";
+import { probeConnection } from "../service/probe";
 import { withOwnDatabase } from "./ownDatabase";
 
 const CTX: ExecutionCtx = {

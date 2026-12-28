@@ -6,7 +6,7 @@ import {
   type Probe,
   type Schedule,
 } from "../automation/connectionStatus";
-import type { ConnectionProbe } from "../service/health";
+import type { ConnectionProbe } from "../service/probe";
 
 type Emitted = Parameters<
   Parameters<typeof connectionStatusTrigger.activate>[1]

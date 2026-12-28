@@ -34,6 +34,7 @@ import type { FieldDescriptor } from "./fieldDescriptor";
 import { ReadCache } from "../utils/readCache";
 import { ownValue } from "../utils/records";
 import { resolveSchemaLabel } from "./schemaLabels";
+import { heardFrom, whileAnswering } from "./silence";
 import type {
   RelationDeclaration,
   SchemaDeclaration,
@@ -198,6 +199,7 @@ function inferFieldType(value: StoredCell): FieldDescriptor | undefined {
 }
 
 async function sampleRows(
+  db: Database,
   schema: Schema,
   tableName: string,
   instance?: InstanceId,
@@ -208,6 +210,7 @@ async function sampleRows(
       .table(tableName)
       .slice(0, FIELD_INFERENCE_SAMPLE_SIZE)
       .run();
+    heardFrom(db);
     return rows;
   } catch {
     return [];
@@ -225,9 +228,9 @@ async function sampleAnyInstance(
   schema: Schema,
   tableName: string,
 ): Promise<unknown[]> {
-  const rows = await sampleRows(schema, tableName);
+  const rows = await sampleRows(db, schema, tableName);
   if (rows.length > 0 || !hasInstances(db)) return rows;
-  return sampleRows(schema, tableName, CROSS_INSTANCE);
+  return sampleRows(db, schema, tableName, CROSS_INSTANCE);
 }
 
 /**
@@ -302,9 +305,10 @@ function inferTableFields({
   schema,
   tableName,
 }: TableRef): Promise<Record<string, FieldDescriptor>> {
-  return fieldsCache.read(cacheKey(db, schemaId, tableName), async () =>
+  const fields = fieldsCache.read(cacheKey(db, schemaId, tableName), async () =>
     inferFromRows(await sampleAnyInstance(db, schema, tableName)),
   );
+  return hasInstances(db) ? fields : whileAnswering(db, fields, {});
 }
 
 function declareTable(
@@ -444,12 +448,14 @@ function tableCountKey(
 }
 
 async function countTableRows(
+  db: Database,
   schema: Schema,
   tableName: string,
   instance?: InstanceId,
 ): Promise<number> {
   const table = schema.instance(instance).table(tableName);
   const total = await table.count().run();
+  heardFrom(db);
   return isFiniteNumber(total) ? total : 0;
 }
 
@@ -485,11 +491,12 @@ export async function getTableElementCount(
 ): Promise<number> {
   const schema = db.schemas().get(schemaId);
   if (!schema) return 0;
-  return tableCountCache
+  const count = tableCountCache
     .read(tableCountKey(db, schemaId, tableName, instance), () =>
-      countTableRows(schema, tableName, instance),
+      countTableRows(db, schema, tableName, instance),
     )
     .catch(() => 0);
+  return hasInstances(db) ? count : whileAnswering(db, count, 0);
 }
 
 /**

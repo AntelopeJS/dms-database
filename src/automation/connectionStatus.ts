@@ -9,7 +9,7 @@ import {
   type ConnectionProbe,
   type ConnectionStatus,
   probeConnection,
-} from "../service/health";
+} from "../service/probe";
 import { resolveConnection } from "../service/rows";
 import {
   isBoolean,
