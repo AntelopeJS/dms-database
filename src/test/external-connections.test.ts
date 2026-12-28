@@ -1,11 +1,15 @@
 import { strict as assert } from "node:assert";
+import { mock } from "node:test";
+import { GetModel } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import {
   internal,
   RegisterConnectionAccessSource,
 } from "@antelopejs/interface-dms/connection-access";
 import { DatabaseConnectionsController } from "../routes/connections";
+import { ConnectionSelectionModel } from "../db";
 import { EXTERNAL_UNSUPPORTED } from "../service/connectionState";
+import { resolveCatalog } from "../service/connections";
 import { REFUSALS } from "../service/refusals";
 import { refusal, refused } from "./refusal";
 
@@ -123,6 +127,44 @@ describe("[integration] external connections: listing and selection", () => {
       await refusal(controller.select(user("selecting-user"), {})),
       refused(REFUSALS.selectionBody),
     );
+  });
+});
+
+describe("[integration] external connections: the selection alone", () => {
+  const owner = user("selection-alone-user");
+  const pick = (connection: string) =>
+    GetModel(ConnectionSelectionModel).select(owner._id, connection);
+
+  after(() => GetModel(ConnectionSelectionModel).clearForUser(owner._id));
+
+  it("is the one the connections name, for a pick that is gone or half registered too, which answering the stored pick gets wrong", async () => {
+    assert.deepEqual(await controller.selected(owner), { selected: "own" });
+    const answers: string[] = [];
+    for (const stored of ["erp", "gone", "shop"]) {
+      await pick(stored);
+      const { selected } = await controller.selected(owner);
+      assert.equal(selected, (await controller.list(owner)).selected);
+      answers.push(selected);
+    }
+    assert.deepEqual(answers, ["erp", "own", "own"]);
+  });
+
+  it("asks no catalog, which an answer cut out of the whole state gets wrong", async () => {
+    await pick("erp");
+    const catalogs = ["erp", "archive"].map((id) => resolveCatalog(id));
+    const asked = catalogs.flatMap((catalog) => [
+      mock.method(catalog, "Info"),
+      mock.method(catalog, "ListRelations"),
+    ]);
+    try {
+      await controller.selected(owner);
+      assert.deepEqual(
+        asked.map((call) => call.mock.callCount()),
+        [0, 0, 0, 0],
+      );
+    } finally {
+      for (const call of asked) call.mock.restore();
+    }
   });
 });
 
