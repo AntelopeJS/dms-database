@@ -30,6 +30,13 @@ const CATALOG_SCHEMAS_DEADLINE_MS = 5_000;
 /** The longest a description runs before a request may start another, in milliseconds. */
 const DESCRIPTION_DEADLINE_MS = 600_000;
 
+/**
+ * How long a catalog that refused at once is taken at its word, in
+ * milliseconds: outside development it always refuses, while a database that
+ * was down comes back.
+ */
+const REFUSAL_KEPT_MS = 30_000;
+
 /** A schema a binding lists, as far as this module reads it. */
 export interface ListedSchema {
   readonly id: string;
@@ -117,8 +124,8 @@ async function describeAll(
   );
 }
 
-/** What defining a connection's catalog schemas came to: done, or worth another try. */
-type Outcome = "settled" | "retry";
+/** What defining a connection's catalog schemas came to: done, refused at once, or worth another try. */
+type Outcome = "settled" | "refused" | "retry";
 
 /**
  * Defines, on an external binding, a schema per native schema its catalog
@@ -130,8 +137,8 @@ type Outcome = "settled" | "retry";
  * @param registry The binding's `Schema` export
  * @param catalog The connection's catalog
  * @param define Runs a definition as this module, which then owns it
- * @returns `"retry"` when the catalog did not answer in time, or refused later
- *   than a request waits for it
+ * @returns `"refused"` when the catalog refused at once, `"retry"` when it did
+ *   not answer in time, or refused later than a request waits for it
  */
 export async function defineCatalogSchemas(
   connection: string,
@@ -147,11 +154,12 @@ export async function defineCatalogSchemas(
         error,
       );
       const late = Date.now() - startedAt >= CATALOG_SCHEMAS_DEADLINE_MS;
-      return late ? TIMED_OUT : [];
+      return late ? TIMED_OUT : undefined;
     }),
     DESCRIPTION_DEADLINE_MS,
   );
   if (described === TIMED_OUT) return "retry";
+  if (described === undefined) return "refused";
   const definitions = catalogDefinitions(described, moduleSchemas(registry));
   define(() => {
     for (const [id, definition] of definitions) {
@@ -166,7 +174,8 @@ const settled = new Map<string, Promise<Outcome>>();
 
 /**
  * {@link defineCatalogSchemas} once per connection and module generation;
- * again on the next request when the catalog did not answer in time. A request
+ * again on the next request when the catalog did not answer in time, and
+ * {@link REFUSAL_KEPT_MS} after it refused at once. A request
  * waits at most {@link CATALOG_SCHEMAS_DEADLINE_MS}: the description goes on
  * without it, and a later request finds the schemas it defined.
  */
@@ -181,6 +190,7 @@ export async function ensureCatalogSchemas(
     const forget = () => settled.delete(connection);
     pending.then((outcome) => {
       if (outcome === "retry") forget();
+      if (outcome === "refused") setTimeout(forget, REFUSAL_KEPT_MS).unref();
     }, forget);
   }
   await withDeadline(pending, CATALOG_SCHEMAS_DEADLINE_MS);

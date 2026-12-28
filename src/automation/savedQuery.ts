@@ -6,11 +6,10 @@ import { untaggedRow } from "../service/jsonRows";
 import {
   affectedRows,
   containsMutation,
-  describeUnknownQueryTarget,
+  describeUnknownTarget,
   dryRun,
   operationOf,
   type QueryOperation,
-  readQueryTarget,
   readWriteTarget,
 } from "../service/queryInspection";
 import {
@@ -106,9 +105,7 @@ function decodeSaved(request: SavedQueryRequest): PreparedQuery {
 
 /** Refuses a query that points at an unknown schema, table or instance. */
 async function assertKnownTarget(query: PreparedQuery): Promise<void> {
-  const unknownTarget = await describeUnknownQueryTarget(
-    readQueryTarget(query.root),
-  );
+  const unknownTarget = await describeUnknownTarget(query.root);
   if (unknownTarget) throw new Error(unknownTarget);
 }
 

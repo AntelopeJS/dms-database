@@ -25,10 +25,9 @@ import {
 import {
   affectedRows,
   containsMutation,
-  describeUnknownQueryTarget,
+  describeUnknownTarget,
   type DryRunResult,
   dryRun,
-  readQueryTarget,
 } from "../service/queryInspection";
 import {
   decodeQuery,
@@ -225,9 +224,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
     const startedAt = Date.now();
     let answer: RunAnswer;
     try {
-      const unknownTarget = await describeUnknownQueryTarget(
-        readQueryTarget(root),
-      );
+      const unknownTarget = await describeUnknownTarget(root);
       if (unknownTarget) throw new Error(unknownTarget);
       answer = await runQuery(root, mutation, MAX_RESULT_ROWS);
     } catch (error) {
@@ -293,9 +290,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
     const query = body?.query;
     refuse(isJsonObject(query), REFUSALS.queryBody);
     const root = decodeRunnable(query);
-    const unknownTarget = await describeUnknownQueryTarget(
-      readQueryTarget(root),
-    );
+    const unknownTarget = await describeUnknownTarget(root);
     if (unknownTarget) throw queryDiagnostic(unknownTarget);
     try {
       return await dryRun(root);
