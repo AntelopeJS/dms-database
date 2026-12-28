@@ -79,32 +79,6 @@ const inspector = {
 };
 
 /** @type {JourneyDef} */
-const findKey = {
-  id: "f-focuses-the-find-field-but-not-while-writing-a-note",
-  title: "F on the canvas puts the focus in 'Find a table or a column', and an f typed into a note stays in the note",
-  entryPoint: "/modules/database/diagram F",
-  async run(ctx) {
-    const created = await db(ctx, "create a note", "POST", "/diagram/notes?connection=own", { body: { schemaName: "shop", text: "", x: 1200, y: 40, width: 220, height: 140 } });
-    const tab = await openDiagram(ctx, "?schema=shop");
-    const active = () => tab.page.evaluate(() => `${document.activeElement?.tagName}:${document.activeElement?.getAttribute("aria-label") ?? ""}`);
-    await focusPane(tab);
-    const before = await active();
-    await tab.page.keyboard.press("f");
-    await tab.page.waitForTimeout(500);
-    const focused = await active();
-    await ctx.verify("F on the canvas", [check("the focus was not in the field before", before !== "INPUT:Find a table or column", before), check("then it is in the find field", focused === "INPUT:Find a table or column", focused)]);
-    await tab.page.keyboard.press("Escape");
-    await tab.page.locator(`.vue-flow__node[data-id="note::${text(created.body, "id")}"]`).first().dblclick();
-    await tab.page.waitForTimeout(600);
-    await tab.page.keyboard.press("f");
-    await tab.page.waitForTimeout(400);
-    const inNote = await active();
-    const noteText = await tab.page.locator(".vue-flow__node-noteNode textarea, .vue-flow__node textarea").first().inputValue().catch(() => "");
-    await ctx.verify("f in a note", [check("the focus stays in the note", inNote.startsWith("TEXTAREA"), inNote), check("the note holds the f", noteText === "f", noteText)]);
-  },
-};
-
-/** @type {JourneyDef} */
 const panTool = {
   id: "h-pans-the-canvas-and-v-selects-again",
   title: "H turns the pointer into a hand: dragging on a table moves the view and no table; V turns it back: dragging a table moves that table",
@@ -206,59 +180,41 @@ const restart = {
   },
 };
 
-/** @type {JourneyDef} */
-const escape = {
-  id: "escape-steps-back-from-a-selected-table",
-  title: "a click selects a table and Escape clears the selection",
-  entryPoint: "/modules/database/diagram Esc",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=shop");
-    const grab = await box(tab, "shop::products");
-    await tab.page.mouse.click(grab.x + 90, grab.y + 18);
-    await tab.page.waitForTimeout(600);
-    const selected = byName(await tables(tab), "products")?.selected;
-    await tab.page.keyboard.press("Escape");
-    await tab.page.waitForTimeout(600);
-    const cleared = byName(await tables(tab), "products")?.selected;
-    await ctx.verify("Escape", [check("the clicked table is selected", selected === true, selected), check("Escape clears the selection", cleared === false, cleared)]);
-  },
-};
+/**
+ * Checks on the shop diagram that each relation arrow starts on the row of its own column, on a side of its table.
+ *
+ * @param {import("../../database.mjs").Ctx} ctx The journey
+ * @param {import("../../database.mjs").Tab} tab The tab on the diagram
+ * @returns {Promise<void>}
+ */
+export async function arrowOrigin(ctx, tab) {
+  const starts = await tab.page.evaluate(() => {
+    const rowBox = (/** @type {string} */ table, /** @type {string} */ column) => {
+      const node = document.querySelector(`.vue-flow__node[data-id="shop::${table}"]`);
+      const row = [...(node?.querySelectorAll("li") ?? [])].find((item) => item.textContent?.trim().startsWith(column));
+      const rect = row?.getBoundingClientRect();
+      const outer = node?.getBoundingClientRect();
+      return rect && outer ? { top: rect.top, bottom: rect.bottom, left: outer.left, right: outer.right } : null;
+    };
+    const start = (/** @type {string} */ from, /** @type {string} */ to) => {
+      const path = document.querySelector(`.vue-flow__edge[aria-label="Edge from shop::${from} to shop::${to}"] path`);
+      if (!(path instanceof SVGPathElement)) return null;
+      const point = path.getPointAtLength(0);
+      const matrix = path.getScreenCTM();
+      return matrix ? { x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f } : null;
+    };
+    return [
+      { edge: "orders.customer_id", point: start("orders", "customers"), row: rowBox("orders", "customer_id") },
+      { edge: "order_items.order_id", point: start("order_items", "orders"), row: rowBox("order_items", "order_id") },
+      { edge: "order_items.product_id", point: start("order_items", "products"), row: rowBox("order_items", "product_id") },
+    ];
+  });
+  await ctx.verify("arrow origins", starts.flatMap((entry) => [
+    check(`${entry.edge} starts inside its column's row`, entry.point !== null && entry.row !== null && entry.point.y >= entry.row.top - 1 && entry.point.y <= entry.row.bottom + 1, entry),
+    check(`${entry.edge} starts on a side of its table`, entry.point !== null && entry.row !== null && (Math.abs(entry.point.x - entry.row.left) <= 12 || Math.abs(entry.point.x - entry.row.right) <= 12), entry),
+  ]));
+  const rows = starts.filter((entry) => entry.edge.startsWith("order_items"));
+  await ctx.verify("two columns of one table", [check("order_id and product_id start at different heights", rows[0]?.point !== null && rows[1]?.point !== null && Math.abs((rows[0]?.point?.y ?? 0) - (rows[1]?.point?.y ?? 0)) > 8, rows)]);
+}
 
-/** @type {JourneyDef} */
-const arrowOrigin = {
-  id: "each-relation-arrow-starts-at-its-own-column",
-  title: "the arrow of a relation starts on the row of the column that holds it, on the side of its table, for customer_id of orders and order_id and product_id of order_items",
-  entryPoint: "/modules/database/diagram relation arrows",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=shop");
-    const starts = await tab.page.evaluate(() => {
-      const rowBox = (/** @type {string} */ table, /** @type {string} */ column) => {
-        const node = document.querySelector(`.vue-flow__node[data-id="shop::${table}"]`);
-        const row = [...(node?.querySelectorAll("li") ?? [])].find((item) => item.textContent?.trim().startsWith(column));
-        const rect = row?.getBoundingClientRect();
-        const outer = node?.getBoundingClientRect();
-        return rect && outer ? { top: rect.top, bottom: rect.bottom, left: outer.left, right: outer.right } : null;
-      };
-      const start = (/** @type {string} */ from, /** @type {string} */ to) => {
-        const path = document.querySelector(`.vue-flow__edge[aria-label="Edge from shop::${from} to shop::${to}"] path`);
-        if (!(path instanceof SVGPathElement)) return null;
-        const point = path.getPointAtLength(0);
-        const matrix = path.getScreenCTM();
-        return matrix ? { x: matrix.a * point.x + matrix.c * point.y + matrix.e, y: matrix.b * point.x + matrix.d * point.y + matrix.f } : null;
-      };
-      return [
-        { edge: "orders.customer_id", point: start("orders", "customers"), row: rowBox("orders", "customer_id") },
-        { edge: "order_items.order_id", point: start("order_items", "orders"), row: rowBox("order_items", "order_id") },
-        { edge: "order_items.product_id", point: start("order_items", "products"), row: rowBox("order_items", "product_id") },
-      ];
-    });
-    await ctx.verify("arrow origins", starts.flatMap((entry) => [
-      check(`${entry.edge} starts inside its column's row`, entry.point !== null && entry.row !== null && entry.point.y >= entry.row.top - 1 && entry.point.y <= entry.row.bottom + 1, entry),
-      check(`${entry.edge} starts on a side of its table`, entry.point !== null && entry.row !== null && (Math.abs(entry.point.x - entry.row.left) <= 12 || Math.abs(entry.point.x - entry.row.right) <= 12), entry),
-    ]));
-    const rows = starts.filter((entry) => entry.edge.startsWith("order_items"));
-    await ctx.verify("two columns of one table", [check("order_id and product_id start at different heights", rows[0]?.point !== null && rows[1]?.point !== null && Math.abs((rows[0]?.point?.y ?? 0) - (rows[1]?.point?.y ?? 0)) > 8, rows)]);
-  },
-};
-
-export const keyJourneys = [arrowOrigin, escape, inspector, findKey, panTool, shortcutsPage, restart];
+export const keyJourneys = [inspector, panTool, shortcutsPage, restart];

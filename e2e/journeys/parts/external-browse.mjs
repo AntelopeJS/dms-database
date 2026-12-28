@@ -74,7 +74,7 @@ async function switching(ctx, tab) {
   const menu = await pickDatabase(tab, "Project database", ERP);
   await ctx.verify("the switcher", [
     check("the menu lists the project database and erp with its engine, its Read only access and its External badge", /Project database\s+This project\s+erp\s+External\s+mongodb\s*·\s*Read only/i.test(menu), menu),
-    check("the sidebar entry of the Diagram stays open", (await lockedEntry(tab, "Diagram")) === null && (await enabledLink(tab, "Diagram")), "Diagram"),
+    check("the sidebar entry of the Diagram stays open", (await enabledLink(tab, "Diagram")) && (await tab.page.getByRole("button", { name: /^Diagram ·/ }).count()) === 0, "Diagram"),
     check("the sidebar entry of the Query console is locked with its reason", (await lockedEntry(tab, "Query console")) === true, "Query console"),
   ]);
 }
@@ -232,7 +232,7 @@ async function tabsAndRecents(ctx, tab) {
   await tab.goto(DATA_PAGE);
   const own = await settle(() => pageText(tab), (content) => /Pick a table to browse/.test(content));
   await ctx.verify("back on the project database", [
-    check("the switcher names it and the access bar is gone", (await accessBar(tab)) === "" && /Database\s+This project\s+Project database/i.test(own), own),
+    check("the switcher names it and the access bar is gone", (await tab.page.locator("[data-access-state]").count()) === 0 && /Database\s+This project\s+Project database/i.test(own), own),
     check("it lists its own schema, not erp", /\bdemo\b/.test(own) && !/customers/.test(own), own),
     check("the tab of erp was left behind", (await tab.page.getByRole("button", { name: "Close tab" }).count()) === 0, own),
     check("erp's recent table is not offered on the project database", !/Recently opened/.test(own), own),

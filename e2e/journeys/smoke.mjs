@@ -7,13 +7,13 @@ export const journeys = [
   {
     id: "smoke",
     tag: "@smoke",
-    title: "the owner reads a healthy connection on the Overview, finds shop.products in Schemas and reads its six rows in the Data browser",
+    title: "the owner signs in through the form, reads a healthy connection on the Overview, finds shop.products in Schemas and reads its six rows in the Data browser",
     entryPoint: "/modules/database/overview, /schemas, /data",
     async run(/** @type {Ctx} */ ctx) {
       const health = await db(ctx, "health", "GET", "/health");
       await ctx.verify("the API reports a healthy connection", [check("status ok with a probe latency", pick(health.body, "status") === "ok" && Number.isFinite(pick(health.body, "latencyMs")), health.body)], { critical: true });
       const tab = await ctx.tab();
-      await tab.signIn("admin");
+      await tab.signInWithForm("admin");
       await tab.goto("/modules/database/overview");
       await ctx.verify("the Overview reads the connection", [
         tab.visible({ role: "heading", name: "Overview", level: 1 }, { timeoutMs: 30_000 }),

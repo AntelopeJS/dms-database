@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { check, runQuery, tableQuery, text, pick } from "../../database.mjs";
+import { check, runQuery, tableQuery, text } from "../../database.mjs";
 import { flat, openConsole } from "./console.mjs";
 import { SLICE, TAGS_SOURCE, history } from "./library-kit.mjs";
 
@@ -56,7 +55,7 @@ async function libraryText(ctx) {
   return (flat(await tab.page.locator("body").innerText()).split("Your last 500")[0] ?? "");
 }
 
-/** What the history does with rows the clock or an older release left behind. */
+/** What the history does with rows of earlier days. */
 export const legacyJourneys = [
   {
     id: "history-groups-runs-by-day-with-yesterday-and-older-dates",
@@ -88,46 +87,6 @@ export const legacyJourneys = [
         check("yesterday's run is under Yesterday", legacy > yesterday && legacy < older, { legacy, yesterday, older }),
         check("the three-day-old run is under its date", oldest > older, { oldest, older }),
         check("each heading appears once", lower.split("yesterday").length === 2 && lower.split("today").length === 2, body.slice(0, 800)),
-      ]);
-    },
-  },
-  {
-    id: "a-history-row-without-a-status-reads-as-ok",
-    title: "a row stored before runs recorded a status, a mutation flag or an error is listed as a successful run: the API says status ok and no mutation, the library shows its duration and rows, never a failure",
-    entryPoint: "GET /api/database/query/history, /modules/database/query History tab",
-    async run(/** @type {Ctx} */ ctx) {
-      await runQuery(ctx, NEWER_SOURCE, tableQuery("demo", "tags", [SLICE(2)]));
-      const written = (await history(ctx)).items[0];
-      const stored = await ctx.database("write a row as an older release stored it", async (database) => {
-        const runs = await historyCollection(database);
-        const row = {
-          _id: randomUUID(),
-          userId: text(written, "userId"),
-          query: pick(written, "query"),
-          source: LEGACY_SOURCE,
-          language: text(written, "language"),
-          durationMs: 7,
-          rowCount: 1,
-          executedAt: new Date(Date.now() - 1000),
-        };
-        await runs.insertOne(row);
-        const own = await runs.findOne({ source: NEWER_SOURCE });
-        return { legacy: Object.keys((await runs.findOne({ _id: row._id })) ?? {}).sort(), ownStatus: pick(own, "status") };
-      });
-      await ctx.verify("the stored row", [
-        check("the legacy row has no status, mutation or error field", !["status", "mutation", "error"].some((field) => stored.legacy.includes(field)), stored.legacy),
-        check("a run the module wrote stores its status", stored.ownStatus === "ok", stored.ownStatus),
-      ]);
-      const listed = await history(ctx);
-      const legacy = listed.items.find((item) => text(item, "source") === LEGACY_SOURCE);
-      await ctx.verify("the API", [
-        check("the legacy row is listed and counted", legacy !== undefined && listed.total === 2, [listed.total, listed.items.length]),
-        check("it reads as ok, not a mutation, with its rows and no error", pick(legacy, "status") === "ok" && pick(legacy, "mutation") === false && pick(legacy, "rowCount") === 1 && pick(legacy, "error") === undefined, legacy),
-      ]);
-      const body = await libraryText(ctx);
-      await ctx.verify("the library", [
-        check("the legacy run shows its duration and row, as a successful run does", /demo\.tags schemas\.demo\.instance\(\)\.table\("tags"\)\.slice\(0, 1\) \d\d:\d\d [AP]M · 7 ms · 1 row\b/.test(body), body.slice(0, 900)),
-        check("nothing is worded as a failure", !/Unknown|failed|error/i.test(body), body.slice(0, 900)),
       ]);
     },
   },

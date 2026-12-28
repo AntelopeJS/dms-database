@@ -5,6 +5,8 @@ import { cellState, reviewLabel, storedRow, typeInto } from "./edit.mjs";
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
 
+const DISCARDED = ["eu_sku_lamp", "eu_sku_desk"];
+
 /**
  * @param {Tab} tab The tab
  * @returns {Promise<string>} The text of the open dialog on one line, empty when none is open
@@ -13,10 +15,40 @@ async function dialogText(tab) {
   return (await tab.page.getByRole("dialog").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 }
 
+/**
+ * Stages two more changes, on two rows, next to the name of the lamp staged before, then checks that Discard drops all three.
+ *
+ * @param {Ctx} ctx The journey
+ * @param {Tab} tab The tab on products @eu
+ * @returns {Promise<void>}
+ */
+async function discardThreeChanges(ctx, tab) {
+  const before = [];
+  for (const id of DISCARDED) before.push(await storedRow(ctx, "products", id, "eu"));
+  /** @type {string[]} */
+  const writes = [];
+  tab.page.on("request", (request) => {
+    if (request.method() === "PUT" && request.url().includes("/api/database/browse/edit")) writes.push(request.url());
+  });
+  await typeInto(tab, "eu_sku_lamp", "price", "61");
+  await typeInto(tab, "eu_sku_desk", "name", "Another desk");
+  const staged = await settle(() => reviewLabel(tab), (label) => label === "Review and save 3 changes");
+  await tab.click({ role: "button", name: "Discard", exact: true });
+  const bar = await settle(() => reviewLabel(tab), (label) => label === "");
+  const discarded = [await cellState(tab, "eu_sku_lamp", "name"), await cellState(tab, "eu_sku_lamp", "price"), await cellState(tab, "eu_sku_desk", "name")];
+  const stored = [];
+  for (const id of DISCARDED) stored.push(await storedRow(ctx, "products", id, "eu"));
+  await ctx.verify("Discard", [
+    check("Discard drops the three changes staged on two rows and empties the bar", staged === "Review and save 3 changes" && bar === "", [staged, bar]),
+    check("every cell shows its old value again, none struck", discarded.every((cell) => cell.struck === "") && discarded[0]?.text === "Desk lamp" && discarded[1]?.text === "48" && discarded[2]?.text === String(before[1]?.name), discarded),
+    check("Discard writes nothing", writes.length === 0 && JSON.stringify(stored) === JSON.stringify(before), [writes, stored]),
+  ]);
+}
+
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const discardAndClose = {
   id: "discard-and-closing-a-tab-with-staged-changes-ask-first",
-  title: "Discard drops the staged changes, a tab with staged changes is kept as a regular tab and closing it asks to Discard and close or Keep editing with the number of changes, switching tabs keeps them, and leaving the page asks too",
+  title: "Discard drops the changes staged on every row and writes nothing, a tab with staged changes is kept as a regular tab and closing it asks to Discard and close or Keep editing with the number of changes, switching tabs keeps them, and leaving the page asks too",
   entryPoint: "/modules/database/data tab bar and save bar",
   async run(/** @type {Ctx} */ ctx) {
     const tab = await ctx.tab();
@@ -60,14 +92,11 @@ const discardAndClose = {
     await tab.page.locator("[data-tab]").filter({ hasText: "products" }).locator("button[aria-label='Close tab']").click();
     const single = await settle(() => dialogText(tab), (content) => content !== "");
     await tab.click({ role: "button", name: "Keep editing" });
-    await tab.click({ role: "button", name: "Discard", exact: true });
-    const discarded = await cellState(tab, "eu_sku_lamp", "name");
-    const bar = await reviewLabel(tab);
-    await ctx.verify("one change, and Discard", [
+    await ctx.verify("one staged change", [
       check("reopening the table shows no staged change", reopened.struck === "" && reopened.text === "Desk lamp", reopened),
       check("one change reads 'Its staged change will be lost.'", /Its staged change will be lost\./.test(single), single),
-      check("Discard puts the old value back and empties the bar", discarded.struck === "" && discarded.text === "Desk lamp" && bar === "", [discarded, bar]),
     ]);
+    await discardThreeChanges(ctx, tab);
     await typeInto(tab, "eu_sku_lamp", "name", "Leaving");
     await tab.page.getByRole("link", { name: "Overview" }).first().click();
     const leaving = await settle(() => dialogText(tab), (content) => content !== "");

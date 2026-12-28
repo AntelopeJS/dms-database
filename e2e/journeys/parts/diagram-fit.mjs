@@ -1,5 +1,6 @@
 import { check } from "../../database.mjs";
-import { box, byName, drag, focusPane, nodes, openDiagram, tables, tablesUntil, near } from "./diagram-page.mjs";
+import { box, byName, drag, focusPane, nodes, openDiagram, ready, tables, tablesUntil, near, zoomPercent } from "./diagram-page.mjs";
+import { startView } from "./diagram-read.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Tab} Tab
@@ -66,7 +67,7 @@ async function clearOfBars(tab) {
 /** @type {JourneyDef} */
 const fitInside = {
   id: "fit-view-keeps-every-table-inside-the-canvas",
-  title: "the schema opens fitted, and Shift+1 and the Fit the view button bring every table back inside the canvas and clear of the search bar, the legend, the toolbars and the minimap, on links, shop, demo and a large schema at 1440x900 and 1280x720",
+  title: "a large schema opens at 20 % on its top-left corner, the others open fitted, and Shift+1 and the Fit the view button bring every table back inside the canvas and clear of the search bar, the legend, the toolbars and the minimap, on links, shop, demo and a large schema at 1440x900 and 1280x720",
   entryPoint: "/modules/database/diagram Shift+1",
   async run(ctx) {
     const everyBar = Object.keys(BARS);
@@ -77,22 +78,24 @@ const fitInside = {
         const label = `${schema} at ${size.width}x${size.height}`;
         await openDiagram(ctx, `?schema=${schema}`, tab, size);
         const loaded = await clearOfBars(tab);
+        const startZoom = await zoomPercent(tab);
+        if (schema === "dms-core") await startView(ctx, tab);
         await focusPane(tab);
         await tab.page.keyboard.press("Shift+Digit0");
-        await tab.page.waitForTimeout(800);
+        await ready(tab);
         const zoomed = await clearOfBars(tab);
         await tab.page.keyboard.press("Shift+Digit1");
-        await tab.page.waitForTimeout(1000);
+        await ready(tab);
         const fitted = await clearOfBars(tab);
         await tab.page.keyboard.press("Shift+Digit0");
-        await tab.page.waitForTimeout(800);
+        await ready(tab);
         await tab.page.getByRole("button", { name: "Fit the view", exact: true }).click();
-        await tab.page.waitForTimeout(1000);
+        await ready(tab);
         const button = await clearOfBars(tab);
         await ctx.verify(`fit view, ${label}`, [
           check("every floating bar is on screen", everyBar.every((name) => fitted.found.includes(name)), fitted.found),
           check("the schema has tables", fitted.total > 0, fitted),
-          ...(fitsAtLoad ? [check("the load fit keeps every table inside and clear of the bars", loaded.out.length === 0, loaded)] : []),
+          ...(fitsAtLoad ? [check("the load fit keeps every table inside and clear of the bars", loaded.out.length === 0, loaded), check("it opens at a readable zoom", startZoom > 20 && startZoom <= 100, startZoom)] : []),
           ...(schema === "dms-core" ? [check("at 100 % some of the tables are outside the canvas", zoomed.out.length > 0, zoomed)] : []),
           check("Shift+1 brings all of them inside and clear of the bars", fitted.total === zoomed.total && fitted.out.length === 0, fitted),
           check("the button does the same", button.total === zoomed.total && button.out.length === 0, button),

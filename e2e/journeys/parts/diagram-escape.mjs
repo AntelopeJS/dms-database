@@ -1,4 +1,5 @@
 import { check } from "../../database.mjs";
+import { stubs } from "./diagram-links.mjs";
 import { box, byName, openDiagram, tables, tablesUntil } from "./diagram-page.mjs";
 
 /**
@@ -19,10 +20,18 @@ function activeElement(tab) {
 
 /**
  * @param {Tab} tab The tab
- * @returns {Promise<string>} The selection bar's text, empty when none shows
+ * @returns {import("@playwright/test").Locator} The selection bar
+ */
+function bar(tab) {
+  return tab.page.locator(".diagram-float").filter({ hasText: /Inspect|Show all tables/ }).first();
+}
+
+/**
+ * @param {Tab} tab The tab
+ * @returns {Promise<string>} The text of the selection bar, which must show
  */
 async function selectionBar(tab) {
-  return (await tab.page.locator(".diagram-float").filter({ hasText: /Inspect|Show all tables/ }).first().innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+  return (await bar(tab).innerText()).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -53,7 +62,7 @@ async function fadedArrows(tab) {
 /** @type {JourneyDef} */
 const escapeLevels = {
   id: "escape-leaves-the-find-field-then-lifts-the-focus-then-clears-the-selection",
-  title: "Escape steps back one level at a time: from the find field it only leaves the field and keeps the selected table, with a table in focus it brings every table back and keeps the selection, and the next Escape clears the selection and its bar",
+  title: "Escape steps back one level at a time: from the find field it only leaves the field and keeps the selected table, with a table in focus it brings every table back and keeps the selection, the next Escape clears the selection and its bar, and in focus the dashed chip of a table left out opens it",
   entryPoint: "/modules/database/diagram Esc",
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=shop");
@@ -88,13 +97,14 @@ const escapeLevels = {
     ]);
     await tab.page.keyboard.press("Escape");
     const cleared = await tablesUntil(tab, (drawn) => drawn.every((node) => !node.selected));
-    const clearedBar = await selectionBar(tab);
+    const barGone = await bar(tab).waitFor({ state: "hidden" }).then(() => true, () => false);
     const stillFaded = await fadedArrows(tab);
     await ctx.verify("Escape on a selection", [
       check("no arrow is faded", stillFaded.length === 0, stillFaded),
       check("no table is selected", cleared.length === 4 && cleared.every((node) => !node.selected), cleared.map((node) => [node.name, node.selected])),
-      check("the selection bar is gone", clearedBar === "", clearedBar),
+      check("the selection bar is gone", barGone, barGone),
     ]);
+    await stubs(ctx, tab);
   },
 };
 

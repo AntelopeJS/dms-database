@@ -1,4 +1,5 @@
 import { check } from "../../database.mjs";
+import { foldRule } from "./diagram-read.mjs";
 import { byName, nodes, openDiagram, tables, tablesUntil } from "./diagram-page.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
@@ -36,49 +37,48 @@ async function pressChip(tab, label) {
   }, label);
 }
 
-/** @type {JourneyDef} */
-export const stubs = {
-  id: "a-relation-to-a-table-not-drawn-ends-on-a-dashed-chip-that-opens-that-table",
-  title: "focusing a table leaves the others out and a relation to one of them ends on a dashed chip that opens it",
-  entryPoint: "/modules/database/diagram?schema=shop focus",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=shop");
-    const before = await chips(tab);
-    await tab.page.locator('.vue-flow__node[data-id="shop::orders"]').first().click({ position: { x: 90, y: 18 } });
-    await tab.page.waitForTimeout(600);
-    const bar = await selectionBar(tab);
-    await tab.click({ role: "button", name: "Focus" });
-    await tab.page.waitForTimeout(1200);
-    const focused = await tables(tab);
-    const focusChips = await chips(tab);
-    const focusBar = await selectionBar(tab);
-    await ctx.verify("focus on orders", [
-      check("no chip while every target is drawn", before.length === 0, before),
-      check("selecting a table offers Inspect and Focus", /^orders Inspect Focus$/.test(bar), bar),
-      check("only orders and its neighbours stay", focused.map((node) => node.name).sort().join() === "customers,order_items,orders", focused.map((node) => node.name)),
-      check("the table order_items points to, left out, is a chip", focusChips.join() === "shop.products", focusChips),
-      check("the bar offers to show all tables", /Show all tables/.test(focusBar), focusBar),
-    ]);
-    await pressChip(tab, "shop.products");
-    await tab.page.waitForTimeout(1500);
-    const afterChip = await tables(tab);
-    const nowChips = await chips(tab);
-    await ctx.verify("the chip opens the table", [
-      check("the focus is lifted and all four tables are drawn", afterChip.map((node) => node.name).sort().join() === "customers,order_items,orders,products" && nowChips.length === 0, afterChip.map((node) => node.name)),
-      check("products is the selected table", byName(afterChip, "products")?.selected === true && (await selectionBar(tab)).startsWith("products"), await selectionBar(tab)),
-    ]);
-
-  },
-};
+/**
+ * Focuses orders on the shop diagram and opens the table left out from its dashed chip.
+ *
+ * @param {import("../../database.mjs").Ctx} ctx The journey
+ * @param {import("../../database.mjs").Tab} tab The tab on the diagram
+ * @returns {Promise<void>}
+ */
+export async function stubs(ctx, tab) {
+  const before = await chips(tab);
+  await tab.page.locator('.vue-flow__node[data-id="shop::orders"]').first().click({ position: { x: 90, y: 18 } });
+  await tab.page.waitForTimeout(600);
+  const bar = await selectionBar(tab);
+  await tab.click({ role: "button", name: "Focus" });
+  await tab.page.waitForTimeout(1200);
+  const focused = await tables(tab);
+  const focusChips = await chips(tab);
+  const focusBar = await selectionBar(tab);
+  await ctx.verify("focus on orders", [
+    check("no chip while every target is drawn", before.length === 0, before),
+    check("selecting a table offers Inspect and Focus", /^orders Inspect Focus$/.test(bar), bar),
+    check("only orders and its neighbours stay", focused.map((node) => node.name).sort().join() === "customers,order_items,orders", focused.map((node) => node.name)),
+    check("the table order_items points to, left out, is a chip", focusChips.join() === "shop.products", focusChips),
+    check("the bar offers to show all tables", /Show all tables/.test(focusBar), focusBar),
+  ]);
+  await pressChip(tab, "shop.products");
+  await tab.page.waitForTimeout(1500);
+  const afterChip = await tables(tab);
+  const nowChips = await chips(tab);
+  await ctx.verify("the chip opens the table", [
+    check("the focus is lifted and all four tables are drawn", afterChip.map((node) => node.name).sort().join() === "customers,order_items,orders,products" && nowChips.length === 0, afterChip.map((node) => node.name)),
+    check("products is the selected table", byName(afterChip, "products")?.selected === true && (await selectionBar(tab)).startsWith("products"), await selectionBar(tab)),
+  ]);
+}
 
 /** @type {JourneyDef} */
 export const crossSchema = {
   id: "a-relation-to-another-schema-ends-on-a-chip-that-opens-that-table",
-  title: "a relation to a table of another schema ends on a dashed chip naming schema.table, and the chip opens that schema's diagram with that table selected",
+  title: "a table of 12 columns is not folded, one of 13 is, a column an arrow ends on stays drawn, and a relation to a table of another schema ends on a dashed chip naming schema.table, and the chip opens that schema's diagram with that table selected",
   entryPoint: "/modules/database/diagram?schema=links",
   async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=links");
-    const links = tab;
+    const links = await openDiagram(ctx, "?schema=links");
+    await foldRule(ctx, links);
     const cross = await chips(links);
     await ctx.verify("a relation to another schema", [check("customer_refs ends on a chip naming shop.customers", cross.join() === "shop.customers", cross)]);
     await pressChip(links, "shop.customers");

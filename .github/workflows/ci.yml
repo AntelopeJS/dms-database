@@ -245,7 +245,7 @@ jobs:
       # Journeys per shard, balanced by recorded time:
       # node scripts/e2e-shard-weights.mts <results.json> 12
       - env:
-          PWTEST_SHARD_WEIGHTS: 9:15:12:10:7:9:10:15:6:17:10:6
+          PWTEST_SHARD_WEIGHTS: 7:10:10:8:5:8:7:7:14:11:11:7
         run: pnpm e2e:run --shard=${{ matrix.shard }}/${{ strategy.job-total }} --reporter=blob,list,./e2e/flaky-reporter.ts
       - if: ${{ !cancelled() }}
         uses: AntelopeJS/.github/.github/actions/module-locks-committed@v2

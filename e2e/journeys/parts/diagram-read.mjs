@@ -1,4 +1,5 @@
 import { check } from "../../database.mjs";
+import { arrowOrigin } from "./diagram-keys.mjs";
 import { byName, nodes, openDiagram, ready, savedLayout, tables, zoomPercent } from "./diagram-page.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
@@ -24,7 +25,7 @@ async function edges(tab) {
 /** @type {JourneyDef} */
 export const reading = {
   id: "tables-list-their-columns-with-types-and-icons-and-relations-are-arrows",
-  title: "each table lists its columns with their types, icons mark the primary key, relations, objects and encrypted columns, a relation is an arrow from its column to the table it points to, and the legend names the icons",
+  title: "each table lists its columns with their types, icons mark the primary key, relations, objects and encrypted columns, a relation is an arrow from the row of its column to the table it points to, and the legend names the icons",
   entryPoint: "/modules/database/diagram?schema=shop",
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=shop");
@@ -51,36 +52,37 @@ export const reading = {
       check("the legend names key, relation, object and encrypted", legend.split("\n").map((line) => line.trim()).filter(Boolean).join() === "Primary key,Relation,Object,Encrypted", legend),
       check("the diagram shows no stub where every target is drawn", (await nodes(tab)).filter((node) => node.kind === "stubNode").length === 0, "stubs"),
     ]);
-
+    await arrowOrigin(ctx, tab);
   },
 };
 
-/** @type {JourneyDef} */
-export const modifierIcons = {
-  id: "an-encrypted-column-carries-the-lock-icon-of-the-legend",
-  title: "a column with an encrypted modifier carries the legend's lock icon named Encrypted, and the hashed and localized columns carry their own icons, not the lock",
-  entryPoint: "/modules/database/diagram?schema=vault",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=vault");
-    const legendIcons = await tab.page.evaluate(() => [...document.querySelectorAll(".diagram-legend svg use")].map((icon) => icon.getAttribute("href") ?? ""));
-    const lockIcon = legendIcons[3];
-    const accounts = byName(await tables(tab), "accounts");
-    const row = (/** @type {string} */ name) => accounts?.rows.find((entry) => entry.name === name);
-    await ctx.verify("the vault diagram", [
-      check("an encrypted column carries the legend's lock icon, named Encrypted", row("card_number")?.icons.includes(lockIcon ?? "?") === true && row("card_number")?.title === "Encrypted", row("card_number")),
-      check("a hashed and a localized column carry their own named icons", row("password")?.title === "Hashed" && row("display_name")?.title === "Localized" && row("password")?.icons.includes(lockIcon ?? "?") === false && row("display_name")?.icons.includes(lockIcon ?? "?") === false, [row("password"), row("display_name")]),
-      check("no other column of accounts is marked encrypted", accounts?.rows.filter((entry) => entry.icons.includes(lockIcon ?? "?")).length === 1, accounts?.rows),
-    ]);
-  },
-};
+/**
+ * Checks on the vault diagram that an encrypted column carries the legend's lock icon, and the hashed and localized ones their own.
+ *
+ * @param {import("../../database.mjs").Ctx} ctx The journey
+ * @param {import("../../database.mjs").Tab} tab The tab on the diagram
+ * @returns {Promise<void>}
+ */
+async function modifierIcons(ctx, tab) {
+  const legendIcons = await tab.page.evaluate(() => [...document.querySelectorAll(".diagram-legend svg use")].map((icon) => icon.getAttribute("href") ?? ""));
+  const lockIcon = legendIcons[3];
+  const accounts = byName(await tables(tab), "accounts");
+  const row = (/** @type {string} */ name) => accounts?.rows.find((entry) => entry.name === name);
+  await ctx.verify("the vault diagram", [
+    check("an encrypted column carries the legend's lock icon, named Encrypted", row("card_number")?.icons.includes(lockIcon ?? "?") === true && row("card_number")?.title === "Encrypted", row("card_number")),
+    check("a hashed and a localized column carry their own named icons", row("password")?.title === "Hashed" && row("display_name")?.title === "Localized" && row("password")?.icons.includes(lockIcon ?? "?") === false && row("display_name")?.icons.includes(lockIcon ?? "?") === false, [row("password"), row("display_name")]),
+    check("no other column of accounts is marked encrypted", accounts?.rows.filter((entry) => entry.icons.includes(lockIcon ?? "?")).length === 1, accounts?.rows),
+  ]);
+}
 
 /** @type {JourneyDef} */
 export const folding = {
   id: "a-table-of-more-than-twelve-columns-comes-folded-and-folding-is-not-saved",
-  title: "a table of more than 12 columns shows its first 12 then + N columns, a click or Enter on that row unfolds it, Fold columns folds it back, a reload folds it again and the saved layout holds no folding",
+  title: "encrypted, hashed and localized columns carry their own icons, a table of more than 12 columns shows its first 12 then + N columns, a click or Enter on that row unfolds it, Fold columns folds it back, a reload folds it again and the saved layout holds no folding",
   entryPoint: "/modules/database/diagram?schema=vault",
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=vault");
+    await modifierIcons(ctx, tab);
     const folded = byName(await tables(tab), "wide_records");
     const names = (/** @type {Node | undefined} */ node) => (node?.rows ?? []).map((row) => row.name);
     await ctx.verify("a folded table", [
@@ -163,64 +165,60 @@ export const finding = {
   },
 };
 
-/** @type {JourneyDef} */
-export const foldRule = {
-  id: "the-fold-keeps-the-twelve-column-boundary-and-every-column-an-arrow-ends-on",
-  title: "a table of exactly 12 columns is not folded, one of 13 is folded with + 1 column in the singular, and a column an arrow ends on stays drawn beyond the twelfth",
-  entryPoint: "/modules/database/diagram?schema=links",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=links");
-    const drawn = await tables(tab);
-    const names = (/** @type {string} */ table) => (byName(drawn, table)?.rows ?? []).map((row) => row.name);
-    await ctx.verify("the boundary", [
-      check("twelve columns are all drawn with no fold row", names("twelve_columns").length === 12 && byName(drawn, "twelve_columns")?.toggle === "", [names("twelve_columns").length, byName(drawn, "twelve_columns")?.toggle]),
-      check("thirteen columns fold one away", names("thirteen_columns").length === 12 && !names("thirteen_columns").includes("c12") && byName(drawn, "thirteen_columns")?.toggle === "+ 1 column", [names("thirteen_columns"), byName(drawn, "thirteen_columns")?.toggle]),
-      check("a column an arrow ends on stays drawn beyond the twelfth", names("anchor_target").join() === "_id,c01,c02,c03,c04,c05,c06,c07,c08,c09,c10,c11,c13" && byName(drawn, "anchor_target")?.toggle === "+ 1 column", [names("anchor_target"), byName(drawn, "anchor_target")?.toggle]),
-      check("the hidden column is the one no arrow touches", !names("anchor_target").includes("c12"), names("anchor_target")),
-    ]);
-    await tab.page.locator('.vue-flow__node[data-id="links::thirteen_columns"] li button').click();
-    await tab.page.waitForTimeout(500);
-    const unfolded = byName(await tables(tab), "thirteen_columns");
-    await ctx.verify("a one-column fold unfolds", [check("thirteen columns and Fold columns", (unfolded?.rows.length ?? 0) === 13 && unfolded?.toggle === "Fold columns" && unfolded.rows.at(-1)?.name === "c12", unfolded?.rows.map((row) => row.name))]);
-  },
-};
+/**
+ * Checks on the links diagram that 12 columns are not folded, 13 fold one away, and a column an arrow ends on stays drawn.
+ *
+ * @param {import("../../database.mjs").Ctx} ctx The journey
+ * @param {import("../../database.mjs").Tab} tab The tab on the diagram
+ * @returns {Promise<void>}
+ */
+export async function foldRule(ctx, tab) {
+  const drawn = await tables(tab);
+  const names = (/** @type {string} */ table) => (byName(drawn, table)?.rows ?? []).map((row) => row.name);
+  await ctx.verify("the boundary", [
+    check("twelve columns are all drawn with no fold row", names("twelve_columns").length === 12 && byName(drawn, "twelve_columns")?.toggle === "", [names("twelve_columns").length, byName(drawn, "twelve_columns")?.toggle]),
+    check("thirteen columns fold one away", names("thirteen_columns").length === 12 && !names("thirteen_columns").includes("c12") && byName(drawn, "thirteen_columns")?.toggle === "+ 1 column", [names("thirteen_columns"), byName(drawn, "thirteen_columns")?.toggle]),
+    check("a column an arrow ends on stays drawn beyond the twelfth", names("anchor_target").join() === "_id,c01,c02,c03,c04,c05,c06,c07,c08,c09,c10,c11,c13" && byName(drawn, "anchor_target")?.toggle === "+ 1 column", [names("anchor_target"), byName(drawn, "anchor_target")?.toggle]),
+    check("the hidden column is the one no arrow touches", !names("anchor_target").includes("c12"), names("anchor_target")),
+  ]);
+  await tab.page.locator('.vue-flow__node[data-id="links::thirteen_columns"] li button').click();
+  await tab.page.waitForTimeout(500);
+  const unfolded = byName(await tables(tab), "thirteen_columns");
+  await ctx.verify("a one-column fold unfolds", [check("thirteen columns and Fold columns", (unfolded?.rows.length ?? 0) === 13 && unfolded?.toggle === "Fold columns" && unfolded.rows.at(-1)?.name === "c12", unfolded?.rows.map((row) => row.name))]);
+}
 
-/** @type {JourneyDef} */
-export const startView = {
-  id: "a-large-schema-opens-at-twenty-percent-on-its-top-left-and-fit-view-shows-it-whole",
-  title: "a schema too large to fit at a readable zoom opens at 20 % on its top-left corner with the overview map showing the whole, the Fit the view button and Shift+1 frame it all, and a small schema opens fitted",
-  entryPoint: "/modules/database/diagram?schema=dms-core",
-  async run(ctx) {
-    const tab = await openDiagram(ctx, "?schema=dms-core", undefined, { width: 1280, height: 720 });
-    const startZoom = await zoomPercent(tab);
-    const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
-    const all = await tables(tab);
-    const lefts = await Promise.all(all.map(async (node) => (await tab.page.locator(`.vue-flow__node[data-id="${node.id}"]`).first().boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }));
-    const minX = Math.min(...lefts.map((entry) => entry.x)) - (canvas?.x ?? 0);
-    const minY = Math.min(...lefts.map((entry) => entry.y)) - (canvas?.y ?? 0);
-    const minimap = await tab.page.locator(".vue-flow__minimap").first().isVisible();
-    await ctx.verify("the large schema", [
-      check("it opens at 20 %", startZoom === 20, startZoom),
-      check("its top-left corner sits in the top-left of the canvas", minX >= 0 && minX <= 80 && minY >= 40 && minY <= 130, [minX, minY]),
-      check("the overview map is shown", minimap, minimap),
-    ]);
-    await tab.page.locator(".dms-flow-canvas").focus();
-    await tab.page.keyboard.press("Shift+Digit1");
-    await tab.page.waitForTimeout(800);
-    const fitted = await zoomPercent(tab);
-    await tab.page.keyboard.press("Shift+Digit0");
-    await tab.page.waitForTimeout(800);
-    const reset = await zoomPercent(tab);
-    await ctx.verify("Fit the view and reset zoom", [
-      check("Shift+1 fits the whole diagram, below the start zoom", fitted < 20, fitted),
-      check("Shift+0 resets the zoom to 100 %", reset === 100, reset),
-    ]);
-    await tab.click({ role: "button", name: "Fit the view" });
-    await tab.page.waitForTimeout(800);
-    await ctx.verify("the Fit the view button", [check("it fits like Shift+1", (await zoomPercent(tab)) === fitted, await zoomPercent(tab))]);
-
-    const small = await openDiagram(ctx, "?schema=shop", tab);
-    const zoom = await zoomPercent(small);
-    await ctx.verify("a small schema", [check("it opens fitted, readable and not clipped, not at 20", zoom > 20 && zoom <= 100, zoom)]);
-  },
-};
+/**
+ * Checks that dms-core, too large for a readable zoom, opens at 20 % on its top-left corner, and that the keys and the button set the zoom.
+ *
+ * @param {import("../../database.mjs").Ctx} ctx The journey
+ * @param {import("../../database.mjs").Tab} tab The tab on the diagram
+ * @returns {Promise<void>}
+ */
+export async function startView(ctx, tab) {
+  const startZoom = await zoomPercent(tab);
+  const canvas = await tab.page.locator(".vue-flow").first().boundingBox();
+  const all = await tables(tab);
+  const lefts = await Promise.all(all.map(async (node) => (await tab.page.locator(`.vue-flow__node[data-id="${node.id}"]`).first().boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }));
+  const minX = Math.min(...lefts.map((entry) => entry.x)) - (canvas?.x ?? 0);
+  const minY = Math.min(...lefts.map((entry) => entry.y)) - (canvas?.y ?? 0);
+  const minimap = await tab.page.locator(".vue-flow__minimap").first().isVisible();
+  await ctx.verify("the large schema", [
+    check("it opens at 20 %", startZoom === 20, startZoom),
+    check("its top-left corner sits in the top-left of the canvas", minX >= 0 && minX <= 80 && minY >= 40 && minY <= 130, [minX, minY]),
+    check("the overview map is shown", minimap, minimap),
+  ]);
+  await tab.page.locator(".dms-flow-canvas").focus();
+  await tab.page.keyboard.press("Shift+Digit1");
+  await tab.page.waitForTimeout(800);
+  const fitted = await zoomPercent(tab);
+  await tab.page.keyboard.press("Shift+Digit0");
+  await tab.page.waitForTimeout(800);
+  const reset = await zoomPercent(tab);
+  await ctx.verify("Fit the view and reset zoom", [
+    check("Shift+1 fits the whole diagram, below the start zoom", fitted < 20, fitted),
+    check("Shift+0 resets the zoom to 100 %", reset === 100, reset),
+  ]);
+  await tab.click({ role: "button", name: "Fit the view" });
+  await tab.page.waitForTimeout(800);
+  await ctx.verify("the Fit the view button", [check("it fits like Shift+1", (await zoomPercent(tab)) === fitted, await zoomPercent(tab))]);
+}

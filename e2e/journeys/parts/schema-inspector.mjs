@@ -167,7 +167,7 @@ export const stepping = {
 /** @type {JourneyDef} */
 export const resizing = {
   id: "dragging-the-drawer-edge-resizes-it-and-it-opens-at-the-width-you-left-it",
-  title: "dragging the inspector's edge widens and narrows the drawer, and the next table opened takes the width last left, also after closing it",
+  title: "dragging the inspector's edge widens and narrows the drawer, and the next table opened takes the width last left, also after closing it; at the smallest width the columns table and the tab strip scroll sideways",
   entryPoint: "/modules/database/schemas drawer edge",
   async run(ctx) {
     const tab = await openInspector(ctx, `${LIST}&record=shop::orders`, "orders");
@@ -207,6 +207,24 @@ export const resizing = {
     await ctx.verify("it opens at the width last left", [
       check("another table opens at that width", Math.abs(reopened - narrower) <= 2, [reopened, narrower]),
       check("stepping to the next table keeps it", Math.abs(stepped - narrower) <= 2, [stepped, narrower]),
+    ]);
+    await drag(900);
+    const narrowest = await width();
+    const sideways = await drawer(tab).evaluate((dialog) => {
+      /** @param {Element | null} element @returns {boolean} */
+      const scrolls = (element) => {
+        for (let node = element; node && node !== dialog.parentElement; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          if ((style.overflowX === "auto" || style.overflowX === "scroll") && node.scrollWidth > node.clientWidth + 1) return true;
+        }
+        return false;
+      };
+      return { tabs: scrolls(dialog.querySelector('[role="tablist"]')), columns: scrolls(dialog.querySelector("table")) };
+    });
+    await ctx.verify("at its smallest width", [
+      check("the drawer got narrower", narrowest < stepped - 50, [stepped, narrowest]),
+      check("the columns table scrolls sideways", sideways.columns, sideways),
+      check("the tab strip scrolls sideways", sideways.tabs, sideways),
     ]);
   },
 };

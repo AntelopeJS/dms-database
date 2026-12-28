@@ -1,5 +1,5 @@
-import { finding, foldRule, folding, modifierIcons, notSaved, reading, startView } from "./parts/diagram-read.mjs";
-import { crossSchema, deepLinks, emptySchema, stubs } from "./parts/diagram-links.mjs";
+import { finding, folding, notSaved, reading } from "./parts/diagram-read.mjs";
+import { crossSchema, deepLinks, emptySchema } from "./parts/diagram-links.mjs";
 import { editing, notes, sharedNotes, undoing } from "./parts/diagram-notes.mjs";
 import { arrangement, preview, whileLoading } from "./parts/diagram-auto.mjs";
 import { dragging, placement } from "./parts/diagram-layout.mjs";
@@ -8,4 +8,4 @@ import { fitJourneys } from "./parts/diagram-fit.mjs";
 import { escapeJourneys } from "./parts/diagram-escape.mjs";
 
 /** The Diagram page: its tables, folds, layout, notes, shortcuts and the routes behind them. */
-export const journeys = [reading, modifierIcons, folding, foldRule, notSaved, finding, startView, stubs, crossSchema, deepLinks, emptySchema, dragging, placement, preview, whileLoading, arrangement, notes, editing, sharedNotes, undoing, ...keyJourneys, ...fitJourneys, ...escapeJourneys];
+export const journeys = [reading, folding, notSaved, finding, crossSchema, deepLinks, emptySchema, dragging, placement, preview, whileLoading, arrangement, notes, editing, sharedNotes, undoing, ...keyJourneys, ...fitJourneys, ...escapeJourneys];
