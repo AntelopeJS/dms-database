@@ -72,7 +72,6 @@ interface SchemaList {
 }
 
 const SCHEMAS_ENDPOINT = '/api/database/schemas'
-const EMPTY_SCHEMAS: SchemaList = { schemas: [] }
 
 /** A table of the given schemas, by schema id and table name. */
 export function findTableIn(
@@ -108,9 +107,7 @@ export function inboundRelationsIn(
 }
 
 export function useDatabaseSchemas() {
-	const read = useApiData<SchemaList>(SCHEMAS_ENDPOINT, {
-		default: () => EMPTY_SCHEMAS,
-	})
+	const read = useApiData<SchemaList>(SCHEMAS_ENDPOINT)
 	const { data, pending, error, status } = read
 
 	const schemas = computed(() => data.value?.schemas ?? [])
@@ -129,7 +126,9 @@ export function useDatabaseSchemas() {
 		/**
 		 * Settles once the first read is in, at once when the schemas were read
 		 * before. Awaited in a setup, a client navigation waits for the
-		 * schemas instead of showing the page without what they decide.
+		 * schemas instead of showing the page without what they decide. The read
+		 * takes no default: with one, a page that joins a read another component
+		 * started would not wait for it.
 		 */
 		ready: read.then(() => undefined),
 	}

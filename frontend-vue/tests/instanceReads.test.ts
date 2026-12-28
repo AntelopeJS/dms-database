@@ -98,6 +98,28 @@ describe('a table of a schema with many named instances', () => {
 		])
 	})
 
+	it('is counted a few instances at a time, not in one request per instance at once', async () => {
+		const answer = server([['tenant-39', 1]])
+		let open = 0
+		let most = 0
+		const { value } = inBrowser(
+			() => useElsewhereInstances(ref([shop(NAMED)])),
+			async (read) => {
+				most = Math.max(most, ++open)
+				await new Promise((resolve) => setTimeout(resolve))
+				open--
+				return answer(read)
+			},
+		)
+		await value.findElsewhere(EMPTY_RUN, {
+			schema: 'shop',
+			table: 'orders',
+			instance: DEFAULT_INSTANCE,
+		})
+		expect(value.elsewhere.value).toEqual([{ id: 'tenant-39', count: 1 }])
+		expect(most).toBeLessThanOrEqual(6)
+	})
+
 	it('names no other instance when a filter matches none of the default rows', async () => {
 		expect(await foundElsewhere([[DEFAULT_INSTANCE, 5]])).toEqual({
 			elsewhere: [],

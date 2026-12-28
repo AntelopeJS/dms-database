@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useClipboard } from '@vueuse/core'
+import { useCopyText } from '../build/composables/useCopyText'
 import { isNumber, ownValue } from '../build/utils/values'
 import { downloadText, resultColumns, toCsv } from '../build/query/csv'
 import { renderCell } from '../build/query/tableColumns'
@@ -65,8 +65,7 @@ const BAR_HEIGHT = 22
 const CHART_HEIGHT = 280
 
 const { t, n } = useI18n()
-const { copy } = useClipboard()
-const toast = useToast()
+const copyText = useCopyText()
 
 const mode = ref<ResultMode>('table')
 const modeItems = computed(() => [
@@ -105,14 +104,11 @@ const tableBrowserLink = computed(() =>
 		: null,
 )
 
-async function copyJson() {
-	await copy(JSON.stringify(rows.value, null, 2))
-	toast.add({
-		title: t('dms_database.query.result.copied', rows.value.length),
-		color: 'success',
-		icon: 'i-ph-check',
-	})
-}
+const copyJson = () =>
+	copyText(
+		JSON.stringify(rows.value, null, 2),
+		t('dms_database.query.result.copied', rows.value.length),
+	)
 
 function exportCsv() {
 	const name = props.target.table ?? 'query'
@@ -387,7 +383,7 @@ const suggestion = computed(() => {
 								schema: target.schema,
 							})
 						"
-						:to="`${DATABASE_PAGES.schemas}?tab=schema-${target.schema}`"
+						:to="`${DATABASE_PAGES.schemas}?scope=${encodeURIComponent(target.schema)}`"
 					/>
 				</div>
 			</div>

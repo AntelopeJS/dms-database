@@ -42,6 +42,16 @@ it('serializes a staged browser query without execution methods', () => {
 	})
 })
 
+it('takes a query that ends with a semicolon, whatever comment follows it, and no second one', () => {
+	const text = 'schemas.parity.instance().table("posts").count()'
+	const { query } = prepareQueryPayload(text, [schema])
+	for (const ending of [';', '; // the posts', ';\n/* all of them */ ;\n'])
+		expect(prepareQueryPayload(text + ending, [schema]).query).toEqual(query)
+	expect(() => prepareQueryPayload(`${text}; ${text}`, [schema])).toThrow(
+		'";" is not allowed in a query',
+	)
+})
+
 it('marks staged mutations for confirmation', () => {
 	const prepared = prepareQueryPayload(
 		'schemas.parity.instance("default").table("posts").get("post-000").update({ title: "Changed" })',

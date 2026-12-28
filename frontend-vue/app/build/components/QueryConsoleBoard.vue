@@ -233,6 +233,7 @@ function guardTexts(dry: DryRunResult) {
 
 async function guard(query: QueryDocument, text: string) {
 	let dry: DryRunResult
+	executing.value = true
 	try {
 		dry = await store.dryRun(query)
 	} catch (error) {
@@ -242,6 +243,8 @@ async function guard(query: QueryDocument, text: string) {
 			fallbackKey: 'dms_database.query.result.failed_title',
 		})
 		return
+	} finally {
+		executing.value = false
 	}
 	if (dry.operation === 'read') return execute(query, text, false)
 	const targetLabel = describeTarget(dry)

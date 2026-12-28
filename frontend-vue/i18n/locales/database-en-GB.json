@@ -534,7 +534,8 @@
 		"common": {
 			"retry": "Try again",
 			"cancel": "Cancel",
-			"clear": "Clear"
+			"clear": "Clear",
+			"copy_failed": "Couldn't copy"
 		},
 		"pickers": {
 			"schema": {
