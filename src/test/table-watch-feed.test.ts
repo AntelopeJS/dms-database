@@ -335,7 +335,7 @@ describe("[integration] the table watch", function () {
         () => undefined,
       ),
       {
-        message: `table-watch: cannot open change feed on ${UNRECORDED}.rows: changes() of one instance needs change stream pre-images, which collection ${collection} does not record, so the feed would miss its updates and deletes: enable them with db.runCommand({ collMod: "${collection}", changeStreamPreAndPostImages: { enabled: true } })`,
+        message: `table-watch: cannot open change feed on ${UNRECORDED}.rows: changes() of one instance, or of filtered rows, needs change stream pre-images, which collection ${collection} does not record, so the feed would miss updates and deletes: enable them with db.runCommand({ collMod: "${collection}", changeStreamPreAndPostImages: { enabled: true } })`,
       },
     );
   });

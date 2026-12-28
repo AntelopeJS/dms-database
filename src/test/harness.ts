@@ -103,7 +103,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/auth-jwt",
-        version: "1.3.1",
+        version: "1.4.0",
       },
       config: {
         secret: JWT_SECRET,
@@ -113,18 +113,18 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/file-storage-local",
-        version: "0.3.2",
+        version: "0.4.0",
       },
     },
     nodemailer: {
       source: {
         type: "package",
         package: "@antelopejs/nodemailer",
-        version: "0.1.1",
+        version: "0.2.0",
       },
       config: {
         host: "127.0.0.1",
-        port: 0,
+        port: 1,
         secure: false,
         defaults: { from: "dms-database@test.local" },
       },
@@ -133,7 +133,7 @@ export default defineConfig({
       source: {
         type: "package",
         package: "@antelopejs/api",
-        version: "1.10.0",
+        version: "1.11.1",
       },
       config: {
         servers: [{ protocol: "http", host: "127.0.0.1", port: API_PORT }],
