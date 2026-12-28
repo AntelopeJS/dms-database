@@ -151,11 +151,10 @@ const shortcutsPage = {
     const listedGroup = await tab.page.getByText("Database · diagram").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
     await ctx.verify("the group", [check("the page has a Database · diagram group", listedGroup, tab.page.url())]);
     if (!listedGroup) return;
-    const body = (await tab.page.locator("body").innerText()).replace(/\s+/g, " ");
-    const start = body.indexOf("Database · diagram");
-    const rest = body.slice(start + "Database · diagram".length);
-    const next = rest.search(/Database · (?!diagram)/);
-    const group = next === -1 ? rest.slice(0, 900) : rest.slice(0, next);
+    const lines = (await tab.page.locator("body").innerText()).split("\n").map((line) => line.trim().toUpperCase()).filter(Boolean);
+    const rest = lines.slice(lines.indexOf("DATABASE · DIAGRAM") + 1);
+    const next = rest.findIndex((line) => line.startsWith("DATABASE · "));
+    const group = next === -1 ? rest : rest.slice(0, next);
     const rows = [
       ["Find a table", "F"],
       ["Add a note", "N"],
@@ -166,9 +165,9 @@ const shortcutsPage = {
       ["Undo", "CTRL Z"],
       ["Redo", "CTRL SHIFT Z"],
       ["Redo", "CTRL Y"],
-      ["Step back", "ESC"],
+      ["Step back: the layout preview, the focus, then the selection", "ESC"],
     ];
-    await ctx.verify("the diagram group", rows.map(([label, keys]) => check(`${label} is listed with ${keys}`, new RegExp(`${label}[^A-Za-z0-9]*(?:[^]{0,80}?)${keys}`, "i").test(group), group.slice(0, 500))));
+    await ctx.verify("the diagram group", rows.map(([label, keys]) => check(`${label} is listed with ${keys}`, ` ${group.join(" ")} `.includes(` ${label.toUpperCase()} ${keys} `), group)));
   },
 };
 

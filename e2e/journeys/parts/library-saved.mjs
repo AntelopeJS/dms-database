@@ -71,9 +71,11 @@ export const savedJourneys = [
       await tab.goto("/modules/database/query");
       await tab.page.waitForTimeout(3000);
       await libraryTab(tab, "Team");
-      await tab.page.getByText("For the team", { exact: true }).first().click();
+      const row = tab.page.getByRole("button", { name: "For the team" }).first();
+      const listed = flat(await row.innerText());
+      await row.click();
       await tab.page.waitForTimeout(800);
-      await ctx.verify("the teammate runs it", [check("it fills the editor", (await editorText(tab)) === TAGS_SOURCE, await editorText(tab)), check("the library shows it as shared", flat(await tab.page.locator("body").innerText()).includes("For the team"), "Team")]);
+      await ctx.verify("the teammate runs it", [check("it fills the editor", (await editorText(tab)) === TAGS_SOURCE, await editorText(tab)), check("the Team tab lists it under its author's name", listed.includes(`${text(team[0], "ownerName")} · `), listed)]);
       await db(ctx, "delete as author", "DELETE", `/query/saved/${id}`);
       const gone = list((await db(ctx, "team after delete", "GET", "/query/saved?scope=shared", { as: "mate" })).body, "items");
       await ctx.verify("the author deletes it", [check("the Team tab no longer lists it", gone.length === 0, gone)]);

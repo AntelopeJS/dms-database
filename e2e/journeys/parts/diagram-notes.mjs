@@ -187,11 +187,12 @@ export const undoing = {
     await tab.page.keyboard.press("Control+Shift+z");
     await tab.page.waitForTimeout(500);
     const redoOrders = await at("orders");
+    const customersWaits = await at("customers");
     await tab.page.keyboard.press("Control+y");
     await tab.page.waitForTimeout(500);
     const redoCustomers = await at("customers");
     await ctx.verify("redoing the moves", [
-      check("Ctrl Shift Z moves orders again, customers stays", near(redoOrders, movedOrders, 1) && near(await at("customers"), movedCustomers, 200) && redoOrders !== undefined, redoOrders),
+      check("Ctrl Shift Z moves orders again, customers stays", near(redoOrders, movedOrders, 1) && near(customersWaits, byName(base, "customers"), 1), [redoOrders, customersWaits]),
       check("Ctrl Y moves customers again", near(redoCustomers, movedCustomers, 1), redoCustomers),
     ]);
     await tab.page.keyboard.press("Control+y");
