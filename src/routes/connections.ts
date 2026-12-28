@@ -87,12 +87,15 @@ export class DatabaseConnectionsController extends Controller(
     return { selected: await selectedConnection(user._id) };
   }
 
-  /** Picks the database every page of the module reads for this user. */
+  /**
+   * Picks the database every page of the module reads for this user. Answers
+   * the pick alone, asking no catalog: the page reloads on it.
+   */
   @Put("/selected")
   async select(
     @AuthRawUser() user: User,
     @JSONBody() body: JsonValue | undefined,
-  ): Promise<ConnectionsState> {
+  ): Promise<Pick<ConnectionsState, "selected">> {
     refuse(
       isObject(body) &&
         "connection" in body &&
@@ -100,7 +103,7 @@ export class DatabaseConnectionsController extends Controller(
       REFUSALS.selectionBody,
     );
     await selectConnection(user._id, body.connection);
-    return readConnectionsState(user._id);
+    return { selected: body.connection };
   }
 
   /**
