@@ -5,13 +5,15 @@ import type {
 import { OWN_CONNECTION } from "../service/database";
 import type { Database } from "../service/database";
 import {
-  type ConnectionProbe,
-  type ConnectionStatus,
   driverLabelOf,
   getStorageStats,
-  probeConnection,
   type StorageStats,
 } from "../service/health";
+import {
+  type ConnectionProbe,
+  type ConnectionStatus,
+  probeConnection,
+} from "../service/probe";
 import { resolveConnection } from "../service/rows";
 import { asStep } from "./errors";
 import {

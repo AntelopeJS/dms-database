@@ -11,8 +11,9 @@ import { QueryHistoryModel, type QueryHistoryRow } from "../db";
 import { DATABASE_PATHS } from "../module";
 import { OVERVIEW_FEED_LIMIT, SLOW_QUERY_MS } from "../types/constants";
 import type { Database } from "./database";
-import { getStorageStats, probeConnection } from "./health";
+import { getStorageStats } from "./health";
 import { hasInstances, listSchemaDeclarationsWithStats } from "./introspect";
+import { probeConnection } from "./probe";
 import type { QueryRunStatus, SchemaDeclaration, SchemaFigures } from "./types";
 
 const SCHEMA_ICON = "i-ph-stack";
