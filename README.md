@@ -73,8 +73,8 @@ Restart the backend, then the frontend, sign in as the platform owner and open *
 
 The module also needs:
 
-- DMS 0.33 or later, the first stable release that implements `@antelopejs/interface-dms` 0.23.
-- The `@antelopejs/dms-frontend` renderer 0.15, in the range that `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json` declares. The `ajs dms` CLI refuses to build the module with a renderer outside that range.
+- DMS 0.34 or later, the first stable release that implements `@antelopejs/interface-dms` 0.24.
+- The `@antelopejs/dms-frontend` renderer 0.16, in the range that `engines["@antelopejs/dms-frontend"]` of `frontend-vue/package.json` declares. The `ajs dms` CLI refuses to build the module with a renderer outside that range.
 - An `@antelopejs/interface-database` implementation, such as `@antelopejs/mongodb`.
 
 ## Documentation
