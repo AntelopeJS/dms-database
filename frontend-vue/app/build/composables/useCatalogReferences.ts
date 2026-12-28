@@ -6,6 +6,9 @@ export type RelationsByTable = Record<string, RelationDeclaration[]>
 
 const REQUEST_TIMEOUT_MS = 15_000
 
+/** The engine, as its catalog names it, whose databases hold no foreign key. */
+const ENGINE_WITHOUT_FOREIGN_KEYS = 'mongodb'
+
 /**
  * A schema with the relations a catalog reports in place of its declared
  * ones; the schema as declared when there are none to apply.
@@ -38,13 +41,15 @@ export function useCatalogReferences() {
 	return {
 		/**
 		 * Reads a schema's foreign keys by table: `null` on the project's own
-		 * database, and `undefined` when the catalog did not answer.
+		 * database, none on an engine that has no foreign keys, whose catalog
+		 * is not asked, and `undefined` when the catalog did not answer.
 		 */
 		async read(
 			connection: DatabaseConnection | undefined,
 			schema: string,
 		): Promise<RelationsByTable | null | undefined> {
 			if (!isExternal(connection)) return null
+			if (connection.engine === ENGINE_WITHOUT_FOREIGN_KEYS) return {}
 			try {
 				const { tables } = await $authFetch<{ tables: RelationsByTable }>(
 					`/api/database/connections/${encodeURIComponent(connection.id)}/schemas/${encodeURIComponent(schema)}/references`,
