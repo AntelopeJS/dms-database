@@ -48,11 +48,7 @@ interface CodecLike {
 
 function isCodec<T>(value: T): value is T & CodecLike {
   return (
-    isObject(value) &&
-    "decode" in value &&
-    typeof value.decode === "function" &&
-    "_tag" in value &&
-    typeof value._tag === "string"
+    isObject(value) && "decode" in value && typeof value.decode === "function"
   );
 }
 
@@ -217,7 +213,8 @@ function stringFieldTypeToDescriptor(value: FieldType): FieldDescriptor {
 
 /**
  * Describes a schema field for the console: an io-ts codec through its `_tag`,
- * anything else as a string field type.
+ * or its name when it is a custom one, which has no tag, and anything else as a
+ * string field type.
  */
 export function toFieldDescriptor(value: FieldType): FieldDescriptor {
   if (isCodec(value)) return codecToDescriptor(value);

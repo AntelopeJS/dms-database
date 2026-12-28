@@ -223,6 +223,29 @@ export async function describeUnknownQueryTarget(
   return `Unknown instance "${instance}" in schema ${target.schema}${known}`;
 }
 
+/** The chain's own target, then the ones of the queries its stages embed. */
+function queryTargets(root: StagedObject): QueryTarget[] {
+  const embedded = root
+    .build()
+    .flatMap(({ args }) => args.filter((arg) => IsStagedObject(arg)));
+  return [readQueryTarget(root), ...embedded.flatMap(queryTargets)];
+}
+
+/**
+ * Why a query cannot run, as {@link describeUnknownQueryTarget} says it: the
+ * first unknown target of the chain, or of a query it embeds in a union, a join
+ * or a lookup.
+ */
+export async function describeUnknownTarget(
+  root: StagedObject,
+): Promise<string | null> {
+  for (const target of queryTargets(root)) {
+    const unknown = await describeUnknownQueryTarget(target);
+    if (unknown) return unknown;
+  }
+  return null;
+}
+
 /**
  * Rows a run changed or answered: update, replace and delete answer the
  * number of rows they touched, not rows.
