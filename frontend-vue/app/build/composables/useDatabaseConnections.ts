@@ -39,6 +39,10 @@ export interface ConnectionsState {
 	connections: DatabaseConnection[]
 }
 
+/** What a connections write answers: the selection, and the rest of the state when it changed. */
+type WriteAnswer = Pick<ConnectionsState, 'selected'> &
+	Partial<ConnectionsState>
+
 export const OWN_CONNECTION = 'own'
 
 const CONNECTIONS_ENDPOINT = '/api/database/connections'
@@ -100,7 +104,7 @@ export function useDatabaseConnections() {
 		keepsSelection: boolean,
 	): Promise<boolean> {
 		try {
-			const next = await $authFetch<ConnectionsState>(
+			const next = await $authFetch<WriteAnswer>(
 				`${CONNECTIONS_ENDPOINT}/${path}`,
 				{ method: 'PUT', body },
 			)
@@ -108,7 +112,7 @@ export function useDatabaseConnections() {
 				reloadForSelection()
 				return false
 			}
-			read.data.value = next
+			read.data.value = { ...state.value, ...next }
 			return true
 		} catch (error) {
 			presenter.presentError(error, { fallbackKey })

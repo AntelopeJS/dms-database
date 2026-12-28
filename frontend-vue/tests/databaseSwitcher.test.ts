@@ -305,6 +305,21 @@ describe('database switcher: picking a database', () => {
 		expect(String(browser.assign.mock.calls[0]?.[0])).not.toContain('?')
 	})
 
+	it('shows the database picked and keeps the list until the page reloads, which taking the answer for the whole state gets wrong', async () => {
+		const others = connectionsBackend(connectionsState(OWN))
+		const { page } = await mountSwitcher((read) =>
+			read.method === 'PUT' ? { selected: 'warehouse' } : others(read),
+		)
+		expect(rowOf(page, 'own')?.['aria-current']).toBe('true')
+		pickRow(page, 'warehouse')
+		await vi.waitFor(() => expect(browser.assign).toHaveBeenCalledOnce())
+		await vi.waitFor(() =>
+			expect(rowOf(page, 'warehouse')?.['aria-current']).toBe('true'),
+		)
+		expect(rowOf(page, 'own')).toBeDefined()
+		expect(page.errors).toEqual([])
+	})
+
 	it('stays on the page when the server refuses the choice', async () => {
 		const { page } = await mountSwitcher(
 			connectionsBackend(connectionsState(OWN), {

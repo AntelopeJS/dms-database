@@ -168,6 +168,31 @@ describe("[integration] external connections: the selection alone", () => {
   });
 });
 
+describe("[integration] external connections: a pick", () => {
+  const owner = user("pick-answer-user");
+
+  after(() => GetModel(ConnectionSelectionModel).clearForUser(owner._id));
+
+  it("answers the database picked and asks no catalog, which an answer of the whole state gets wrong", async () => {
+    const catalogs = ["erp", "archive"].map((id) => resolveCatalog(id));
+    const asked = catalogs.flatMap((catalog) => [
+      mock.method(catalog, "Info"),
+      mock.method(catalog, "ListRelations"),
+    ]);
+    try {
+      assert.deepEqual(await controller.select(owner, { connection: "erp" }), {
+        selected: "erp",
+      });
+      assert.deepEqual(
+        asked.map((call) => call.mock.callCount()),
+        [0, 0, 0, 0],
+      );
+    } finally {
+      for (const call of asked) call.mock.restore();
+    }
+  });
+});
+
 describe("[integration] external connections: relations", () => {
   it("describes an external relation from the connection's catalog", async () => {
     const reader = user("relations-user");
