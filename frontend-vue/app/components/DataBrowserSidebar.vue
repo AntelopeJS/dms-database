@@ -279,7 +279,7 @@ onKeyStroke('t', (event) => {
 					</span>
 				</DmsRowButton>
 				<p
-					v-if="schemaId && tables.length === 0"
+					v-if="schema && tables.length === 0"
 					class="text-muted px-2 py-4 text-center text-xs"
 				>
 					{{ t('dms_database.data.scope.no_table') }}

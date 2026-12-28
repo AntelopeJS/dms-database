@@ -173,6 +173,7 @@
 				"invalid_number": "Un nombre est attendu, par ex. 860.50 · Échap pour annuler",
 				"invalid_boolean": "true ou false est attendu · Échap pour annuler",
 				"invalid_date": "Une date est attendue, par ex. 2026-10-09 ou 2026-10-09T14:30Z · Échap pour annuler",
+				"invalid_json": "Un objet ou une liste JSON est attendu, par ex. {'{'}\"a\": 1{'}'} · Échap pour annuler",
 				"edit_cell": "Valeur de {column}",
 				"null_hint": "Tapez null pour vider la cellule, \\null pour le texte null",
 				"empty_text": "Texte vide"

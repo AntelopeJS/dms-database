@@ -63,6 +63,12 @@ describe('cell drafts: null', () => {
 		expect(draftText('null')).toBe('\\null')
 		expect(draftText('\\null')).toBe('\\\\null')
 		expect(draftText('nullable')).toBe('nullable')
+		for (const text of [' null', 'null ', '\tnull'])
+			expect(parseDraft(draftText(text), text, 'string')).toEqual({
+				ok: true,
+				value: text,
+				unchanged: true,
+			})
 		expect(parseDraft(draftText('null'), 'null', 'string')).toMatchObject({
 			value: 'null',
 			unchanged: true,
@@ -72,6 +78,34 @@ describe('cell drafts: null', () => {
 			reason: 'number',
 		})
 	})
+
+	it.each([
+		{ type: 'object', draft: '{"a":1}', value: { a: 1 } },
+		{ type: 'array', draft: ' [1, "b"] ', value: [1, 'b'] },
+	])(
+		'fills an empty $type cell with the JSON typed, which kept as text would differ from every other row',
+		({ type, draft, value }) => {
+			for (const empty of [null, undefined])
+				expect(parseDraft(draft, empty, type)).toEqual({
+					ok: true,
+					value,
+					unchanged: false,
+				})
+			expect(parseDraft('{"a":', null, type)).toEqual({
+				ok: false,
+				reason: 'json',
+			})
+			expect(parseDraft('Ada', null, type)).toEqual({
+				ok: false,
+				reason: 'json',
+			})
+			expect(parseDraft('12', null, type)).toEqual({
+				ok: false,
+				reason: 'json',
+			})
+			expect(parseDraft('Ada', 'Bob', type)).toMatchObject({ value: 'Ada' })
+		},
+	)
 
 	it('tells an empty text from an empty cell', () => {
 		expect(parseDraft('', 'Ada', 'string')).toMatchObject({
@@ -250,16 +284,17 @@ describe('rows written in place', () => {
 	})
 
 	it('reads the page again only when a write may move rows in or out of it', () => {
-		const plain = { sortKey: null, search: '', filtered: [] }
+		const plain = { sortKey: null, search: '', filters: {} }
+		const byStatus = (value: string) => ({
+			...plain,
+			filters: { status: { mode: 'is' as const, value } },
+		})
 		expect(mayMoveRows(['name'], plain)).toBe(false)
 		expect(mayMoveRows(['name'], { ...plain, sortKey: 'total' })).toBe(false)
 		expect(mayMoveRows(['name'], { ...plain, sortKey: 'name' })).toBe(true)
-		expect(mayMoveRows(['name'], { ...plain, filtered: ['status'] })).toBe(
-			false,
-		)
-		expect(
-			mayMoveRows(['name', 'status'], { ...plain, filtered: ['status'] }),
-		).toBe(true)
+		expect(mayMoveRows(['name'], byStatus('open'))).toBe(false)
+		expect(mayMoveRows(['name', 'status'], byStatus('open'))).toBe(true)
+		expect(mayMoveRows(['status'], byStatus(''))).toBe(false)
 		expect(mayMoveRows(['name'], { ...plain, search: 'ad' })).toBe(true)
 		expect(mayMoveRows([], plain)).toBe(false)
 	})

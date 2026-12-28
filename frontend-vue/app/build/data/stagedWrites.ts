@@ -1,3 +1,4 @@
+import type { ColumnFilterState } from '../composables/useDataBrowserGrid'
 import { type CellRow, isNumber, isRecord } from '../utils/values'
 
 const NOT_FOUND = 404
@@ -74,8 +75,8 @@ export function changesOf<T extends { rowId: string }>(
 export interface PageRefinement {
 	sortKey: string | null
 	search: string
-	/** The fields a column filter narrows, with a value. */
-	filtered: string[]
+	/** The column filters by field; one without a value narrows nothing. */
+	filters: Record<string, ColumnFilterState>
 }
 
 /**
@@ -89,7 +90,11 @@ export function mayMoveRows(
 	refinement: PageRefinement,
 ): boolean {
 	if (refinement.search !== '') return true
-	const narrowing = new Set(refinement.filtered)
+	const narrowing = new Set(
+		Object.entries(refinement.filters)
+			.filter(([, filter]) => filter.value)
+			.map(([field]) => field),
+	)
 	if (refinement.sortKey) narrowing.add(refinement.sortKey)
 	for (const field of fields) if (narrowing.has(field)) return true
 	return false

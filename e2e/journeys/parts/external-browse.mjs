@@ -278,9 +278,5 @@ export const browseJourneys = [
         await tabsAndRecents(ctx, tab);
       });
     },
-    knownFailures: {
-      "the review names no instance on an external database": "the save review reads 'It is written to erp.customers @default.' though an external database has no instances",
-      "it names no instance on an external database": "the Overview counts 1 instance on the erp schema card and reads rows 'in the default instances', though an external database has no instances (#183 dropped the labels of the inspector and the Data browser only)",
-    },
   },
 ];

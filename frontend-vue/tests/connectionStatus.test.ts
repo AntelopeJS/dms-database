@@ -4,6 +4,12 @@ import {
 	type BackendAnswer,
 	type BackendRead,
 } from './fixtures/serverRender'
+import {
+	OWN,
+	WAREHOUSE,
+	connectionsBackend,
+	connectionsState,
+} from './fixtures/connections'
 import ConnectionStatus from '../app/components/ConnectionStatus.vue'
 
 function healthWith(driver: string | null) {
@@ -37,4 +43,21 @@ describe('overview connection card: the database name before the probe age', () 
 		)
 		expect(page.errors).toEqual([])
 	})
+})
+
+it('says its rows are of the default instances on the project database only, as an external database has none', async () => {
+	const metrics = async (selected: typeof OWN) => {
+		const page = browserMount(
+			ConnectionStatus,
+			connectionsBackend(connectionsState(selected), {
+				others: healthWith(null),
+			}),
+		)
+		await page.shown
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		return page.text()
+	}
+	const ROWS_SUB = 'dms_database.overview.connection.rows_sub'
+	expect(await metrics(OWN)).toContain(ROWS_SUB)
+	expect(await metrics(WAREHOUSE)).not.toContain(ROWS_SUB)
 })

@@ -17,6 +17,7 @@ import {
 import {
 	type CellRow as GridRow,
 	type CellValue,
+	isText,
 	ownValue,
 } from '../build/utils/values'
 import { useStagedEdits } from '../build/data/stagedEdits'
@@ -221,12 +222,14 @@ const scope = computed(() => {
 	return `${props.tab.schema}.${props.tab.table}${badge ? ` ${badge}` : ''}`
 })
 
-const scopedInstance = computed(() =>
-	props.tab.instance === DEFAULT_INSTANCE_VALUE ||
-	props.tab.instance === CROSS_INSTANCE_VALUE
-		? undefined
-		: props.tab.instance,
-)
+/** The named instance the row lives in, for its links; a row read across instances says its own. */
+const scopedInstance = computed(() => {
+	const { instance } = props.tab
+	if (instance === DEFAULT_INSTANCE_VALUE) return undefined
+	if (instance !== CROSS_INSTANCE_VALUE) return instance
+	const own = ownValue(props.row, '_instance')
+	return isText(own) && own ? own : undefined
+})
 </script>
 
 <template>
