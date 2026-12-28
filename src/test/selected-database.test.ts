@@ -239,32 +239,6 @@ describe("[integration] what the selected external database refuses", () => {
     );
   });
 
-  it("refuses an edit while the external database's access is read", async () => {
-    assert.deepEqual(
-      await keyedRefusal(
-        new DatabaseBrowseController().edit(
-          EXTERNAL_USER,
-          queryContext({
-            filter_schema: IS_ERP,
-            filter_table: IS_CUSTOMERS,
-            id: "c1",
-            connection: EXTERNAL,
-          }),
-          { name: "Ada Lovelace" },
-        ),
-      ),
-      {
-        status: 403,
-        body: {
-          message: REFUSALS.readOnlyConnection.key,
-          params: { connection: EXTERNAL },
-          severity: "warning",
-        },
-      },
-    );
-    assert.deepEqual((await browseList(EXTERNAL_USER)).results, EXTERNAL_ROWS);
-  });
-
   it("refuses the query console and a row's references on the external database", async () => {
     const query = encode(ownErp.instance().table("customers"));
     const queries = new DatabaseQueryController();

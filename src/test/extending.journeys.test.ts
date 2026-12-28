@@ -237,15 +237,14 @@ async function writeProducts(): Promise<void> {
   );
 }
 
-/** The trigger payloads of a procedure's runs, oldest first, once `count` are listed or 20 s pass, then 2 s more. */
+/** The trigger payloads of a procedure's runs, oldest first, once `count` are listed or 20 s pass. */
 async function payloadsOf(id: string, count: number) {
   const runs = async () =>
     itemsAt((await automation("GET", `/procedures/${id}/runs`)).body);
-  for (let waited = 0; waited < 20_000; waited += 1_000) {
+  for (let waited = 0; waited < 20_000; waited += 250) {
     if ((await runs()).length >= count) break;
-    await delay(1_000);
+    await delay(250);
   }
-  await delay(2_000);
   return Promise.all(
     (await runs()).toReversed().map(async (run) => {
       const detail = await automation("GET", `/runs/${textAt(run, "_id")}`);

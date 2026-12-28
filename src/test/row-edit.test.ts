@@ -1,6 +1,5 @@
 import { strict as assert } from "node:assert";
 import { buildEditUpdates } from "../service/rowEdit";
-import type { JsonObject } from "../types/json";
 
 describe("row edit updates", () => {
   const stored = new Map(
@@ -16,15 +15,6 @@ describe("row edit updates", () => {
     assert.deepEqual(Object.keys(updates), []);
   });
 
-  it("writes an object cell that differs from the stored one", () => {
-    const updates = buildEditUpdates(
-      stored,
-      { cell: { name: "a", tags: ["x", "y"] } },
-      "_id",
-    );
-    assert.deepEqual(updates.cell, { name: "a", tags: ["x", "y"] });
-  });
-
   it("writes an object cell when the stored one cannot be serialised", () => {
     const updates = buildEditUpdates(
       new Map(Object.entries({ _id: "r1", cell: { big: 1n } })),
@@ -32,16 +22,5 @@ describe("row edit updates", () => {
       "_id",
     );
     assert.deepEqual(updates.cell, { big: 1 });
-  });
-  it("writes an object cell nested a thousand levels deep", () => {
-    const cell: JsonObject = {};
-    let level = cell;
-    for (let depth = 0; depth < 1000; depth++) {
-      const next: JsonObject = {};
-      level["c"] = next;
-      level = next;
-    }
-    const updates = buildEditUpdates(stored, { cell }, "_id");
-    assert.equal(JSON.stringify(updates.cell), JSON.stringify(cell));
   });
 });

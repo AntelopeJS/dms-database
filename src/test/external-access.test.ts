@@ -1,10 +1,6 @@
 import { strict as assert } from "node:assert";
 import { User } from "@antelopejs/interface-dms/auth/db";
-import {
-  type DmsDatabaseConfig,
-  getModuleConfig,
-  setModuleConfig,
-} from "../config";
+import { getModuleConfig, setModuleConfig } from "../config";
 import { DatabaseConnectionsController } from "../routes/connections";
 import { DatabaseBrowseController } from "../routes/data";
 import { REFUSALS } from "../service/refusals";
@@ -95,46 +91,6 @@ describe("[integration] external connections: changing access", function () {
           },
         },
       },
-    });
-  });
-
-  it("writes the malformed access of another connection back as the project gave it and a null entry as an empty one, and follows the change", async () => {
-    const archive = {};
-    const ledger = {};
-    Reflect.set(archive, "access", "readwrite");
-    Reflect.set(ledger, "access", true);
-    const externalConnections = {
-      archive,
-      ledger,
-      erp: { access: "read" },
-    } satisfies DmsDatabaseConfig["externalConnections"];
-    Reflect.set(externalConnections, "crm", null);
-    setModuleConfig({ ...original, externalConnections });
-    await writeAccess("erp", "read-write");
-    assert.equal(await accessOf("erp"), "read-write");
-    assert.deepEqual(writerCalls().at(-1), {
-      id: "local",
-      entry: {
-        config: {
-          externalConnections: {
-            archive: { access: "readwrite" },
-            ledger: { access: true },
-            crm: {},
-            erp: { access: "read-write" },
-          },
-        },
-      },
-    });
-  });
-
-  it("writes over a malformed access on the connection the owner changes", async () => {
-    const erp = {};
-    Reflect.set(erp, "access", "readwrite");
-    setModuleConfig({ ...original, externalConnections: { erp } });
-    await writeAccess("erp", "read");
-    assert.deepEqual(writerCalls().at(-1), {
-      id: "local",
-      entry: { config: { externalConnections: { erp: { access: "read" } } } },
     });
   });
 

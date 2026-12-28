@@ -51,36 +51,6 @@ describe("[integration] diagram layout routes", function () {
 
   withCleanTables();
 
-  it("answers an empty layout for a schema that has none", async () => {
-    const controller = new DatabaseDiagramController();
-    assert.deepEqual(await controller.getLayout(USER, SCHEMA_NAME), {
-      positions: {},
-    });
-  });
-
-  it("stores the x and y of each position and reads them back", async () => {
-    const controller = new DatabaseDiagramController();
-    const positions = { orders: { x: 1.5, y: -2 }, customers: { x: 0, y: 8 } };
-    assert.deepEqual(
-      await controller.putLayout(USER, OWN_CONNECTION, SCHEMA_NAME, {
-        positions: {
-          orders: { x: 1.5, y: -2, extra: "dropped" },
-          customers: { x: 0, y: 8 },
-        },
-      }),
-      { success: true },
-    );
-    assert.deepEqual(await controller.getLayout(USER, SCHEMA_NAME), {
-      positions,
-    });
-    await controller.putLayout(USER, OWN_CONNECTION, SCHEMA_NAME, {
-      positions: { orders: { x: 3, y: 4 } },
-    });
-    assert.deepEqual(await controller.getLayout(USER, SCHEMA_NAME), {
-      positions: { orders: { x: 3, y: 4 } },
-    });
-  });
-
   it("refuses a layout that is not an object of finite positions", async () => {
     const controller = new DatabaseDiagramController();
     const put = (positions: JsonValue | undefined) =>

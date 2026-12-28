@@ -66,7 +66,7 @@ const MAX_CONNECTION_LENGTH = 128;
 const REFUSED = "The database refused the probe: see the server log";
 
 /** The probe the trigger runs: the console's health probe on the connection. */
-export const probeNamedConnection: Probe = async (connection) => {
+const probeNamedConnection: Probe = async (connection) => {
   try {
     return await probeConnection(await resolveConnection(connection));
   } catch (error) {

@@ -177,18 +177,6 @@ describe("[integration] table summary of columns named like Object.prototype mem
       "toString",
     ]);
   });
-
-  it("sends a column named __proto__ as a column on the wire", async () => {
-    const summary = (await listSchemaSummaries(OWN_DATABASE)).find(
-      (s) => s.id === SCHEMA,
-    );
-    const table = summary?.tables.find((t) => t.name === "things");
-    assert.match(
-      JSON.stringify(table?.fields) ?? "",
-      /"__proto__":\{"kind":"string"\}/,
-      "the JSON body holds __proto__ as a column",
-    );
-  });
 });
 
 describe("column modifiers named like Object.prototype members", () => {

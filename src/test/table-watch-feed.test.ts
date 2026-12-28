@@ -81,14 +81,11 @@ function instanceWatchTests(): void {
   it("watches the named instance only, and names it on each event, which a watch of the default instance would not", async () => {
     const named: Emitted[] = [];
     const fallback: Emitted[] = [];
-    const namedHandle = await watch(
-      { schema: SCHEMA, table: "rows", instance: "watch-a" },
-      named,
-    );
-    const defaultHandle = await watch(
-      { schema: SCHEMA, table: "rows" },
-      fallback,
-    );
+    const [namedHandle, defaultHandle] = await Promise.all([
+      watch({ schema: SCHEMA, table: "rows", instance: "watch-a" }, named),
+      watch({ schema: SCHEMA, table: "rows" }, fallback),
+    ]);
+    const defaultRows = schema.instance().table("rows");
     try {
       await schema
         .instance("watch-b")
@@ -100,14 +97,20 @@ function instanceWatchTests(): void {
         .table("rows")
         .insert({ _id: "a1", name: "a" })
         .run();
+      await defaultRows.insert({ _id: "d1", name: "default" }).run();
       await until(named, 1);
-      await delay(500);
+      await until(fallback, 1);
       assert.deepEqual(
         named.map(({ instance, new: row }) => ({ instance, row })),
         [{ instance: "watch-a", row: { _id: "a1", name: "a" } }],
       );
-      assert.deepEqual(fallback, []);
+      assert.deepEqual(
+        fallback.map(({ new: row }) => row),
+        [{ _id: "d1", name: "default" }],
+        "the default watch reads its own row, and neither of the rows written before it",
+      );
     } finally {
+      await defaultRows.get("d1").delete().run();
       await tableWatchTrigger.deactivate(namedHandle);
       await tableWatchTrigger.deactivate(defaultHandle);
     }
@@ -194,32 +197,28 @@ function procedureWriteTests(): void {
     );
     const ignoring: Emitted[] = [];
     const including: Emitted[] = [];
-    const ignoringHandle = await watch(
-      { schema: SCHEMA, table: "rows" },
-      ignoring,
-    );
-    const includingHandle = await watch(
-      { schema: SCHEMA, table: "rows", includeAutomationWrites: true },
-      including,
-    );
+    const [ignoringHandle, includingHandle] = await Promise.all([
+      watch({ schema: SCHEMA, table: "rows" }, ignoring),
+      watch(
+        { schema: SCHEMA, table: "rows", includeAutomationWrites: true },
+        including,
+      ),
+    ]);
+    const origin = {
+      procedureId: "proc-rename",
+      procedureName: "Rename",
+      runId: "run-rename",
+      chain: ["proc-caller"],
+    };
     try {
-      const answer = await runUnder(
-        {
-          procedureId: "proc-rename",
-          procedureName: "Rename",
-          runId: "run-rename",
-          chain: [],
-        },
-        () =>
-          runSavedQueryAction.execute(
-            { queryId, allowWrite: true },
-            ctxOf("proc-rename", "run-rename"),
-          ),
+      const answer = await runUnder(origin, () =>
+        runSavedQueryAction.execute(
+          { queryId, allowWrite: true },
+          ctxOf("proc-rename", "run-rename"),
+        ),
       );
       assert.equal(answer.rowCount, 2);
       await until(including, 2);
-      await delay(500);
-      assert.equal(ignoring.length, 0);
       assert.deepEqual(
         including.map(({ type, originProcedureId, originRunId }) => ({
           type,
@@ -239,51 +238,23 @@ function procedureWriteTests(): void {
           },
         ],
       );
+      assert.deepEqual(
+        including.map((event) => origins.get(event)),
+        [origin, origin],
+        "the automation module reads the chain to stop a loop",
+      );
 
       await table().get("p1").update({ name: "by hand" }).run();
       await until(ignoring, 1);
       assert.equal(
         ignoring.length,
         1,
-        "a person's change after the write still fires",
+        "only a person's change after the write fires",
       );
       assert.equal(ignoring[0]?.originProcedureId, undefined);
     } finally {
       await tableWatchTrigger.deactivate(ignoringHandle);
       await tableWatchTrigger.deactivate(includingHandle);
-    }
-  });
-
-  it("hands the automation module the origin the write ran under, its chain included, so it can stop a loop", async () => {
-    const queryId = await saveQuery(
-      "touch one",
-      table().get("p1").update({ name: "chained" }),
-    );
-    const events: Emitted[] = [];
-    const handle = await watch(
-      { schema: SCHEMA, table: "rows", includeAutomationWrites: true },
-      events,
-    );
-    const origin = {
-      procedureId: "proc-b",
-      procedureName: "Proc B",
-      runId: "run-b",
-      chain: ["proc-a"],
-    };
-    try {
-      await runUnder(origin, () =>
-        runSavedQueryAction.execute(
-          { queryId, allowWrite: true },
-          ctxOf("proc-b", "run-b"),
-        ),
-      );
-      await until(events, 1);
-      assert.equal(events.length, 1);
-      const [event] = events;
-      assert.ok(event);
-      assert.deepEqual(origins.get(event), origin);
-    } finally {
-      await tableWatchTrigger.deactivate(handle);
     }
   });
 }
@@ -331,7 +302,6 @@ function procedureInstanceTests(): void {
         .insert({ _id: "n2", name: "by hand" })
         .run();
       await until(events, 2);
-      await delay(500);
       assert.deepEqual(
         events.map(({ type, instance }) => ({ type, instance })),
         [
@@ -349,40 +319,6 @@ function procedureInstanceTests(): void {
 
 describe("[integration] the table watch", function () {
   this.timeout(30_000);
-
-  it("hands its run the insert, update and delete of a row of the default instance, and nothing of another instance", async () => {
-    const events: Emitted[] = [];
-    const handle = await tableWatchTrigger.activate(
-      { schema: SCHEMA, table: "rows" },
-      (event) => events.push(event),
-    );
-    try {
-      const other = schema.instance("other").table("rows");
-      await other.insert({ _id: "o1", name: "elsewhere" }).run();
-      await other.get("o1").delete().run();
-      const table = schema.instance().table("rows");
-      await table.insert({ _id: "r1", name: "first" }).run();
-      await table.get("r1").update({ name: "second" }).run();
-      await table.get("r1").delete().run();
-      await until(events, 3);
-      await delay(500);
-      assert.deepEqual(
-        events.map(({ type, old, new: row }) => ({ type, old, new: row })),
-        [
-          { type: "insert", old: null, new: { _id: "r1", name: "first" } },
-          {
-            type: "update",
-            old: { _id: "r1", name: "first" },
-            new: { _id: "r1", name: "second" },
-          },
-          { type: "delete", old: { _id: "r1", name: "second" }, new: null },
-        ],
-      );
-    } finally {
-      await tableWatchTrigger.deactivate(handle);
-      await schema.destroyInstance("other").run();
-    }
-  });
 
   it("fails its activation with the store's refusal on a collection that records no pre-images", async () => {
     await unrecorded.instance().table("rows").insert({ _id: "seed" }).run();

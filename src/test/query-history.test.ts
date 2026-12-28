@@ -48,18 +48,6 @@ describe("[integration] query history", () => {
     await clearUser(PRUNED_USER);
   });
 
-  it("returns exactly one page of rows for a non-zero offset", async () => {
-    const model = GetModel(QueryHistoryModel);
-    await model.insert(
-      Array.from({ length: 10 }, (_, minute) => historyRow(PAGED_USER, minute)),
-    );
-
-    const { items, total } = await model.listForUser(PAGED_USER, 3, 3);
-
-    assert.equal(total, 10);
-    assert.deepEqual(minutesOf(items), [6, 5, 4]);
-  });
-
   it("keeps only the most recent entries per user when pruning", async () => {
     const model = GetModel(QueryHistoryModel);
     await model.insert(

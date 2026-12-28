@@ -6,8 +6,6 @@ import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
 import { DiagramAutosave, type SaveStatus } from '../app/build/diagram/autosave'
 import {
 	buildGraph,
-	EDGE_ACTIVE_COLOR,
-	EDGE_COLOR,
 	freeSpot,
 	type GraphInput,
 	layOutSchema,
@@ -212,14 +210,10 @@ describe('diagram graph', () => {
 		])
 	})
 
-	it('colours arrows with theme tokens, the active ones in primary (D-1)', () => {
+	it('colours arrows with theme tokens, which a hard-coded colour breaks', () => {
 		const graph = buildGraph(
 			input({ selectedId: tableNodeId('shop', 'customers') }),
 		)
-		const colour = (id: string) =>
-			graph.edges.find((e) => e.id.startsWith(id))?.markerEnd.color
-		expect(colour('shop::orders::customer_id')).toBe(EDGE_ACTIVE_COLOR)
-		expect(colour('shop::order_items::order_id')).toBe(EDGE_COLOR)
 		for (const edge of graph.edges)
 			expect(edge.markerEnd.color).toMatch(/^var\(--/)
 	})

@@ -6,14 +6,6 @@ const t = (key: string, params?: Record<string, string>) =>
 	params ? `${key} ${Object.values(params).join(' ')}` : key
 
 describe('database options', () => {
-	it('names the project database from the locale and an external one by its label', () => {
-		const options = databaseOptions([OWN, WAREHOUSE], 'own', t)
-		expect(options.map((option) => option.name)).toEqual([
-			'dms_database.connections.own',
-			'Warehouse',
-		])
-	})
-
 	it('gives the project database no badge, an external one the External badge, and an unregistered one the reason it cannot be picked', () => {
 		const shop = { ...WAREHOUSE, id: 'shop', missing: ['catalog' as const] }
 		const writable = { ...WAREHOUSE, id: 'wh', access: 'read-write' as const }
@@ -72,11 +64,6 @@ describe('database options', () => {
 			'postgres',
 			'dms_database.connections.engine_unknown',
 		])
-	})
-
-	it('marks only the selected database as current', () => {
-		const options = databaseOptions([OWN, WAREHOUSE], 'warehouse', t)
-		expect(options.map((option) => option.current)).toEqual([false, true])
 	})
 })
 

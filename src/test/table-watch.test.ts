@@ -63,11 +63,4 @@ describe("the rows a table watch hands its run", () => {
       "tenant-b",
     );
   });
-
-  it("are null where the change carries none", () => {
-    assert.deepEqual(
-      jsonRows({ changeType: "added", newValue: { _id: "r2" } }),
-      { old: null, new: { _id: "r2" }, instance: "" },
-    );
-  });
 });

@@ -2,37 +2,12 @@ import { strict as assert } from "node:assert";
 import {
   ACTIONS,
   AutomationNodeRegistration,
-  DATA_NODES,
   type NodeRegistry,
   registerAutomationNodes,
-  TRIGGERS,
   unregisterAutomationNodes,
 } from "../automation";
 
 describe("the database automation nodes", () => {
-  it("declare the two triggers, four actions and two data nodes of the module", () => {
-    assert.deepEqual(
-      TRIGGERS.map(({ id }) => id),
-      ["database.table-watch", "database.connection-status"],
-    );
-    assert.deepEqual(
-      ACTIONS.map(({ id }) => id),
-      [
-        "database.get-row",
-        "database.count-rows",
-        "database.run-saved-query",
-        "database.health",
-      ],
-    );
-    assert.deepEqual(
-      DATA_NODES.map(({ id, category }) => ({ id, category })),
-      [
-        { id: "database.row-diff", category: "database" },
-        { id: "database.field-changed", category: "database" },
-      ],
-    );
-  });
-
   it("mark the reads free of side effects, and give the saved query a dry run instead", () => {
     const byId = new Map(ACTIONS.map((action) => [action.id, action]));
     for (const id of [

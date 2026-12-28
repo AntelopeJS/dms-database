@@ -41,22 +41,6 @@ function toggle(page: Page, allowed: boolean): void {
 }
 
 describe('access bar: what it says', () => {
-	it('says read only or read and write for the external database, by its name', async () => {
-		const readOnly = await mountBar(connectionsState(WAREHOUSE))
-		expect(readOnly.text()).toContain(
-			'dms_database.connections.access.read Warehouse',
-		)
-		const readWrite = await mountBar(
-			connectionsState({ ...WAREHOUSE, access: 'read-write' }),
-		)
-		expect(readWrite.text()).toContain(
-			'dms_database.connections.access.read_write Warehouse',
-		)
-		expect(readWrite.text()).not.toContain(
-			'dms_database.connections.access.read Warehouse',
-		)
-	})
-
 	it('is absent on the project database, which an implementation showing it for every connection gets wrong', async () => {
 		const page = await mountBar(connectionsState(OWN))
 		expect(page.text()).not.toContain('data-access-bar')

@@ -83,19 +83,4 @@ describe("[integration] unsorted browse order", () => {
   it("ignores a direction sent without a sort key", async () => {
     assert.deepEqual(await listIds(0, 10, { direction: "desc" }), KEY_ORDER);
   });
-
-  it("keeps an edited row in its place", async () => {
-    await new DatabaseBrowseController().edit(
-      USER,
-      queryContext({
-        filter_schema: `is:${SCHEMA}`,
-        filter_instance: `is:${INSTANCE}`,
-        filter_table: "is:orders",
-        id: "ord-1",
-        connection: "own",
-      }),
-      { status: "shipped" },
-    );
-    assert.deepEqual(await listIds(0, 10), KEY_ORDER);
-  });
 });

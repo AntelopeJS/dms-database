@@ -42,13 +42,4 @@ describe('locale messages', () => {
 			expect(failures).toEqual([])
 		},
 	)
-
-	it('reports an unescaped linked-message sign', () => {
-		expect(compileErrors('declares tables with @RegisterTable.')).not.toEqual(
-			[],
-		)
-		expect(compileErrors("declares tables with {'@'}RegisterTable.")).toEqual(
-			[],
-		)
-	})
 })

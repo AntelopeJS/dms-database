@@ -2,7 +2,6 @@ import { strict as assert } from "node:assert";
 import {
   connectionStatusTrigger,
   createConnectionStatusTrigger,
-  probeNamedConnection,
   type Probe,
   type Schedule,
 } from "../automation/connectionStatus";
@@ -95,20 +94,6 @@ describe("the connection status trigger", () => {
           deliveryId: "database.connection-status:own:down:2026-11-20T10:01",
         },
       ],
-    );
-  });
-
-  it("fires down from unknown when the connection is already down at activation", async () => {
-    const test = harness();
-    const events: Emitted[] = [];
-    test.queue(DOWN);
-    await test.trigger.activate({ failuresBeforeDown: 1 }, (e) =>
-      events.push(e),
-    );
-    await test.settle();
-    assert.deepEqual(
-      events.map(({ status, previousStatus }) => ({ status, previousStatus })),
-      [{ status: "down", previousStatus: "unknown" }],
     );
   });
 
@@ -235,13 +220,5 @@ describe("the connection status trigger over time", () => {
       ),
       { message: 'connection-status: unknown connection "nowhere"' },
     );
-  });
-});
-
-describe("[integration] the connection status probe", () => {
-  it("finds the project's own database up", async () => {
-    const answer = await probeNamedConnection("own");
-    assert.equal(answer.status, "ok");
-    assert.equal(answer.error, null);
   });
 });

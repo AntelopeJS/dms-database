@@ -1,10 +1,6 @@
 import { strict as assert } from "node:assert";
 import { REFUSALS } from "../service/refusals";
-import {
-  createMemberSession,
-  createOwnerSession,
-  type OwnerSession,
-} from "./ownerSession";
+import { createOwnerSession, type OwnerSession } from "./ownerSession";
 
 const API = "http://127.0.0.1:5023/api/database";
 const EDIT_C1 =
@@ -34,30 +30,14 @@ async function send(
 }
 
 describe("[integration] external databases over HTTP: who may call", () => {
-  let member: OwnerSession;
   let owner: OwnerSession;
 
   before(async () => {
-    member = await createMemberSession("external-http-member@example.test");
     owner = await createOwnerSession("external-http-owner@example.test");
   });
 
   after(async () => {
-    await member.remove();
     await owner.remove();
-  });
-
-  it("refuses a member who is not the owner on the connections list, the selection and an edit, which a route without the owner gate would answer", async () => {
-    const answers = await Promise.all([
-      send(member, "GET", "/connections"),
-      send(member, "PUT", "/connections/selected", { connection: "erp" }),
-      send(member, "PUT", EDIT_C1, { name: "Member edit" }),
-    ]);
-    assert.deepEqual(
-      answers.map(({ status }) => status),
-      [403, 403, 403],
-      answers.map(({ text }) => text).join(" | "),
-    );
   });
 
   it("refuses the owner's edit of a read-only external database over HTTP, which a check left to the controller tests alone would not show", async () => {

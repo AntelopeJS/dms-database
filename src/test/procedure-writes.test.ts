@@ -12,11 +12,11 @@ const watchOf = (id: string, openedAt = 0) => ({ id, openedAt });
 const WATCH = watchOf("watch");
 
 describe("the procedure write registry", () => {
-  it("attributes a change of the written table while the write runs, whatever the count", () => {
+  it("attributes a change of the written table while the write runs, whatever the count, to its whole origin, chain included", () => {
     const writes = new ProcedureWriteRegistry();
     writes.begin(ORIGIN, ROWS);
     for (let change = 0; change < 3; change++) {
-      assert.equal(writes.attribute(WATCH, ROWS, 0)?.procedureId, "proc-a");
+      assert.deepEqual(writes.attribute(WATCH, ROWS, 0), ORIGIN);
     }
   });
 
@@ -104,13 +104,5 @@ describe("the procedure write registry", () => {
     const writes = new ProcedureWriteRegistry();
     writes.begin(ORIGIN, { ...ROWS, instance: "t1" });
     assert.ok(writes.attribute(WATCH, { ...ROWS, instance: undefined }, 0));
-  });
-});
-
-describe("the origin a table watch hands the automation module", () => {
-  it("is the one the write ran under, its chain included, so the module can stop a loop", () => {
-    const writes = new ProcedureWriteRegistry();
-    writes.begin(ORIGIN, ROWS);
-    assert.deepEqual(writes.attribute(WATCH, ROWS, 0), ORIGIN);
   });
 });

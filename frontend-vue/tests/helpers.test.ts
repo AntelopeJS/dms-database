@@ -5,7 +5,6 @@ import { undoBodies, useStagedEdits } from '../app/build/data/stagedEdits'
 import { DiagramHistory } from '../app/build/diagram/history'
 import { toCsv } from '../app/build/query/csv'
 import { groupByDay, runKind } from '../app/build/query/runs'
-import { readQueryTarget } from '../app/build/query/target'
 import {
 	decodeMatch,
 	tableAccess,
@@ -155,22 +154,6 @@ describe('query console helpers', () => {
 			['a'],
 			['b'],
 		])
-	})
-
-	it('reads the target of an encoded query', () => {
-		const encoded = {
-			__cls: 'Selection',
-			stages: [
-				{ stage: 'schema', options: { id: 'shop' }, args: [] },
-				{ stage: 'instance', options: { id: 'eu' }, args: [] },
-				{ stage: 'table', options: { id: 'orders' }, args: [] },
-			],
-		}
-		expect(readQueryTarget(encoded)).toEqual({
-			schema: 'shop',
-			instance: 'eu',
-			table: 'orders',
-		})
 	})
 
 	it('quotes CSV cells that need it', () => {

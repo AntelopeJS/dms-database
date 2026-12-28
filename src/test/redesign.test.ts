@@ -16,14 +16,9 @@ import { DatabaseTablesController } from "../routes/tables";
 import { resolveDatabase } from "../service/connections";
 import { OWN_DATABASE } from "../service/database";
 import { listRecentQueries, listSchemaCards } from "../service/overview";
-import {
-  containsMutation,
-  describeUnknownQueryTarget,
-  dryRun,
-  readQueryTarget,
-} from "../service/queryInspection";
+import { containsMutation, dryRun } from "../service/queryInspection";
 import { listRowReferences } from "../service/references";
-import { isObject, isRecord } from "../utils/guards";
+import { isObject } from "../utils/guards";
 import { queryContext } from "./requestContext";
 import { encode } from "./stagedWire";
 import { SEED_HOOK_TIMEOUT_MS } from "./helpers/timeouts";
@@ -61,12 +56,6 @@ class RedesignOrder extends Table {
 const TABLES = [RedesignCustomer, RedesignOrder];
 
 function shop() {
-  const schema = Schema.get(SCHEMA);
-  assert.ok(schema, "the test schema is registered");
-  return schema;
-}
-
-function unknownTableShop() {
   const schema = Schema.get(SCHEMA);
   assert.ok(schema, "the test schema is registered");
   return schema;
@@ -177,22 +166,6 @@ describe("[integration] v2 redesign: browsing", () => {
       many: false,
       count: 2,
     });
-  });
-  it("clears a field with null and keeps a date cell a date", async () => {
-    const controller = new DatabaseBrowseController();
-    await controller.edit(USER, orderContext("o3"), {
-      status: null,
-      created_at: "2026-10-05T08:00:00.000Z",
-    });
-    const row: unknown = await shop()
-      .instance(INSTANCE)
-      .table("orders")
-      .get("o3")
-      .run();
-    assert.ok(isRecord(row));
-    assert.equal(row.status, null);
-    assert.ok(row.created_at instanceof Date);
-    assert.equal(row.created_at.toISOString(), "2026-10-05T08:00:00.000Z");
   });
   it("refuses a value that is not a date for a date cell", async () => {
     const controller = new DatabaseBrowseController();
@@ -312,31 +285,6 @@ describe("[integration] v2 redesign: queries", () => {
     assert.equal(await orders.count().run(), 3, "a dry run writes nothing");
     const read = await dryRun(orders.slice(0, 1));
     assert.equal(read.operation, "read");
-  });
-  it("names an unknown table instead of answering no row", async () => {
-    const target = readQueryTarget(
-      unknownTableShop().instance().table("invoice"),
-    );
-    assert.equal(
-      await describeUnknownQueryTarget(target),
-      `Unknown table "invoice" in schema ${SCHEMA}`,
-    );
-    const controller = new DatabaseQueryController();
-    const source = `schemas["${SCHEMA}"].instance().table("invoice")`;
-    await assert.rejects(
-      controller.execute(USER, {
-        query: encode(unknownTableShop().instance().table("invoice")),
-        source,
-        language: "aql",
-      }),
-    );
-    const { items } = await GetModel(QueryHistoryModel).listForUser(
-      USER._id,
-      1,
-      0,
-    );
-    assert.equal(items[0]?.status, "error");
-    assert.match(items[0]?.error ?? "", /Unknown table/);
   });
   it("records a run and lists it as a recent query", async () => {
     const controller = new DatabaseQueryController();

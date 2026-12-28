@@ -6,7 +6,6 @@ import { ConnectionSelectionModel } from "../db/models/connection_selections.mod
 import { DatabaseBrowseController } from "../routes/data";
 import { resolveDatabase } from "../service/connections";
 import type { Database } from "../service/database";
-import { TIMED_OUT, withDeadline } from "../utils/deadline";
 import { REFUSALS } from "../service/refusals";
 import { withOwnDatabase } from "./ownDatabase";
 import { refusal, refused } from "./refusal";
@@ -82,15 +81,7 @@ describe("[integration] an external database's filters run in its query", () => 
     assert.equal(page.total, 1);
   });
 
-  it("counts every match of a column filter, which a count that stops at 10,000 rows would not", async () => {
-    const page = await browse.list(
-      USER,
-      queryContext({ ...CUSTOMERS, filter_segment: "contains:filler" }),
-    );
-    assert.equal(page.total, FILLER_ROWS);
-  });
-
-  it("reads a page past the first 10,000 matches", async () => {
+  it("counts every match and reads a page past the first 10,000", async () => {
     const page = await browse.list(
       USER,
       queryContext({
@@ -104,6 +95,7 @@ describe("[integration] an external database's filters run in its query", () => 
       page.results.map<unknown>((row) => row._id),
       [FILLER[FILLER_ROWS - 1]?._id],
     );
+    assert.equal(page.total, FILLER_ROWS);
   });
 
   it("counts every row of the table, which a count that stops at 10,000 rows would not", async () => {
@@ -176,12 +168,5 @@ describe("[integration] browse inputs name the table's own columns", () => {
       await refusal(edit({ ghost: "x", name: "Eve", constructor: "y" })),
       refused(REFUSALS.unknownColumn, { column: "ghost, constructor" }),
     );
-  });
-});
-
-describe("a deadline", () => {
-  it("answers TIMED_OUT for work that never settles, which waiting on it would never answer", async () => {
-    assert.equal(await withDeadline(new Promise(() => {}), 10), TIMED_OUT);
-    assert.equal(await withDeadline(Promise.resolve("done"), 10), "done");
   });
 });

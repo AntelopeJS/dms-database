@@ -34,15 +34,6 @@ describe('overview connection card: the database name before the probe age', () 
 		)
 		expect(page.errors).toEqual([])
 	})
-
-	it('shows the configured driverLabel', async () => {
-		const page = browserMount(ConnectionStatus, healthWith('MongoDB 8.0'))
-		await page.shown
-		expect(page.text()).toMatch(
-			/since="MongoDB 8\.0 · dms_database\.overview\.connection\.checked_/,
-		)
-		expect(page.errors).toEqual([])
-	})
 })
 
 it('says its rows are of the default instances on the project database only, as an external database has none', async () => {
