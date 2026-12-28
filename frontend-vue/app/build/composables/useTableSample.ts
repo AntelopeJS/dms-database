@@ -4,6 +4,7 @@ import type { SchemaSummary } from './useDatabaseSchemas'
 import { CROSS_INSTANCE_VALUE } from './browserInstance'
 
 const BROWSE_LIST = '/api/database/browse/list'
+const READS_AT_ONCE = 6
 
 interface SamplePage {
 	results: Record<string, CellValue>[]
@@ -20,11 +21,15 @@ interface SampleRequest {
 	offset: number
 }
 
-/** A sample read, with the table and the instance it was read from. */
-interface SampleRead {
-	table: string
+/** A page of a table, and the instance it was read from. */
+interface InstancePage {
 	instance: string | null
 	page: SamplePage
+}
+
+/** A sample read, with the table and the instance it was read from. */
+interface SampleRead extends InstancePage {
+	table: string
 }
 
 /** What the sample reads from: the inspected table, and where it is shown. */
@@ -40,25 +45,46 @@ interface SampleSource {
 type ReadSample = (instance: string | null) => Promise<SamplePage>
 
 /**
+ * The first of the instances, in order, that holds rows, read a few at a time:
+ * its page is taken without waiting for those of the instances after it.
+ */
+async function firstHolding(
+	read: ReadSample,
+	instances: string[],
+): Promise<InstancePage | undefined> {
+	for (let from = 0; from < instances.length; from += READS_AT_ONCE) {
+		const reads = instances
+			.slice(from, from + READS_AT_ONCE)
+			.map((instance) => ({ instance, page: read(instance) }))
+		void Promise.allSettled(reads.map(({ page }) => page))
+		for (const { instance, page } of reads) {
+			const named = await page
+			if (named.total > 0) return { instance, page: named }
+		}
+	}
+	return undefined
+}
+
+/**
  * The default instance's page, or the first named instance's that holds rows
  * when the default one holds none. Past two named instances, every instance is
- * first read at once, and none by name when no row is anywhere.
+ * first read at once, and none by name when no row is anywhere. The first named
+ * instance is read alone, then the others only when it holds none.
  */
 async function firstFilledInstance(
 	read: ReadSample,
 	instances: string[],
-): Promise<{ instance: string | null; page: SamplePage }> {
+): Promise<InstancePage> {
 	const page = await read(null)
 	if (page.total > 0) return { instance: null, page }
 	if (instances.length > 2) {
 		const anywhere = await read(CROSS_INSTANCE_VALUE).catch(() => undefined)
 		if (anywhere?.total === 0) return { instance: null, page }
 	}
-	for (const instance of instances) {
-		const named = await read(instance)
-		if (named.total > 0) return { instance, page: named }
-	}
-	return { instance: null, page }
+	return (
+		(await firstHolding(read, instances.slice(0, 1))) ??
+		(await firstHolding(read, instances.slice(1))) ?? { instance: null, page }
+	)
 }
 
 /**

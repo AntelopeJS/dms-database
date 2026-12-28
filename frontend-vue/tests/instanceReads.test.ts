@@ -11,12 +11,16 @@ const DEFAULT_INSTANCE = ''
 
 type Rows = [instance: string, count: number][]
 
-function server(rows: Rows, refusesEveryInstance = false) {
+function server(
+	rows: Rows,
+	refusesEveryInstance = false,
+	refused: string[] = [],
+) {
 	const held = new Map(rows)
 	return ({ query }: BackendRead) => {
 		const instance = propText(query.filter_instance ?? 'is:').slice(3)
 		const everywhere = instance === CROSS_INSTANCE_VALUE
-		if (everywhere && refusesEveryInstance)
+		if ((everywhere && refusesEveryInstance) || refused.includes(instance))
 			throw Object.assign(new Error('Unavailable'), { statusCode: 503 })
 		const total = everywhere
 			? rows.reduce((sum, [, count]) => sum + count, 0)
@@ -36,27 +40,35 @@ function shop(instances: string[]) {
 	}
 }
 
+function orderSample(instances: string[]) {
+	return useTableSample({
+		schemaId: computed(() => 'shop'),
+		tableName: computed(() => 'orders'),
+		tableKey: computed(() => 'shop.orders'),
+		schema: computed(() => shop(instances)),
+		tab: ref('sample'),
+		loading: computed(() => false),
+	})
+}
+
 async function sampled(
 	rows: Rows,
-	{ instances = NAMED, refuses = false } = {},
+	{
+		instances = NAMED,
+		refuses = false,
+		refused = [],
+	}: { instances?: string[]; refuses?: boolean; refused?: string[] } = {},
 ) {
 	const { value, reads } = inBrowser(
-		() =>
-			useTableSample({
-				schemaId: computed(() => 'shop'),
-				tableName: computed(() => 'orders'),
-				tableKey: computed(() => 'shop.orders'),
-				schema: computed(() => shop(instances)),
-				tab: ref('sample'),
-				loading: computed(() => false),
-			}),
-		server(rows, refuses),
+		() => orderSample(instances),
+		server(rows, refuses, refused),
 	)
 	value.loadSample()
 	await vi.waitFor(() => expect(value.sampleLoading.value).toBe(false))
 	return {
 		row: value.sample.value,
 		total: value.sampleTotal.value,
+		failed: value.sampleFailed.value,
 		requests: reads.length,
 	}
 }
@@ -79,7 +91,11 @@ async function foundElsewhere(
 
 describe('a table of a schema with many named instances', () => {
 	it('is not read once per instance when it is empty', async () => {
-		expect(await sampled([])).toEqual({ row: null, total: 0, requests: 2 })
+		expect(await sampled([])).toMatchObject({
+			row: null,
+			total: 0,
+			requests: 2,
+		})
 		expect(await foundElsewhere([])).toEqual({ elsewhere: [], requests: 2 })
 	})
 
@@ -144,6 +160,104 @@ describe('a table of a schema with many named instances', () => {
 		expect((await foundElsewhere(rows, refuses)).elsewhere).toEqual([
 			{ id: 'tenant-3', count: 1 },
 		])
+	})
+})
+
+/** The instance sampled, after how many rounds of reads, and the most reads open at once. */
+async function rounds(rows: Rows) {
+	const answer = server(rows)
+	let open = 0
+	let most = 0
+	let count = 0
+	const { value } = inBrowser(
+		() => orderSample(NAMED),
+		async (read) => {
+			if (open === 0) count++
+			most = Math.max(most, ++open)
+			await new Promise((resolve) => setTimeout(resolve))
+			open--
+			return answer(read)
+		},
+	)
+	value.loadSample()
+	await vi.waitFor(() => expect(value.sampleLoading.value).toBe(false))
+	return { row: value.sample.value?._id, rounds: count, most }
+}
+
+describe('the sample of a table whose default instance is empty', () => {
+	it('is searched six instances at a time after the first', async () => {
+		expect(await rounds([['tenant-37', 3]])).toEqual({
+			row: 'tenant-37',
+			rounds: 10,
+			most: 6,
+		})
+	})
+
+	it('takes no more than three reads when the first instance holds rows', async () => {
+		const rows: Rows = [
+			['tenant-30', 2],
+			['tenant-0', 1],
+		]
+		expect(await sampled(rows)).toMatchObject({
+			row: { _id: 'tenant-0' },
+			requests: 3,
+		})
+	})
+
+	it('is of the first instance in order, not of the one that answers first', async () => {
+		const answer = server([
+			['tenant-10', 2],
+			['tenant-9', 1],
+		])
+		const { value } = inBrowser(
+			() => orderSample(NAMED),
+			async (read) => {
+				const slow = read.query.filter_instance === 'is:tenant-9'
+				await new Promise((resolve) => setTimeout(resolve, slow ? 20 : 0))
+				return answer(read)
+			},
+		)
+		value.loadSample()
+		await vi.waitFor(() => expect(value.sampleLoading.value).toBe(false))
+		expect(value.sample.value).toMatchObject({ _id: 'tenant-9' })
+	})
+
+	it('is shown when only an instance after it cannot be read', async () => {
+		const rows: Rows = [
+			['tenant-30', 2],
+			['tenant-9', 1],
+		]
+		const refused = ['tenant-10']
+		expect(await sampled(rows, { refused })).toMatchObject({
+			row: { _id: 'tenant-9' },
+			failed: false,
+		})
+	})
+
+	it('is shown while an instance after it has not answered', async () => {
+		const answer = server([['tenant-1', 1]])
+		const { value } = inBrowser(
+			() => orderSample(NAMED),
+			(read) =>
+				read.query.filter_instance === 'is:tenant-2'
+					? new Promise(() => undefined)
+					: answer(read),
+		)
+		value.loadSample()
+		await vi.waitFor(() =>
+			expect(value.sample.value).toMatchObject({ _id: 'tenant-1' }),
+		)
+	})
+
+	it('fails when an instance before it cannot be read', async () => {
+		const rows: Rows = [
+			['tenant-30', 2],
+			['tenant-9', 1],
+		]
+		expect(await sampled(rows, { refused: ['tenant-8'] })).toMatchObject({
+			row: null,
+			failed: true,
+		})
 	})
 })
 
