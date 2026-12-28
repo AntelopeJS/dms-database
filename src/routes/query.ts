@@ -8,6 +8,7 @@ import {
   Put,
 } from "@antelopejs/interface-api";
 import { assert } from "@antelopejs/interface-api-util";
+import { Logging } from "@antelopejs/interface-core/logging";
 import type { Query } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import { AuthOwnerOnly, AuthRawUser } from "@antelopejs/interface-dms/auth";
@@ -201,6 +202,19 @@ function parseExecuteBody(body: ExecuteBody): ExecuteBodyParsed {
 const QUERY_FAILED = "Query execution failed";
 
 /**
+ * Keeps a run in its user's history. The answer waits for the run to be
+ * stored, not for the older runs past the cap to go: one left behind goes
+ * after the user's next run.
+ */
+async function recordRun(entry: Omit<QueryHistoryRow, "_id">): Promise<void> {
+  const history = GetModel(QueryHistoryModel);
+  await history.insert(entry);
+  history.prune(entry.userId).catch((error: unknown) => {
+    Logging.Warn("[dms-database] the query history was not pruned", error);
+  });
+}
+
+/**
  * Refuses a run while the user browses an external database: the console
  * reads the project's own schemas. Saved queries and the history are the
  * console's own data and stay available.
@@ -219,7 +233,6 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
     await assertQueryConsoleAvailable(user);
     const { query, source, language, root } = parseExecuteBody(body);
     const mutation = containsMutation(root);
-    const historyModel = GetModel(QueryHistoryModel);
     const executedAt = new Date();
     const startedAt = Date.now();
     let answer: RunAnswer;
@@ -232,7 +245,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
         (error instanceof Error ? error.message : String(error)) ||
         QUERY_FAILED;
       const durationMs = Date.now() - startedAt;
-      await historyModel.addAndPrune({
+      await recordRun({
         userId: user._id,
         query,
         source,
@@ -255,7 +268,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
       mutation,
     );
 
-    await historyModel.addAndPrune({
+    await recordRun({
       userId: user._id,
       query,
       source,

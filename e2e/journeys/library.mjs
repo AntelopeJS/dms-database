@@ -21,7 +21,11 @@ const historyJourneys = [
         const run = await runQuery(ctx, `${TAGS_SOURCE}.slice(0, ${index})`, tableQuery("demo", "tags", [SLICE(index)]));
         if (run.status !== 200) throw new Error(`run ${index} answered ${run.status}`);
       }
-      const page = await history(ctx);
+      let page = await history(ctx);
+      for (let attempt = 0; page.total !== HISTORY_LIMIT && attempt < 20; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        page = await history(ctx);
+      }
       const sources = page.items.map((item) => text(item, "source"));
       const first = await history(ctx, undefined, "limit=1");
       const second = await history(ctx, undefined, "limit=2&offset=1");

@@ -475,7 +475,7 @@ describe("[integration] the stored diagrams of the own and the external database
 describe("[integration] the overview of the selected external database", () => {
   it("lists none of the console's query runs, which ran on the own database, once an external one is selected", async () => {
     const runner = Object.assign(new User(), { _id: "recent-queries-user" });
-    await GetModel(QueryHistoryModel).addAndPrune({
+    await GetModel(QueryHistoryModel).insert({
       userId: runner._id,
       executedAt: new Date(),
       query: {},

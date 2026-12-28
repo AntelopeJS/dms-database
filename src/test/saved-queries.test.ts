@@ -253,7 +253,7 @@ describe("[integration] query history routes", () => {
     const controller = new DatabaseQueryController();
     const history = GetModel(QueryHistoryModel);
     for (let minute = 0; minute < 4; minute++) {
-      await history.addAndPrune({
+      await history.insert({
         userId: OWNER._id,
         executedAt: new Date(Date.UTC(2026, 0, 1, 0, minute)),
         query: QUERY,
