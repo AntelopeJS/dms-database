@@ -11,6 +11,8 @@ import {
 import { resolveCatalog } from "../service/connections";
 import { externalDatabase } from "../service/database";
 import { driverLabelOf, getOverviewHealth } from "../service/health";
+import { listLargestTables } from "../service/overview";
+import { withDeadline } from "../utils/deadline";
 
 const PAGE_DEADLINE_MS = 10_000;
 const PROBE_DEADLINE_MS = 3_000;
@@ -129,5 +131,32 @@ describe("[integration] a database that stopped answering", () => {
       await answerAfter(PROBE_DEADLINE_MS, () => driverLabelOf(erp)),
       null,
     );
+  });
+});
+
+describe("[integration] a catalog that stopped answering", () => {
+  const orders = new Schema<{ orders: { _id: string } }>(
+    "external-deadline-answering",
+    { orders: { fields: { _id: "string" }, indexes: {} } },
+  );
+  const answering = externalDatabase("erp", () => new Map([["erp", orders]]));
+
+  it("does not hold up the largest tables, which show nothing it tells", async () => {
+    const info = mock.method(
+      resolveCatalog("erp"),
+      "Info",
+      () => new Promise(() => undefined),
+    );
+    try {
+      const listed = await withDeadline(
+        listLargestTables(answering).then((items) =>
+          items.map((item) => item.title),
+        ),
+        PROBE_DEADLINE_MS - 1_000,
+      );
+      assert.deepEqual(listed, ["orders"]);
+    } finally {
+      info.mock.restore();
+    }
   });
 });

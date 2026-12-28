@@ -11,7 +11,7 @@ import { QueryHistoryModel, type QueryHistoryRow } from "../db";
 import { DATABASE_PATHS } from "../module";
 import { OVERVIEW_FEED_LIMIT, SLOW_QUERY_MS } from "../types/constants";
 import type { Database } from "./database";
-import { getOverviewHealth } from "./health";
+import { getStorageStats, probeConnection } from "./health";
 import { listSchemaDeclarationsWithStats } from "./introspect";
 import type { QueryRunStatus, SchemaDeclaration, SchemaFigures } from "./types";
 
@@ -76,9 +76,11 @@ export async function listSchemaCards(db: Database): Promise<NavCardItem[]> {
     .map(schemaCard);
 }
 
-/** The tables of a database holding the most rows, across every schema. */
+/** The tables of a database holding the most rows, across every schema; none while it is down. */
 export async function listLargestTables(db: Database): Promise<TopListItem[]> {
-  const { storage } = await getOverviewHealth(db);
+  const { status } = await probeConnection(db);
+  if (status !== "ok") return [];
+  const { storage } = await getStorageStats(db);
   return storage.slice(0, OVERVIEW_FEED_LIMIT).map((entry) => ({
     id: `${entry.schema}::${entry.table}`,
     title: entry.table,
