@@ -55,6 +55,13 @@ describe('diagram page', () => {
 		expect(await diagramReads(WAREHOUSE)).toContain(REFERENCES_URL)
 	})
 
+	it('asks no references of a MongoDB database, which has no foreign keys, and still asks when the engine is unknown, which a guard on every external database gets wrong', async () => {
+		const mongodb = await diagramReads({ ...WAREHOUSE, engine: 'mongodb' })
+		expect(mongodb).not.toContain(REFERENCES_URL)
+		const unknown = await diagramReads({ ...WAREHOUSE, engine: null })
+		expect(unknown).toContain(REFERENCES_URL)
+	})
+
 	it('reads no catalog on the project database, whose schema declares its relations', async () => {
 		const urls = await diagramReads(OWN)
 		expect(urls.filter((url) => url.endsWith('/references'))).toEqual([])
