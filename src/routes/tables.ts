@@ -10,6 +10,7 @@ import {
   getTableElementCount,
   getTableTotalCount,
   listSchemaInstances,
+  listSchemaDeclarations,
   listSchemaSummaries,
 } from "../service/introspect";
 import {
@@ -17,7 +18,7 @@ import {
   readSchemaFilters,
   type SchemaFilters,
 } from "../service/schemaFilters";
-import type { TableSummary } from "../service/types";
+import type { TableDeclaration, TableSummary } from "../service/types";
 import { isNonEmptyString, isString } from "../utils/guards";
 import { clamp, parseInteger } from "../utils/query";
 
@@ -95,16 +96,15 @@ function needleOf(text: string | undefined): string | undefined {
 }
 
 /**
- * What the bar filters on before any row is counted: a count per table may
- * run across every instance.
+ * What the bar filters on before any table is sampled or counted: a count per
+ * table may run across every instance.
  */
 function matchesStructure(
-  { schemaId, table }: ListedTable,
+  table: TableDeclaration,
+  schemaId: string,
   filters: SchemaFilters,
-  needle: string | undefined,
 ): boolean {
   if (filters.scope && schemaId !== filters.scope) return false;
-  if (needle && !matchesSearch(table, needle)) return false;
   if (filters.has.includes("relations") && table.relations.length === 0)
     return false;
   if (
@@ -157,9 +157,10 @@ interface TableSourceListing {
 }
 
 /**
- * The tables the Schemas page lists for its filter bar's state: schema,
- * search and structure first, then the rows counted in the picked instance,
- * then the empty ones when asked.
+ * The tables the Schemas page lists for its filter bar's state: schema and
+ * structure first, then the search in the names of the tables left and of their
+ * sampled columns, then the rows counted in the picked instance, then the empty
+ * ones when asked.
  */
 async function listTableSourceRows(
   db: Database,
@@ -169,12 +170,13 @@ async function listTableSourceRows(
   if (filters.instance.kind === "named")
     assertDefaultInstance(db, filters.instance.id);
   const needle = needleOf(filters.q);
-  const summaries = await listSchemaSummaries(db);
-  const registered: ListedTable[] = summaries.flatMap((summary) =>
-    summary.tables.map((table) => ({ schemaId: summary.id, table })),
+  const summaries = await listSchemaSummaries(db, (table, schemaId) =>
+    matchesStructure(table, schemaId, filters),
   );
-  const tables = registered.filter((listed) =>
-    matchesStructure(listed, filters, needle),
+  const tables: ListedTable[] = summaries.flatMap((summary) =>
+    summary.tables
+      .filter((table) => !needle || matchesSearch(table, needle))
+      .map((table) => ({ schemaId: summary.id, table })),
   );
   const counts = await Promise.all(
     tables.map((listed) => countRows(db, listed, filters.instance)),
@@ -186,7 +188,7 @@ async function listTableSourceRows(
     rows: filters.has.includes("empty")
       ? rows.filter((row) => row.elementCount === 0)
       : rows,
-    all: registered.length,
+    all: listSchemaDeclarations(db).flatMap((schema) => schema.tables).length,
   };
 }
 
@@ -247,12 +249,13 @@ export class DatabaseTablesController extends Controller(
     refuse(isNonEmptyString(idRaw), REFUSALS.missingParameter, { name: "id" });
     const id = idRaw;
     const db = await resolveSelectedDatabase(user._id);
-    const summaries = await listSchemaSummaries(db);
-    const listed = summaries
-      .flatMap((summary) =>
-        summary.tables.map((table) => ({ schemaId: summary.id, table })),
-      )
-      .find(({ schemaId, table }) => sourceRowId(schemaId, table.name) === id);
+    const summaries = await listSchemaSummaries(
+      db,
+      (table, schemaId) => sourceRowId(schemaId, table.name) === id,
+    );
+    const [listed] = summaries.flatMap((summary) =>
+      summary.tables.map((table) => ({ schemaId: summary.id, table })),
+    );
     refuse(listed, REFUSALS.unknownTable, { table: id });
     const count = await getTableElementCount(
       db,

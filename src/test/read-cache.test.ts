@@ -10,7 +10,7 @@ import {
 import { listSchemaCards } from "../service/overview";
 import { listRowReferences } from "../service/references";
 import { ReadCache } from "../utils/readCache";
-import { withOwnDatabase } from "./ownDatabase";
+import { readsOf } from "./ownDatabase";
 
 const LONG_MS = 60_000;
 const SHORT_MS = 20;
@@ -63,29 +63,13 @@ describe("[integration] a table two requests describe at the same time", () => {
     schemas: () => new Map([["shared-reads", shared]]),
   });
 
-  async function readsOf(work: () => Promise<void>): Promise<number> {
-    return withOwnDatabase(async (own) => {
-      await own.command({ profile: 0 });
-      await own.dropCollection("system.profile");
-      await own.command({ profile: 2 });
-      try {
-        await work();
-      } finally {
-        await own.command({ profile: 0 });
-      }
-      return own
-        .collection("system.profile")
-        .countDocuments({ ns: /shared-reads/ });
-    });
-  }
-
   before(() => shared.instance().table("events").insert({ _id: "e1" }).run());
 
   after(() => shared.instance().table("events").delete().run());
 
   it("is sampled once and counted once", async () => {
     const db = databaseNamed("shared-reads");
-    const reads = await readsOf(async () => {
+    const reads = await readsOf(/shared-reads/, async () => {
       const describe = () =>
         Promise.all([
           listSchemaSummaries(db),
@@ -100,7 +84,7 @@ describe("[integration] a table two requests describe at the same time", () => {
 
   it("is counted, not sampled, for what shows none of its columns", async () => {
     const db = databaseNamed("counted-only");
-    const reads = await readsOf(async () => {
+    const reads = await readsOf(/shared-reads/, async () => {
       const { totalRows } = await getStorageStats(db);
       assert.equal(totalRows, 1);
       assert.equal((await listSchemaCards(db)).length, 1);

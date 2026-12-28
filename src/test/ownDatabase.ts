@@ -25,3 +25,24 @@ export async function withOwnDatabase<T>(
     await client.close();
   }
 }
+
+/**
+ * How many operations `work` sends to the own database's collections whose
+ * name matches, counted by MongoDB's profiler.
+ */
+export async function readsOf(
+  collections: RegExp,
+  work: () => Promise<void>,
+): Promise<number> {
+  return withOwnDatabase(async (own) => {
+    await own.command({ profile: 0 });
+    await own.dropCollection("system.profile");
+    await own.command({ profile: 2 });
+    try {
+      await work();
+    } finally {
+      await own.command({ profile: 0 });
+    }
+    return own.collection("system.profile").countDocuments({ ns: collections });
+  });
+}

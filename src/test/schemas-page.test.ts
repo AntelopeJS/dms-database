@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert";
+import { mock } from "node:test";
 import { Schema } from "@antelopejs/interface-database";
 import {
   RegisterSchema,
@@ -16,6 +17,7 @@ import {
   readSchemaFilters,
 } from "../service/schemaFilters";
 import { SEED_HOOK_TIMEOUT_MS } from "./helpers/timeouts";
+import { readsOf } from "./ownDatabase";
 
 /**
  * The Schemas page: rows counted across instances (S-7), columns holding
@@ -23,6 +25,7 @@ import { SEED_HOOK_TIMEOUT_MS } from "./helpers/timeouts";
  */
 const SCHEMA = "schemas-page-shop";
 const REGIONS = ["eu", "us"];
+const CACHES_EXPIRED_MS = 60_000;
 const USER = Object.assign(new User(), {
   _id: "schemas-page-user",
   language: "en",
@@ -138,6 +141,22 @@ describe("[integration] Schemas page", () => {
       (await listed({ has: "empty", instance: "no-such-instance" })).total,
       1,
     );
+  });
+
+  it("samples no table the filter or the asked row leaves out", async () => {
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + CACHES_EXPIRED_MS });
+    try {
+      const reads = await readsOf(/dms-core/, async () => {
+        assert.equal((await listed({ q: "coupon" })).total, 1);
+        await new DatabaseTablesController().sourceRow(
+          USER,
+          `${SCHEMA}::invoices`,
+        );
+      });
+      assert.equal(reads, 0);
+    } finally {
+      mock.timers.reset();
+    }
   });
 
   it("searches a schema's named instances", async () => {

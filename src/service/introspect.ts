@@ -396,26 +396,38 @@ export function listSchemaDeclarations(db: Database): SchemaDeclaration[] {
   );
 }
 
+/** Whether a table is wanted, told from what it declares. */
+type KeepsTable = (table: TableDeclaration, schemaId: string) => boolean;
+
 async function summarizeSchema(
   db: Database,
   id: string,
   schema: Schema,
+  keeps: KeepsTable = () => true,
 ): Promise<SchemaSummary> {
   const tables: TableSummary[] = await Promise.all(
-    Object.entries(schema.definition).map(([tableName, def]) =>
-      summarizeTable({ db, schemaId: id, schema, tableName }, def),
-    ),
+    Object.entries(schema.definition)
+      .map(([tableName, def]) => ({
+        table: { db, schemaId: id, schema, tableName },
+        def,
+      }))
+      .filter(({ table, def }) => keeps(declareTable(table, def), id))
+      .map(({ table, def }) => summarizeTable(table, def)),
   );
   return { id, options: {}, tables };
 }
 
-/** Every schema of a database, with its tables' fields, relations and modifiers. */
+/**
+ * Every schema of a database, with the fields, relations and modifiers of the
+ * tables it keeps, all of them by default. A table left out is not sampled.
+ */
 export async function listSchemaSummaries(
   db: Database,
+  keeps?: KeepsTable,
 ): Promise<SchemaSummary[]> {
   const entries = Array.from(db.schemas().entries());
   return Promise.all(
-    entries.map(([id, schema]) => summarizeSchema(db, id, schema)),
+    entries.map(([id, schema]) => summarizeSchema(db, id, schema, keeps)),
   );
 }
 
