@@ -5,13 +5,14 @@ import {
   type InstanceId,
 } from "@antelopejs/interface-database";
 import type { Database } from "./database";
-import { getDeclaredFieldOrder, getDeclaredFieldTypes } from "./declaredFields";
+import { getDeclaredFields } from "./declaredFields";
 import type { FieldDescriptor } from "./fieldDescriptor";
 import { hasInstances } from "./introspect";
 import { REFUSALS, refuse } from "./refusals";
 import {
   buildRowFilter,
   type ColumnFilter,
+  type ColumnKinds,
   NO_ROW,
   type RowMatch,
   readFilterMode,
@@ -30,10 +31,8 @@ import {
 import {
   clamp,
   decodeInstanceFilter,
-  normalizeSortDirection,
   parseFilter,
   parseInteger,
-  type SortDirection,
   unwrapIsFilter,
 } from "../utils/query";
 
@@ -72,13 +71,11 @@ export interface RowCountQuery extends BrowseSelection {
   columnFilters: ColumnFilter[];
 }
 
-export interface BrowseQuery extends BrowseSelection {
+export interface BrowseQuery extends RowCountQuery {
   offset: number;
   limit: number;
   sortKey?: string;
-  sortDirection: SortDirection;
-  search?: string;
-  columnFilters: ColumnFilter[];
+  sortDirection: "asc" | "desc";
 }
 
 /**
@@ -124,7 +121,7 @@ export function readBrowseQuery(ctx: RequestContext): BrowseQuery {
     offset: Math.max(0, parseInteger(read("offset"), 0)),
     limit: clamp(parseInteger(read("limit"), DEFAULT_LIMIT), 1, MAX_LIMIT),
     sortKey: sortKey || undefined,
-    sortDirection: normalizeSortDirection(read("sortDirection")),
+    sortDirection: read("sortDirection") === "desc" ? "desc" : "asc",
     search: search || undefined,
     columnFilters: readColumnFilters(ctx),
   };
@@ -167,8 +164,7 @@ export function resolveTable(db: Database, selection: BrowseSelection) {
   const schema = db.schemas().get(selection.schema);
   refuse(schema, REFUSALS.unknownSchema, { schema: selection.schema });
   refuse(
-    isObject(schema.definition) &&
-      Object.hasOwn(schema.definition, selection.table),
+    Object.hasOwn(schema.definition, selection.table),
     REFUSALS.unknownTable,
     { table: selection.table },
   );
@@ -322,12 +318,9 @@ export async function fetchTotal(
   return answerInTime(table.count().run());
 }
 
-interface ColumnsMeta {
-  /** The columns the sampled rows hold. */
-  columns: string[];
+interface ColumnsMeta extends ColumnKinds {
   /** The columns the table declares, those no sampled row holds included. */
   declared: string[];
-  types: Record<string, string>;
 }
 
 /**
@@ -372,12 +365,11 @@ export async function fetchColumns(
       }
     }
   }
-  const declared = getDeclaredFieldOrder(db, selection.schema, selection.table);
-  const declaredTypes = getDeclaredFieldTypes(
+  const { declared, types: declaredTypes } = getDeclaredFields(
     db,
     selection.schema,
     selection.table,
-    [...columns, ...declared],
+    columns,
   );
   const ordered = declared.filter((name) => typeByColumn.has(name));
   for (const [column, descriptor] of declaredTypes) {

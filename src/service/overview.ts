@@ -14,7 +14,7 @@ import type { Database } from "./database";
 import { getStorageStats } from "./health";
 import { hasInstances, listSchemaDeclarationsWithStats } from "./introspect";
 import { probeConnection } from "./probe";
-import type { QueryRunStatus, SchemaDeclaration, SchemaFigures } from "./types";
+import type { SchemaDeclaration, SchemaFigures } from "./types";
 
 const SCHEMA_ICON = "i-ph-stack";
 const QUERY_ICON = "i-ph-code";
@@ -97,27 +97,14 @@ export async function listLargestTables(db: Database): Promise<TopListItem[]> {
   }));
 }
 
-/**
- * Rows written before runs recorded their status succeeded: only successful
- * runs used to be stored.
- */
-function runStatusOf(row: Pick<QueryHistoryRow, "status">): QueryRunStatus {
-  return row.status ?? "ok";
-}
-
-const STATUS_TONES: Record<QueryRunStatus, Tone> = {
-  ok: "success",
-  error: "error",
-};
-
 function runTone(row: QueryHistoryRow): Tone {
-  if (runStatusOf(row) === "error") return STATUS_TONES.error;
+  if (row.status === "error") return "error";
   if (row.mutation) return "info";
-  return row.durationMs > SLOW_QUERY_MS ? "warning" : STATUS_TONES.ok;
+  return row.durationMs > SLOW_QUERY_MS ? "warning" : "success";
 }
 
 function runMeta(row: QueryHistoryRow): string[] {
-  if (runStatusOf(row) === "error") {
+  if (row.status === "error") {
     return ["$dms_database.overview.recent.failed"];
   }
   return [

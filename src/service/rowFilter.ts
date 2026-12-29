@@ -32,12 +32,6 @@ export const NO_ROW = Symbol("no row matches");
 /** What a filter asks of a row: a condition, or {@link NO_ROW}. */
 export type RowMatch = ProxyTest | typeof NO_ROW;
 
-/** The filter modes by the name a request gives them, which a `Map` keeps apart from `Object.prototype`. */
-const FILTER_MODES = new Map<string, FilterMode>([
-  ["is", "is"],
-  ["contains", "contains"],
-]);
-
 /**
  * The filter mode a request names.
  *
@@ -45,7 +39,7 @@ const FILTER_MODES = new Map<string, FilterMode>([
  * @returns The mode, or undefined when none has that name
  */
 export function readFilterMode(name: string): FilterMode | undefined {
-  return FILTER_MODES.get(name);
+  return name === "is" || name === "contains" ? name : undefined;
 }
 
 /** How one kind of column reads a filter's text, one entry per {@link FilterMode}. */
@@ -138,15 +132,12 @@ const FILTERS_BY_KIND = new Map<string, KindFilters>([
 /** The kind of a column nobody sampled, such as an empty table's primary key. */
 const UNSAMPLED_KIND = "undefined";
 
-/** What a database reads a column name with as a path to a nested field. */
-const NESTED_FIELD_SEPARATOR = ".";
-
 /**
  * Whether a query names the column as one field: a database reads a dot in
  * the name as a path to a nested field, and refuses an empty name.
  */
 function namesOneField(column: string): boolean {
-  return column !== "" && !column.includes(NESTED_FIELD_SEPARATOR);
+  return column !== "" && !column.includes(".");
 }
 
 /**

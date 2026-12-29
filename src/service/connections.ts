@@ -12,7 +12,7 @@ import type {
   RelationSummary,
 } from "@antelopejs/interface-database-catalog";
 import { getModuleConfig } from "../config";
-import { isFunction, isObject } from "../utils/guards";
+import { isFunction, isRecord } from "../utils/guards";
 import {
   defineCatalogSchemas,
   ensureCatalogSchemas,
@@ -47,23 +47,20 @@ export interface CatalogBinding {
  * the package's own.
  */
 function isDatabaseBinding(value: unknown): value is DatabaseBinding {
-  if (!isObject(value) || !Object.hasOwn(value, "Schema")) return false;
-  if (!("Schema" in value) || !isFunction(value.Schema)) return false;
-  return "list" in value.Schema && isFunction(value.Schema.list);
+  return (
+    isRecord(value) &&
+    isFunction(value.Schema) &&
+    "list" in value.Schema &&
+    isFunction(value.Schema.list)
+  );
 }
 
 /** Whether a loaded module is `interface-database-catalog`, as core loads it for the connection. */
 function isCatalogBinding(value: unknown): value is CatalogBinding {
-  if (!isObject(value)) return false;
   return (
-    Object.hasOwn(value, "Info") &&
-    "Info" in value &&
+    isRecord(value) &&
     isFunction(value.Info) &&
-    Object.hasOwn(value, "ListRelations") &&
-    "ListRelations" in value &&
     isFunction(value.ListRelations) &&
-    Object.hasOwn(value, "DescribeRelations") &&
-    "DescribeRelations" in value &&
     isFunction(value.DescribeRelations)
   );
 }

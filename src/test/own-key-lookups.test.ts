@@ -107,12 +107,12 @@ describe("edits of fields named like Object.prototype members", () => {
 
   for (const name of PROTOTYPE_NAMES) {
     it(`skips a null over the absent cell '${name}'`, () => {
-      const updates = buildEditUpdates(row, { [name]: null }, "_id");
+      const updates = buildEditUpdates(row, { [name]: null });
       assert.deepEqual(Reflect.ownKeys(updates), []);
     });
 
     it(`writes a text over the absent cell '${name}' once`, () => {
-      const updates = buildEditUpdates(row, { [name]: "text" }, "_id");
+      const updates = buildEditUpdates(row, { [name]: "text" });
       assert.deepEqual(Reflect.ownKeys(updates), [name]);
       assert.equal(
         Object.getOwnPropertyDescriptor(updates, name)?.value,
@@ -123,7 +123,7 @@ describe("edits of fields named like Object.prototype members", () => {
 
   it("writes an empty object over the absent cell '__proto__'", () => {
     const body = Object.fromEntries([["__proto__", {}]]);
-    const updates = buildEditUpdates(row, body, "_id");
+    const updates = buildEditUpdates(row, body);
     assert.deepEqual(Reflect.ownKeys(updates), ["__proto__"]);
   });
 });

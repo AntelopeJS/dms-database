@@ -80,9 +80,7 @@ function rowOf(entry: QueryAnswer): QueryRow {
  */
 export function normaliseRows(raw: QueryAnswer): ExecuteResult["rows"] {
   if (isList(raw)) return raw.map((entry) => rowOf(entry));
-  if (isRow(raw)) return [raw];
-  if (isScalarAnswer(raw)) return [{ value: raw }];
-  return raw === undefined ? [] : [{}];
+  return raw === undefined ? [] : [rowOf(raw)];
 }
 
 /** What a run answered. */

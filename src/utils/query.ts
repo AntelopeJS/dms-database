@@ -13,7 +13,6 @@ import {
   isSymbol,
 } from "./guards";
 
-const FILTER_MODE_SEPARATOR = ":";
 const FILTER_MODE_IS = "is";
 
 export interface ParsedFilter {
@@ -38,7 +37,7 @@ export function parseFilter(
   text: string | undefined,
 ): ParsedFilter | undefined {
   if (!text) return undefined;
-  const idx = text.indexOf(FILTER_MODE_SEPARATOR);
+  const idx = text.indexOf(":");
   if (idx < 0) return { mode: FILTER_MODE_IS, value: text };
   return { mode: text.slice(0, idx), value: text.slice(idx + 1) };
 }
@@ -87,13 +86,4 @@ export function cellToText(value: StoredCell): string {
     }
   } catch {}
   return "";
-}
-
-const SORT_DIRECTION_DESC = "desc";
-export type SortDirection = "asc" | "desc";
-
-export function normalizeSortDirection(
-  text: string | undefined,
-): SortDirection {
-  return text === SORT_DIRECTION_DESC ? "desc" : "asc";
 }

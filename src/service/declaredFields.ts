@@ -32,34 +32,25 @@ interface DeclaredFields {
  * the relation fields, then the modifier fields.
  */
 function collectDecoratedFields(TableClass: Class<Table>): DeclaredFields {
-  const ordered: string[] = [];
-  const seen = new Set<string>();
-  const push = (name: string) => {
-    if (!name || seen.has(name)) return;
-    seen.add(name);
-    ordered.push(name);
-  };
-
+  let own: string[] = [];
   try {
-    const instance = new TableClass();
-    for (const name of Object.keys(instance)) push(name);
+    own = Object.keys(new TableClass());
   } catch {}
 
   const datumMeta = getMetadata(TableClass, DatumStaticMetadata, true);
-  if (datumMeta.primary && !seen.has(datumMeta.primary)) {
-    seen.add(datumMeta.primary);
-    ordered.unshift(datumMeta.primary);
-  }
-
-  for (const fields of Object.values(datumMeta.indexes)) {
-    for (const name of fields) push(name);
-  }
-
   const relationMeta = getMetadata(TableClass, RelationStaticMetadata, true);
-  for (const name of Object.keys(relationMeta.relations)) push(name);
-
   const modifierMeta = getMetadata(TableClass, ModifiersStaticMetadata, true);
-  for (const name of Object.keys(modifierMeta.fields ?? {})) push(name);
+  const primary = datumMeta.primary;
+
+  const ordered = [
+    ...new Set([
+      ...(own.includes(primary) ? [] : [primary]),
+      ...own,
+      ...Object.values(datumMeta.indexes).flat(),
+      ...Object.keys(relationMeta.relations),
+      ...Object.keys(modifierMeta.fields ?? {}),
+    ]),
+  ];
 
   const types: Record<string, FieldDescriptor> = {};
   for (const name of ordered) {
@@ -109,25 +100,34 @@ export function declaredFieldTypes(
   return types;
 }
 
+interface TableDeclaredFields {
+  declared: string[];
+  types: Map<string, FieldDescriptor>;
+}
+
 /**
- * The declared type of each of `columns` as a table stores it, from its
- * definition, else the design type of its decorated field. A field behind a
- * two-way modifier (one that can `unlock`, as the decorators library tells
- * them) stores its locked value, an encrypted triple or a per-locale object,
- * and is left out.
+ * Declared field names of a registered table (in the order the Schemas
+ * inspector lists them) and the declared type of each column as the table
+ * stores it, from its definition else its decorated design type. A field
+ * behind a two-way modifier (one that can `unlock`) stores its locked value
+ * and is left out of `types`.
  */
-export function getDeclaredFieldTypes(
+export function getDeclaredFields(
   db: Database,
   schemaId: string,
   tableName: string,
-  columns: readonly string[],
-): Map<string, FieldDescriptor> {
+  sampledColumns: readonly string[],
+): TableDeclaredFields {
   const def = ownValue(db.schemas().get(schemaId)?.definition, tableName);
-  if (!def) return new Map();
   const TableClass = ownValue(db.tableClasses(schemaId), tableName);
-  const types = declaredFieldTypes(def, decoratedFieldsOf(TableClass));
-  if (!TableClass) return types;
-  for (const column of columns) {
+  const decorated = decoratedFieldsOf(TableClass);
+  const declared = [
+    ...new Set([...decorated.ordered, ...Object.keys(def?.fields ?? {})]),
+  ];
+  if (!def) return { declared, types: new Map() };
+  const types = declaredFieldTypes(def, decorated);
+  if (!TableClass) return { declared, types };
+  for (const column of [...sampledColumns, ...declared]) {
     const descriptor = types.has(column)
       ? undefined
       : designTypeOf(TableClass, column);
@@ -137,21 +137,5 @@ export function getDeclaredFieldTypes(
   for (const [name, mods] of Object.entries(modified.fields ?? {})) {
     if (mods.some(({ modifier }) => "unlock" in modifier)) types.delete(name);
   }
-  return types;
-}
-
-/**
- * Declared field names of a registered table, in the order the Schemas
- * inspector lists them: the decorated class fields, then the schema
- * definition's fields.
- */
-export function getDeclaredFieldOrder(
-  db: Database,
-  schemaId: string,
-  tableName: string,
-): string[] {
-  const def = ownValue(db.schemas().get(schemaId)?.definition, tableName);
-  const TableClass = ownValue(db.tableClasses(schemaId), tableName);
-  const decorated = decoratedFieldsOf(TableClass).ordered;
-  return [...new Set([...decorated, ...Object.keys(def?.fields ?? {})])];
+  return { declared, types };
 }

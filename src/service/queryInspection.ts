@@ -7,7 +7,6 @@ import {
   type QueryStage,
   StagedObject,
 } from "@antelopejs/interface-database/common";
-import { CROSS_INSTANCE_SENTINEL } from "../types/constants";
 import { isNumber, isObject, isRecord, isString } from "../utils/guards";
 import { OWN_DATABASE } from "./database";
 import { listSchemaInstances } from "./introspect";
@@ -73,7 +72,7 @@ function optionId(
 function instanceLabel(
   id: string | typeof CROSS_INSTANCE | undefined,
 ): string | undefined {
-  return id === CROSS_INSTANCE || id === CROSS_INSTANCE_SENTINEL ? "*" : id;
+  return id === CROSS_INSTANCE ? "*" : id;
 }
 
 /**
@@ -202,13 +201,7 @@ export async function describeUnknownQueryTarget(
   if (!target.schema) return null;
   const schema = OWN_DATABASE.schemas().get(target.schema);
   if (!schema) return `Unknown schema "${target.schema}"`;
-  if (
-    target.table &&
-    !(
-      isObject(schema.definition) &&
-      Object.hasOwn(schema.definition, target.table)
-    )
-  ) {
+  if (target.table && !Object.hasOwn(schema.definition, target.table)) {
     return `Unknown table "${target.table}" in schema ${target.schema}`;
   }
   const instance = target.instance;
