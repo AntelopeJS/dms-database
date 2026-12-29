@@ -64,81 +64,18 @@ export type NodeRegistry = Pick<
   | "UnregisterDataNodeType"
 >;
 
-/**
- * Declares and withdraws the module's node types on a registry, once each: a
- * second declaration before a withdrawal does nothing, and a withdrawal that
- * fails keeps the next one pending.
- */
-export class AutomationNodeRegistration {
-  private registered = false;
-
-  /**
-   * Declares every node type; withdraws the declared ones when one fails.
-   *
-   * @param registry The automation interface's registration calls
-   */
-  register(registry: NodeRegistry): void {
-    if (this.registered) return;
-    this.registered = true;
-    try {
-      for (const trigger of TRIGGERS) registry.RegisterTriggerType(trigger);
-      for (const action of ACTIONS) registry.RegisterActionType(action);
-      for (const node of DATA_NODES) registry.RegisterDataNodeType(node);
-    } catch (error) {
-      unregisterAll(registry);
-      this.registered = false;
-      throw error;
-    }
-  }
-
-  /**
-   * Withdraws every node type.
-   *
-   * @param registry The automation interface's registration calls
-   * @throws AggregateError with each withdrawal that failed
-   */
-  unregister(registry: NodeRegistry): void {
-    if (!this.registered) return;
-    const errors = unregisterAll(registry);
-    this.registered = errors.length > 0;
-    if (errors.length > 0) {
-      throw new AggregateError(
-        errors,
-        "Failed to unregister database automation nodes",
-      );
-    }
-  }
+/** Declares every database automation node type on `registry`. */
+export function registerNodes(registry: NodeRegistry): void {
+  for (const trigger of TRIGGERS) registry.RegisterTriggerType(trigger);
+  for (const action of ACTIONS) registry.RegisterActionType(action);
+  for (const node of DATA_NODES) registry.RegisterDataNodeType(node);
 }
 
-const registration = new AutomationNodeRegistration();
-
-function unregisterAll(automation: NodeRegistry): unknown[] {
-  const errors: unknown[] = [];
-  const operations = [
-    ...TRIGGERS.map(
-      ({ id }) =>
-        () =>
-          automation.UnregisterTriggerType(id),
-    ),
-    ...ACTIONS.map(
-      ({ id }) =>
-        () =>
-          automation.UnregisterActionType(id),
-    ),
-    ...DATA_NODES.map(
-      ({ id }) =>
-        () =>
-          automation.UnregisterDataNodeType(id),
-    ),
-  ];
-  for (const operation of operations) {
-    try {
-      operation();
-    } catch (error) {
-      errors.push(error);
-    }
-  }
-  return errors;
+/** Withdraws every database automation node type from `registry`. */
+export function unregisterNodes(registry: NodeRegistry): void {
+  for (const trigger of TRIGGERS) registry.UnregisterTriggerType(trigger.id);
+  for (const action of ACTIONS) registry.UnregisterActionType(action.id);
+  for (const node of DATA_NODES) registry.UnregisterDataNodeType(node.id);
 }
 
 /**
@@ -148,7 +85,7 @@ function unregisterAll(automation: NodeRegistry): unknown[] {
  */
 export async function registerAutomationNodes(): Promise<void> {
   const automation = await loadAutomationInterface();
-  if (automation) registration.register(automation);
+  if (automation) registerNodes(automation);
 }
 
 /**
@@ -157,5 +94,5 @@ export async function registerAutomationNodes(): Promise<void> {
 export async function unregisterAutomationNodes(): Promise<void> {
   procedureWrites.reset();
   const automation = await loadAutomationInterface();
-  if (automation) registration.unregister(automation);
+  if (automation) unregisterNodes(automation);
 }

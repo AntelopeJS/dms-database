@@ -482,23 +482,6 @@ export async function getTableElementCount(
   return hasInstances(db) ? count : whileAnswering(db, count, 0);
 }
 
-/**
- * Rows of a table in every instance at once: one cross-instance count, or the
- * default instance's on a database without instances.
- */
-export async function getTableTotalCount(
-  db: Database,
-  schemaId: string,
-  tableName: string,
-): Promise<number> {
-  return getTableElementCount(
-    db,
-    schemaId,
-    tableName,
-    hasInstances(db) ? CROSS_INSTANCE : undefined,
-  );
-}
-
 interface SchemaInsights {
   stats: SchemaStats;
   instances: string[];

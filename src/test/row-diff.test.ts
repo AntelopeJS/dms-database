@@ -45,9 +45,24 @@ describe("the row diff data node", () => {
       diff({ old: { a: { x: 1, y: 2 } }, new: { a: { y: 2, x: 1 } } }).changed,
       false,
     );
+    assert.equal(
+      diff({
+        old: { a: [{ x: 1, y: [2, 3] }, null] },
+        new: { a: [{ y: [2, 3], x: 1 }, null] },
+      }).changed,
+      false,
+    );
     assert.deepEqual(diff({ old: { a: [1, 2] }, new: { a: [2, 1] } }).fields, [
       "a",
     ]);
+    assert.deepEqual(
+      diff({ old: { a: [1, 2] }, new: { a: [1, 2, 3] } }).fields,
+      ["a"],
+    );
+    assert.deepEqual(
+      diff({ old: { a: { x: 1 } }, new: { a: { x: 1, y: 2 } } }).fields,
+      ["a"],
+    );
   });
 
   it("leaves out the ignored fields", () => {

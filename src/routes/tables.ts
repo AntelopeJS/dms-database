@@ -1,4 +1,5 @@
 import { Controller, Get, Parameter } from "@antelopejs/interface-api";
+import { CROSS_INSTANCE } from "@antelopejs/interface-database";
 import { AuthOwnerOnly, AuthRawUser } from "@antelopejs/interface-dms/auth";
 import type { User } from "@antelopejs/interface-dms/auth/db";
 import { formatModifier, localeOf, type ServerLocale } from "../i18n/messages";
@@ -8,13 +9,12 @@ import { REFUSALS, refuse } from "../service/refusals";
 import { type Database, OWN_CONNECTION } from "../service/database";
 import {
   getTableElementCount,
-  getTableTotalCount,
+  hasInstances,
   listSchemaInstances,
   listSchemaDeclarations,
   listSchemaSummaries,
 } from "../service/introspect";
 import {
-  type InstanceChoice,
   readSchemaFilters,
   type SchemaFilters,
 } from "../service/schemaFilters";
@@ -115,18 +115,6 @@ function matchesStructure(
   return true;
 }
 
-function countRows(
-  db: Database,
-  { schemaId, table }: ListedTable,
-  instance: InstanceChoice,
-): Promise<number> {
-  if (instance.kind === "all")
-    return getTableTotalCount(db, schemaId, table.name);
-  if (instance.kind === "default")
-    return getTableElementCount(db, schemaId, table.name);
-  return getTableElementCount(db, schemaId, table.name, instance.id);
-}
-
 function sourceRowId(schemaId: string, tableName: string): string {
   return `${schemaId}::${tableName}`;
 }
@@ -161,8 +149,8 @@ async function listTableSourceRows(
   locale: ServerLocale,
   filters: SchemaFilters,
 ): Promise<TableSourceResult> {
-  if (filters.instance.kind === "named")
-    assertDefaultInstance(db, filters.instance.id);
+  if (filters.instance !== CROSS_INSTANCE)
+    assertDefaultInstance(db, filters.instance);
   const needle = needleOf(filters.q);
   const summaries = await listSchemaSummaries(db, (table, schemaId) =>
     matchesStructure(table, schemaId, filters),
@@ -172,8 +160,11 @@ async function listTableSourceRows(
       .filter((table) => !needle || matchesSearch(table, needle))
       .map((table) => ({ schemaId: summary.id, table })),
   );
+  const countInstance = hasInstances(db) ? filters.instance : undefined;
   const counts = await Promise.all(
-    tables.map((listed) => countRows(db, listed, filters.instance)),
+    tables.map(({ schemaId, table }) =>
+      getTableElementCount(db, schemaId, table.name, countInstance),
+    ),
   );
   const rows = tables.map((listed, index) =>
     toSourceRow(db, listed, counts[index] ?? 0, locale),

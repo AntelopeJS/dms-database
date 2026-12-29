@@ -34,7 +34,6 @@ export type DiagramNoteUpdate = Partial<
 
 /** A schema's diagram as stored: its layout and its notes. */
 export interface StoredDiagram {
-	schema: string
 	positions: DiagramPositions
 	notes: DiagramNote[]
 }
@@ -57,45 +56,21 @@ export function useDiagramPersistence(connection: () => string | undefined) {
 	const { $authFetch } = useAuthFetch()
 	const written = () => ({ connection: connection() })
 
-	const readSchema = shallowRef<string | null>(null)
-	const stored = useApiData<StoredDiagram>(
-		() =>
-			readSchema.value ? `dms-database:diagram:${readSchema.value}` : null,
-		async ({ $authFetch: read, signal }) => {
-			const schema = readSchema.value
-			if (!schema) throw new Error('Diagram not read')
-			const [layout, notes] = await Promise.all([
-				read<{ positions: DiagramPositions }>(
-					`${BASE}/layout/${encodeURIComponent(schema)}`,
-					{ timeout: REQUEST_TIMEOUT_MS, signal },
-				),
-				read<{ items: DiagramNote[] }>(`${BASE}/notes`, {
-					query: { schema },
-					timeout: REQUEST_TIMEOUT_MS,
-					signal,
-				}),
-			])
-			return {
-				schema,
-				positions: layout.positions ?? {},
-				notes: notes.items ?? [],
-			}
-		},
-		{
-			immediate: false,
-			server: false,
-			watch: false,
-			refreshOnPageRefresh: false,
-		},
-	)
-
 	async function readDiagram(schema: string): Promise<StoredDiagram> {
-		readSchema.value = schema
-		await stored.execute()
-		const diagram = stored.data.value
-		if (stored.error.value || diagram?.schema !== schema)
-			throw stored.error.value ?? new Error('Diagram not read')
-		return diagram
+		const [layout, notes] = await Promise.all([
+			$authFetch<{ positions: DiagramPositions }>(
+				`${BASE}/layout/${encodeURIComponent(schema)}`,
+				{ timeout: REQUEST_TIMEOUT_MS },
+			),
+			$authFetch<{ items: DiagramNote[] }>(`${BASE}/notes`, {
+				query: { schema },
+				timeout: REQUEST_TIMEOUT_MS,
+			}),
+		])
+		return {
+			positions: layout.positions ?? {},
+			notes: notes.items ?? [],
+		}
 	}
 
 	async function saveLayout(

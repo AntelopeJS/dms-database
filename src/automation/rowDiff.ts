@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import type {
   DataNodeType,
   JsonValue as PortValue,
@@ -26,32 +27,6 @@ type NodeValue = PortValue | undefined;
 const MAX_IGNORE_LENGTH = 1000;
 const MAX_FIELD_LENGTH = 256;
 const PRIMARY_KEY = "_id";
-
-/**
- * Whether two JSON values are equal: objects whatever their key order,
- * arrays in order.
- */
-function jsonEqual(left: JsonValue, right: JsonValue): boolean {
-  if (left === right) return true;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((value, index) => jsonEqual(value, right[index] ?? null))
-    );
-  }
-  if (!isJsonObjectValue(left) || !isJsonObjectValue(right)) return false;
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every(
-      (key) =>
-        Object.hasOwn(right, key) &&
-        jsonEqual(left[key] ?? null, right[key] ?? null),
-    )
-  );
-}
 
 function rowInput(value: NodeValue): JsonObject | null {
   return isJsonObject(value) ? value : null;
@@ -120,7 +95,8 @@ function diffRows(
     const inAfter = Object.hasOwn(after, key);
     if (!inBefore) added.push(key);
     else if (!inAfter) removed.push(key);
-    else if (jsonEqual(before[key] ?? null, after[key] ?? null)) continue;
+    else if (isDeepStrictEqual(before[key] ?? null, after[key] ?? null))
+      continue;
     fields.push(key);
   }
   fields.sort();
@@ -341,7 +317,7 @@ export const fieldChangedNode: DataNodeType<
     const after = valueAt(next, field);
     const complete = isComplete(old, next);
     return {
-      changed: complete && !jsonEqual(before, after),
+      changed: complete && !isDeepStrictEqual(before, after),
       before,
       after,
       complete,

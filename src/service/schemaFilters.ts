@@ -1,5 +1,7 @@
-import type { TableViewOptionsSerialized } from "@antelopejs/interface-dms/base/table-view";
-import type { ComponentBuilder } from "@antelopejs/interface-dms/component";
+import {
+  CROSS_INSTANCE,
+  type InstanceId,
+} from "@antelopejs/interface-database";
 import { parseFilter } from "../utils/query";
 
 /**
@@ -13,6 +15,11 @@ import { parseFilter } from "../utils/query";
 const SCHEMA_FILTER_KEYS = ["scope", "instance", "q", "has"] as const;
 type SchemaFilterKey = (typeof SCHEMA_FILTER_KEYS)[number];
 
+/** Query parameter filter map for the Schemas page's source table view. */
+export const SCHEMA_QUERY_FILTERS = Object.fromEntries(
+  SCHEMA_FILTER_KEYS.map((key) => [key, { field: key }]),
+);
+
 /** The URL's `instance` for every instance; no value means the default one. */
 const ALL_INSTANCES_PARAM = "all";
 
@@ -20,21 +27,17 @@ const HAS_FLAGS = ["relations", "modifiers", "empty"] as const;
 type HasFlag = (typeof HAS_FLAGS)[number];
 const HAS_SEPARATOR = ",";
 
-/** Every instance (one cross-instance count), the default one, or a named one. */
-export type InstanceChoice =
-  | { kind: "all" }
-  | { kind: "default" }
-  | { kind: "named"; id: string };
-
 /**
  * The URL's `instance` back to the instance it names, the module's one
  * convention: absent is the default instance, `all` every instance, any other
  * value the instance of that name.
  */
-export function decodeInstanceParam(param: string | undefined): InstanceChoice {
-  if (!param) return { kind: "default" };
-  if (param === ALL_INSTANCES_PARAM) return { kind: "all" };
-  return { kind: "named", id: param };
+export function decodeInstanceParam(
+  param: string | undefined,
+): InstanceId | undefined {
+  if (!param) return undefined;
+  if (param === ALL_INSTANCES_PARAM) return CROSS_INSTANCE;
+  return param;
 }
 
 /** The flags of a `has` value, known ones only, each once. */
@@ -47,7 +50,7 @@ function parseHasFlags(param: string | undefined): HasFlag[] {
 /** The filter bar's state as the source route reads it. */
 export interface SchemaFilters {
   scope?: string;
-  instance: InstanceChoice;
+  instance: InstanceId | undefined;
   q?: string;
   has: HasFlag[];
 }
@@ -69,21 +72,4 @@ export function readSchemaFilters(
     q: filterValue(raw.q) || undefined,
     has: parseHasFlags(filterValue(raw.has)),
   };
-}
-
-type TableViewBuilder = ComponentBuilder<TableViewOptionsSerialized>;
-
-/**
- * Hands the Schemas table view over to the page's filter bar: the view reads
- * the bar's URL keys as hidden filters (`queryParamFilters`, which the source
- * options do not offer) and drops its own search, which the bar replaces.
- * Both are static options, merged once onto what the factory serialized.
- */
-export function addSchemaFilters(builder: TableViewBuilder): TableViewBuilder {
-  return builder.mergeOptions({
-    searchable: false,
-    queryParamFilters: Object.fromEntries(
-      SCHEMA_FILTER_KEYS.map((key) => [key, { field: key }]),
-    ),
-  });
 }

@@ -16,13 +16,14 @@ const COUNTS_AT_ONCE = 6
  * time, as a schema may have an instance per customer.
  */
 export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
+	const { $authFetch } = useAuthFetch()
 	const elsewhere = ref<InstanceRows[]>([])
 
-	type CountRows = (query: Record<string, string>) => Promise<{ total: number }>
+	const countRows = (query: Record<string, string>) =>
+		$authFetch<{ total: number }>(BROWSE_COUNT, { query })
 
 	async function instancesWithRows(
 		target: QueryTarget,
-		count: CountRows,
 	): Promise<InstanceRows[]> {
 		const instances =
 			schemas.value.find((schema) => schema.id === target.schema)?.instances ??
@@ -33,8 +34,8 @@ export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 		}
 		if (instances.length > 2) {
 			const [everywhere, inDefault] = await Promise.allSettled([
-				count({ ...table, filter_instance: `is:${CROSS_INSTANCE_VALUE}` }),
-				count(table),
+				countRows({ ...table, filter_instance: `is:${CROSS_INSTANCE_VALUE}` }),
+				countRows(table),
 			])
 			if (
 				everywhere.status === 'fulfilled' &&
@@ -48,7 +49,7 @@ export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 			counts.push(
 				...(await Promise.all(
 					instances.slice(from, from + COUNTS_AT_ONCE).map((id) =>
-						count({ ...table, filter_instance: `is:${id}` }).then(
+						countRows({ ...table, filter_instance: `is:${id}` }).then(
 							(res) => ({ id, count: res.total }),
 							() => ({ id, count: 0 }),
 						),
@@ -57,30 +58,6 @@ export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 			)
 		return counts.filter((entry) => entry.count > 0)
 	}
-
-	const emptyTarget = shallowRef<QueryTarget | null>(null)
-	const elsewhereRead = useApiData<InstanceRows[]>(
-		() =>
-			emptyTarget.value
-				? `dms-database:elsewhere:${JSON.stringify([
-						emptyTarget.value.schema,
-						emptyTarget.value.table,
-					])}`
-				: null,
-		async ({ $authFetch, signal }) => {
-			const target = emptyTarget.value
-			if (!target) return []
-			return instancesWithRows(target, (query) =>
-				$authFetch<{ total: number }>(BROWSE_COUNT, { query, signal }),
-			)
-		},
-		{
-			immediate: false,
-			server: false,
-			watch: false,
-			refreshOnPageRefresh: false,
-		},
-	)
 
 	let runId = 0
 
@@ -98,9 +75,8 @@ export function useElsewhereInstances(schemas: Ref<SchemaSummary[]>) {
 			!next.table
 		)
 			return
-		emptyTarget.value = next
-		await elsewhereRead.execute()
-		if (id === runId) elsewhere.value = elsewhereRead.data.value ?? []
+		const found = await instancesWithRows(next)
+		if (id === runId) elsewhere.value = found
 	}
 
 	return { elsewhere, findElsewhere }

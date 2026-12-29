@@ -307,27 +307,13 @@ describe('server render: what the table inspector shows', () => {
 		expect(page.html).not.toContain('i-ph-caret-down')
 	})
 
-	it('table inspector: a column named like an Object member is listed like any other', async () => {
-		const members = {
-			name: 'members',
-			fields: { _id: { kind: 'string' }, constructor: { kind: 'string' } },
-			indexes: {},
-			relations: [],
-			modifiers: {},
-		}
-		const page = await serverRender(
+	it('table inspector: provides a copy-name button with an accessible label', async () => {
+		const page = await render(
 			TableInspector,
-			{ rowData: { schema: 'quirks', name: 'members' } },
-			{
-				url: '/modules/database/schemas',
-				respond: (read) =>
-					read.url === '/api/database/schemas'
-						? { schemas: [{ ...schema('quirks'), tables: [members] }] }
-						: backend(read),
-			},
+			{ rowData: { schema: 'shop', name: 'orders' } },
+			'/modules/database/schemas',
 		)
-		expect(page.html).toMatch(/>\s*constructor\s*</)
-		expect(page.html).toContain('i-ph-text-aa')
+		expect(page.html).toContain('aria-label="dms_database.inspector.copy_name"')
 	})
 })
 

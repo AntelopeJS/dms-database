@@ -1,10 +1,5 @@
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
-import {
-  isJsonContainer,
-  isJsonValue,
-  type JsonObject,
-  type JsonValue,
-} from "../types/json";
+import type { JsonObject, JsonValue } from "../types/json";
 import type { StoredRow } from "../types/stored";
 import { isBoolean, isNumber, isObject, isRecord } from "../utils/guards";
 import { cellToText } from "../utils/query";
@@ -15,20 +10,6 @@ import { REFUSALS, refuse } from "./refusals";
 
 /** Fields a write never touches: the immutable primary key and the browse-only instance tag. */
 const PROTECTED_FIELDS = new Set(["_id", "_instance"]);
-
-/**
- * A JSON object or list is the contract: this round-trips it through JSON.
- */
-function normalizeJsonValue(
-  value: JsonObject | JsonValue[],
-): JsonValue | undefined {
-  try {
-    const parsed: unknown = JSON.parse(JSON.stringify(value));
-    return isJsonValue(parsed) ? parsed : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 /** Sentinel: the field must not be written (protected, unchanged, or invalid). */
 const SKIP_FIELD = Symbol("skip");
@@ -49,17 +30,12 @@ function resolveStructuredValue(
   field: string,
   value: JsonObject | JsonValue[],
 ): JsonValue | typeof SKIP_FIELD {
-  const normalized = normalizeJsonValue(value);
-  if (!isJsonContainer(normalized)) return SKIP_FIELD;
   const before = current.get(field);
   try {
-    if (
-      isObject(before) &&
-      JSON.stringify(before) === JSON.stringify(normalized)
-    )
+    if (isObject(before) && JSON.stringify(before) === JSON.stringify(value))
       return SKIP_FIELD;
   } catch {}
-  return normalized;
+  return value;
 }
 
 /**

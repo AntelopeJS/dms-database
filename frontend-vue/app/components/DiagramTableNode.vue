@@ -40,7 +40,7 @@ const rows = computed(() =>
 
 <template>
 	<div
-		class="diagram-table-node bg-default border-thin w-58 cursor-grab rounded-md text-xs transition-[border-color,box-shadow]"
+		class="bg-default border-thin w-58 cursor-grab rounded-md text-xs transition-[border-color,box-shadow]"
 		:class="[
 			data.selected
 				? 'border-primary text-primary shadow-halo-sm'
@@ -113,10 +113,3 @@ const rows = computed(() =>
 		</ul>
 	</div>
 </template>
-
-<style scoped>
-.diagram-table-node :deep(.vue-flow__handle) {
-	opacity: 0;
-	pointer-events: none;
-}
-</style>

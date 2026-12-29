@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
 import {
 	answerConfirmations,
 	browserMount,
@@ -12,9 +13,16 @@ import {
 	type BackendRead,
 	type MountValue,
 } from './fixtures/serverRender'
-import { CONNECTIONS_URL } from './fixtures/connections'
+import {
+	CONNECTIONS_URL,
+	OWN,
+	connectionsBackend,
+	connectionsState,
+} from './fixtures/connections'
+import DataBrowser from '../app/components/DataBrowser.vue'
 import DataGrid from '../app/components/DataGrid.vue'
 import DataGridEmpty from '../app/build/components/DataGridEmpty.vue'
+import DataGridFooter from '../app/build/components/DataGridFooter.vue'
 
 const TAB = {
 	id: 'shop::__DEFAULT__::orders',
@@ -121,4 +129,79 @@ it('shows the row as stored in the drawer it was saved from, not the values it w
 	await shown()?.onReview?.()
 	await confirmations.at(-1)?.onConfirm?.()
 	expect(shown()?.row).toEqual({ _id: '1', total: 7 })
+})
+
+it('shows row range and resets page to zero when page size changes in the grid footer', async () => {
+	const pages: number[] = []
+	const sizes: number[] = []
+	const page = browserMount(DataGridFooter, rows, {
+		total: 250,
+		page: 2,
+		pageSize: 50,
+		'onUpdate:page': (value: MountValue) => pages.push(Number(value)),
+		'onUpdate:pageSize': (value: MountValue) => sizes.push(Number(value)),
+	})
+	await page.shown
+	expect(page.text()).toContain('101–150')
+	expect(page.text()).toContain('dms_database.data.grid.rows 250')
+	const select = page.find((props) => 'items' in props && props.size === 'xs')
+	callHandler(select, 'onUpdate:modelValue', 100)
+	expect(sizes).toEqual([100])
+	expect(pages).toEqual([0])
+
+	const empty = await serverRender(DataGridFooter, {
+		total: 0,
+		page: 0,
+		pageSize: 50,
+	})
+	expect(empty.html).toContain('0–0')
+})
+
+it('shows the relative opened time for recent tables in the empty state', async () => {
+	const recent = JSON.stringify([
+		{
+			schema: 'shop',
+			instance: '__DEFAULT__',
+			table: 'orders',
+			openedAt: new Date(Date.now() - 3 * 60_000).toISOString(),
+		},
+	])
+	vi.stubGlobal('window', {
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+		location: {
+			origin: 'http://localhost',
+			href: 'http://localhost/modules/database/data',
+			pathname: '/modules/database/data',
+		},
+		localStorage: { getItem: () => recent, setItem: vi.fn() },
+		sessionStorage: {
+			getItem: () => null,
+			setItem: vi.fn(),
+			removeItem: vi.fn(),
+		},
+	})
+	try {
+		const EmptyStateStub = defineComponent({
+			setup:
+				(_, { slots }) =>
+				() =>
+					h('div', { 'data-stub': 'DmsEmptyState' }, [
+						slots.default?.(),
+						slots.actions?.(),
+					]),
+		})
+		const page = browserMount(
+			DataBrowser,
+			connectionsBackend(connectionsState(OWN), { others: () => [] }),
+			{},
+			{ components: { DmsEmptyState: EmptyStateStub } },
+		)
+		await page.shown
+		await new Promise((resolve) => setTimeout(resolve, 0))
+		expect(page.text()).toContain('shop.orders')
+		expect(page.text()).toContain('3 minutes ago')
+	} finally {
+		vi.stubGlobal('window', undefined)
+	}
 })

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { computed, reactive } from 'vue'
 import { freshState } from './fixtures/dmsState'
 import { parseDraft } from '../app/build/data/cellValues'
 import { undoBodies, useStagedEdits } from '../app/build/data/stagedEdits'
@@ -10,6 +11,7 @@ import {
 	tableAccess,
 	tableLink,
 } from '../app/build/utils/databaseLinks'
+import { ownValue } from '../app/build/utils/values'
 import type { HistoryEntry } from '../app/build/composables/useQueryStore'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -116,6 +118,91 @@ describe('diagram history', () => {
 		expect(history.canUndo).toBe(false)
 		expect(history.redo(state)).toBe(true)
 		expect(state.positions).toEqual({ t: { x: 9, y: 0 } })
+	})
+
+	it('undoes and redoes noteMove, noteText (with squashing) and layout operations', () => {
+		const note = {
+			id: 'n1',
+			schemaName: 'shop',
+			text: 'v0',
+			x: 0,
+			y: 0,
+			width: 200,
+			height: 100,
+			color: null,
+		}
+		const draft = { ...note }
+		const state = {
+			positions: { a: { x: 1, y: 2 } },
+			notes: [draft],
+		}
+		const history = new DiagramHistory()
+
+		draft.x = 30
+		draft.y = 40
+		history.push(
+			{
+				kind: 'noteMove',
+				noteId: 'n1',
+				from: { x: 0, y: 0 },
+				to: { x: 10, y: 20 },
+			},
+			1000,
+		)
+		history.push(
+			{
+				kind: 'noteMove',
+				noteId: 'n1',
+				from: { x: 10, y: 20 },
+				to: { x: 30, y: 40 },
+			},
+			1100,
+		)
+
+		draft.text = 'v2'
+		history.push({ kind: 'noteText', noteId: 'n1', from: 'v0', to: 'v1' }, 2000)
+		history.push({ kind: 'noteText', noteId: 'n1', from: 'v1', to: 'v2' }, 2100)
+
+		state.positions = { a: { x: 100, y: 200 } }
+		history.push(
+			{
+				kind: 'layout',
+				from: { a: { x: 1, y: 2 } },
+				to: { a: { x: 100, y: 200 } },
+			},
+			3000,
+		)
+
+		expect(history.undo(state)).toBe(true)
+		expect(state.positions).toEqual({ a: { x: 1, y: 2 } })
+		expect(history.undo(state)).toBe(true)
+		expect(state.notes[0]?.text).toBe('v0')
+		expect(history.undo(state)).toBe(true)
+		expect(state.notes[0]).toMatchObject({ x: 0, y: 0 })
+		expect(history.canUndo).toBe(false)
+
+		expect(history.redo(state)).toBe(true)
+		expect(state.notes[0]).toMatchObject({ x: 30, y: 40 })
+		expect(history.redo(state)).toBe(true)
+		expect(state.notes[0]?.text).toBe('v2')
+		expect(history.redo(state)).toBe(true)
+		expect(state.positions).toEqual({ a: { x: 100, y: 200 } })
+	})
+})
+
+describe('ownValue', () => {
+	it('reads own properties and ignores prototype keys', () => {
+		const record = reactive<Record<string, number>>({ present: 7 })
+		expect(ownValue(record, 'present')).toBe(7)
+		expect(ownValue(record, 'missing')).toBeUndefined()
+		expect(ownValue(record, 'constructor')).toBeUndefined()
+		expect(ownValue(record, 'toString')).toBeUndefined()
+		expect(ownValue(record, '__proto__')).toBeUndefined()
+
+		const tracked = computed(() => ownValue(record, 'added'))
+		expect(tracked.value).toBeUndefined()
+		record.added = 42
+		expect(tracked.value).toBe(42)
 	})
 })
 

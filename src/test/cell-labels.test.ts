@@ -28,6 +28,16 @@ const schema = new Schema<{ cells: CellRow }>(SCHEMA, {
 });
 
 describe("the text of a cell", () => {
+  it("formats scalars, nullish values, objects and arrays", () => {
+    assert.equal(cellToText(null), "");
+    assert.equal(cellToText(undefined), "");
+    assert.equal(cellToText("hello"), "hello");
+    assert.equal(cellToText(42), "42");
+    assert.equal(cellToText(false), "false");
+    assert.equal(cellToText({ a: 1 }), '{"a":1}');
+    assert.equal(cellToText([1, "x"]), '[1,"x"]');
+  });
+
   it("reads a bigint as its own text", () => {
     assert.equal(cellToText(12n), "12");
   });
@@ -37,6 +47,14 @@ describe("the text of a cell", () => {
     cycle.self = cycle;
     assert.equal(cellToText(cycle), "");
     assert.equal(cellToText({ big: 1n }), "");
+    assert.equal(
+      cellToText({
+        toJSON() {
+          throw new Error("cannot stringify");
+        },
+      }),
+      "",
+    );
   });
 });
 
