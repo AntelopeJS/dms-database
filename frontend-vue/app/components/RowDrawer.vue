@@ -21,7 +21,10 @@ import {
 	ownValue,
 } from '../build/utils/values'
 import { useStagedEdits } from '../build/data/stagedEdits'
-import type { TableSummary } from '../build/composables/useDatabaseSchemas'
+import {
+	relationsByField,
+	type TableSummary,
+} from '../build/composables/useDatabaseSchemas'
 import type { BrowserTab } from '../build/composables/useDataBrowserTabs'
 import type { GridColumn } from '../build/composables/useDataBrowserGrid'
 import { tableLink } from '../build/utils/databaseLinks'
@@ -66,15 +69,7 @@ const active = ref<DrawerTab>('fields')
 const drafts = reactive(new Map<string, string>())
 const errors = reactive<Record<string, string>>({})
 
-const relations = computed(
-	() =>
-		new Map(
-			(props.table?.relations ?? []).map((relation) => [
-				relation.fromField,
-				relation,
-			]),
-		),
-)
+const relations = computed(() => relationsByField(props.table))
 
 function valueOf(field: string): CellValue {
 	if (!props.rowId) return ownValue(props.row, field)
@@ -155,6 +150,16 @@ function commit(field: (typeof fields.value)[number]) {
 		if (!result.unchanged) props.onStage(props.rowId, field.name, result.value)
 	}
 	drafts.delete(field.name)
+}
+
+function toneOf(
+	field: (typeof fields.value)[number],
+): 'error' | 'warning' | 'primary' {
+	return ownValue(errors, field.name)
+		? 'error'
+		: field.staged
+			? 'warning'
+			: 'primary'
 }
 
 function controlId(field: string): string {
@@ -322,13 +327,7 @@ const scopedInstance = computed(() => {
 									autoresize
 									class="font-label w-full"
 									:class="{ 'text-xs': field.structured }"
-									:color="
-										errors[field.name]
-											? 'error'
-											: field.staged
-												? 'warning'
-												: 'primary'
-									"
+									:color="toneOf(field)"
 									:highlight="Boolean(field.staged || errors[field.name])"
 									@update:model-value="drafts.set(field.name, String($event))"
 									@blur="commit(field)"
@@ -344,13 +343,7 @@ const scopedInstance = computed(() => {
 											: undefined
 									"
 									class="font-label w-full"
-									:color="
-										errors[field.name]
-											? 'error'
-											: field.staged
-												? 'warning'
-												: 'primary'
-									"
+									:color="toneOf(field)"
 									:highlight="Boolean(field.staged || errors[field.name])"
 									@update:model-value="drafts.set(field.name, String($event))"
 									@blur="commit(field)"

@@ -43,8 +43,6 @@ export interface NoteDraft {
 	width: number
 	height: number
 	color: string | null
-	/** Not stored yet: created on the canvas, waiting for its save. */
-	isTemp: boolean
 }
 
 export interface TableNodeData {
@@ -65,16 +63,6 @@ export interface TableNodeData {
 	foldable: boolean
 	expanded: boolean
 	onToggleColumns: (tableName: string) => void
-}
-
-/** Whether a node's data is a table's: Vue Flow's events do not type it. */
-export function isTableNodeData(data: unknown): data is { tableName: string } {
-	return (
-		typeof data === 'object' &&
-		data !== null &&
-		'tableName' in data &&
-		typeof data.tableName === 'string'
-	)
 }
 
 export interface NoteNodeData {
@@ -481,7 +469,6 @@ export interface PendingEdge {
 	realTargetId: string
 	ends: Omit<EdgeEnds, 'active'>
 	label: string
-	many: boolean
 }
 
 export interface RoutedEdge {
@@ -538,7 +525,6 @@ export function relationEdges(
 				targetId,
 				realTargetId,
 				label: relation.fromField,
-				many: relation.many,
 				ends: {
 					sourceBase: Object.hasOwn(table.fields, relation.fromField)
 						? relation.fromField

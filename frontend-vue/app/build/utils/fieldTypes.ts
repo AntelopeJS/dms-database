@@ -1,5 +1,5 @@
 import type { FieldDescriptor } from '../composables/useDatabaseSchemas'
-import { isBoolean, isNumber, isRecord, isText } from './values'
+import { isBoolean, isNumber, isText, ownValue } from './values'
 
 /**
  * How a column's type reads in the inspector, the diagram and the grid: an
@@ -112,131 +112,14 @@ function viewOf(descriptor: FieldDescriptor): FieldTypeView {
 	}
 }
 
-type DescriptorOf<K extends FieldDescriptor['kind']> = Extract<
-	FieldDescriptor,
-	{ kind: K }
->
-
-function isDescriptorList(value: unknown): value is FieldDescriptor[] {
-	return Array.isArray(value) && value.every(isFieldDescriptor)
-}
-
-function isOptionalDescriptor(
-	value: unknown,
-): value is FieldDescriptor | undefined {
-	return value === undefined || isFieldDescriptor(value)
-}
-
-function isSimpleDescriptor(
-	value: unknown,
-): value is DescriptorOf<
-	| 'string'
-	| 'number'
-	| 'boolean'
-	| 'date'
-	| 'unknown'
-	| 'any'
-	| 'null'
-	| 'undefined'
-> {
-	return isRecord(value) && isText(value.kind) && SIMPLE_VIEWS.has(value.kind)
-}
-
-function isLiteralDescriptor(value: unknown): value is DescriptorOf<'literal'> {
-	return (
-		isRecord(value) &&
-		value.kind === 'literal' &&
-		(isText(value.value) || isNumber(value.value) || isBoolean(value.value))
-	)
-}
-
-function isMembersDescriptor(
-	value: unknown,
-): value is DescriptorOf<'union' | 'intersection'> {
-	return (
-		isRecord(value) &&
-		(value.kind === 'union' || value.kind === 'intersection') &&
-		isDescriptorList(value.members)
-	)
-}
-
-function isTupleDescriptor(value: unknown): value is DescriptorOf<'tuple'> {
-	return (
-		isRecord(value) &&
-		value.kind === 'tuple' &&
-		isDescriptorList(value.elements)
-	)
-}
-
-function isArrayDescriptor(value: unknown): value is DescriptorOf<'array'> {
-	return (
-		isRecord(value) &&
-		value.kind === 'array' &&
-		isOptionalDescriptor(value.element)
-	)
-}
-
-function isObjectDescriptor(value: unknown): value is DescriptorOf<'object'> {
-	return (
-		isRecord(value) &&
-		value.kind === 'object' &&
-		isRecord(value.fields) &&
-		Object.values(value.fields).every(isFieldDescriptor) &&
-		(value.partial === undefined || isBoolean(value.partial))
-	)
-}
-
-function isRecordDescriptor(value: unknown): value is DescriptorOf<'record'> {
-	return (
-		isRecord(value) &&
-		value.kind === 'record' &&
-		isOptionalDescriptor(value.key) &&
-		isFieldDescriptor(value.value)
-	)
-}
-
-function isKeyofDescriptor(value: unknown): value is DescriptorOf<'keyof'> {
-	return (
-		isRecord(value) &&
-		value.kind === 'keyof' &&
-		Array.isArray(value.keys) &&
-		value.keys.every(isText)
-	)
-}
-
-function isNamedDescriptor(
-	value: unknown,
-): value is DescriptorOf<'refinement' | 'recursive'> {
-	return (
-		isRecord(value) &&
-		isText(value.name) &&
-		(value.kind === 'recursive' ||
-			(value.kind === 'refinement' && isFieldDescriptor(value.base)))
-	)
-}
-
-function isFieldDescriptor(value: unknown): value is FieldDescriptor {
-	return (
-		isSimpleDescriptor(value) ||
-		isLiteralDescriptor(value) ||
-		isMembersDescriptor(value) ||
-		isTupleDescriptor(value) ||
-		isArrayDescriptor(value) ||
-		isObjectDescriptor(value) ||
-		isRecordDescriptor(value) ||
-		isKeyofDescriptor(value) ||
-		isNamedDescriptor(value)
-	)
-}
-
 /** Icon and label of a schema-declared type. */
 export function describeField(
-	descriptor: unknown,
+	descriptor: FieldDescriptor | undefined,
 	fieldName = '',
 ): FieldTypeView {
 	const named = NAMED_FIELDS.get(fieldName.toLowerCase())
 	if (named) return named
-	return isFieldDescriptor(descriptor) ? viewOf(descriptor) : UNKNOWN
+	return descriptor ? viewOf(descriptor) : UNKNOWN
 }
 
 const NULL_KINDS = new Set<FieldDescriptor['kind']>(['null', 'undefined'])
@@ -336,6 +219,7 @@ export function columnModifiers(
 	modifiers: Record<string, string[]> | undefined,
 	column: string,
 ): ModifierView[] {
-	if (!modifiers || !Object.hasOwn(modifiers, column)) return []
-	return (modifiers[column] ?? []).map(describeModifier)
+	return ((modifiers && ownValue(modifiers, column)) ?? []).map(
+		describeModifier,
+	)
 }

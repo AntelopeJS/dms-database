@@ -153,7 +153,7 @@ async function execute(query: QueryDocument, text: string, wrote: boolean) {
 	executing.value = true
 	const next = readQueryTarget(query)
 	try {
-		const answer = await store.executeQuery(query, text, 'aql')
+		const answer = await store.executeQuery(query, text)
 		failure.value = null
 		result.value = answer
 		void findElsewhere(answer, next)

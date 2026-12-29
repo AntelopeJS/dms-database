@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref, ShallowRef } from 'vue'
-import { expandForSearch, searchTables, tableNodeId } from '../diagram/graph'
+import { searchTables } from '../diagram/graph'
+import { expandForSearch, tableNodeId } from '../diagram/graphModel'
 import type { SchemaSummary } from './useDatabaseSchemas'
 
 /** What the search reads and writes of the diagram page. */

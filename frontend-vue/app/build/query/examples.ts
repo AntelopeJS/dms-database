@@ -1,9 +1,4 @@
-import type { FieldDescriptor } from '../composables/useDatabaseSchemas'
-
-interface ExampleTable {
-	name: string
-	fields?: Record<string, FieldDescriptor>
-}
+import type { TableSummary } from '../composables/useDatabaseSchemas'
 
 /** Field names that date a row, most telling first. */
 const DATE_FIELDS = [
@@ -20,8 +15,10 @@ const DATE_FIELDS = [
  * The field that orders a table's rows by age, for "Latest rows": a known
  * creation-date name, else the first date field; null when none dates them.
  */
-export function latestOrderField(table: ExampleTable): string | null {
-	const fields = table.fields ?? {}
+export function latestOrderField(
+	table: Pick<TableSummary, 'name' | 'fields'>,
+): string | null {
+	const { fields } = table
 	const named = DATE_FIELDS.find((name) => Object.hasOwn(fields, name))
 	if (named) return named
 	return (

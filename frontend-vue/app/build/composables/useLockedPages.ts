@@ -1,15 +1,6 @@
 import type { Ref } from 'vue'
-import {
-	lacksFeature,
-	type ConnectionFeature,
-	type DatabaseConnection,
-} from './useDatabaseConnections'
-
-/** The module's pages an external database cannot serve, by the feature each needs. */
-const LOCKABLE_PAGES: ReadonlyArray<{
-	path: string
-	feature: ConnectionFeature
-}> = [{ path: '/modules/database/query', feature: 'queryConsole' }]
+import { DATABASE_PAGES } from '../utils/databaseLinks'
+import { lacksFeature, type DatabaseConnection } from './useDatabaseConnections'
 
 const LOCK_REASON = '$dms_database.connections.locked.reason'
 
@@ -27,22 +18,17 @@ const LOCK_REASON = '$dms_database.connections.locked.reason'
 export function useLockedPages(selected: Ref<DatabaseConnection | undefined>) {
 	const siteLayout = useSiteLayout()
 	const { lock, unlock } = useMenuLocks()
-	const pages = computed(() =>
-		LOCKABLE_PAGES.flatMap((page) => {
-			const fullId = siteLayout.findMatchingRoute(page.path)?.metadata.fullId
-			return fullId
-				? [{ fullId, locked: lacksFeature(selected.value, page.feature) }]
-				: []
-		}),
+	const fullId = computed(
+		() => siteLayout.findMatchingRoute(DATABASE_PAGES.query)?.metadata.fullId,
 	)
+	const locked = computed(() => lacksFeature(selected.value, 'queryConsole'))
 	onMounted(() => {
 		watch(
-			pages,
-			(entries) => {
-				for (const { fullId, locked } of entries) {
-					if (locked) lock({ fullId, reason: LOCK_REASON })
-					else unlock(fullId)
-				}
+			[fullId, locked],
+			([id, isLocked]) => {
+				if (!id) return
+				if (isLocked) lock({ fullId: id, reason: LOCK_REASON })
+				else unlock(id)
 			},
 			{ immediate: true },
 		)

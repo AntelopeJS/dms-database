@@ -8,12 +8,6 @@ import {
 /** Translates a message key of the module, with its parameters. */
 export type Translate = (key: string, params?: Record<string, string>) => string
 
-/** The small tag after a database's name: that it is external, or why it cannot be browsed. */
-export interface DatabaseBadge {
-	label: string
-	tone: 'warning'
-}
-
 /** What the project lets the console do on a database, as the discreet part of its subtitle. */
 export interface DatabaseAccess {
 	label: string
@@ -28,7 +22,7 @@ export interface DatabaseOption {
 	icon: string
 	external: boolean
 	current: boolean
-	badge: DatabaseBadge | null
+	badge: string | null
 	/** The access the console has, null when the database is not browsable or is the project's own. */
 	access: DatabaseAccess | null
 	/** Why the row cannot be picked; null when it can. */
@@ -81,14 +75,11 @@ function missingNames(missing: MissingBinding[], t: Translate): string {
 export function badgeOf(
 	connection: DatabaseConnection,
 	t: Translate,
-): DatabaseBadge | null {
+): string | null {
 	if (connection.kind === 'own') return null
-	return {
-		label: t(
-			`${KEYS}.${isBrowsable(connection) ? 'external' : 'switcher.unregistered'}`,
-		),
-		tone: 'warning',
-	}
+	return t(
+		`${KEYS}.${isBrowsable(connection) ? 'external' : 'switcher.unregistered'}`,
+	)
 }
 
 /** The access of a browsable external database. */

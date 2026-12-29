@@ -23,7 +23,6 @@ const MAX_RECENT = 5
 
 /** The tables opened lately on `database`, newest first. */
 export function readRecentTables(database: string): RecentTable[] {
-	if (typeof window === 'undefined') return []
 	try {
 		const parsed: unknown = JSON.parse(
 			window.localStorage.getItem(STORAGE_PREFIX + database) ?? '[]',
@@ -39,7 +38,6 @@ export function rememberTable(
 	database: string,
 	entry: Omit<RecentTable, 'openedAt'>,
 ): void {
-	if (typeof window === 'undefined') return
 	const others = readRecentTables(database).filter(
 		(recent) =>
 			recent.schema !== entry.schema ||

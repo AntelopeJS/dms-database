@@ -1,5 +1,5 @@
 import type { DiagramNote } from '../../app/build/composables/useDiagramPersistence'
-import type { NoteDraft } from '../../app/build/diagram/graph'
+import type { NoteDraft } from '../../app/build/diagram/graphModel'
 import type { DiagramStore } from '../../app/build/diagram/sync'
 
 const STORED_NOTE: DiagramNote = {
@@ -56,6 +56,5 @@ export function note(id: string, text: string, schemaName = 'a'): NoteDraft {
 		width: 220,
 		height: 140,
 		color: null,
-		isTemp: id.startsWith('temp'),
 	}
 }

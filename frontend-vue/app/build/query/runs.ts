@@ -1,4 +1,5 @@
 import type { HistoryEntry } from '../composables/useQueryStore'
+import { schemaAccess } from '../utils/databaseLinks'
 
 /** How the library tells runs apart: a dot per run, fast, slow, failed or changed data. */
 export type RunKind = 'fast' | 'slow' | 'failed' | 'changed'
@@ -120,8 +121,6 @@ export function escapeRegExp(text: string): string {
 	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-const IDENTIFIER = /^[A-Z_$][\w$]*$/i
-
 /**
  * The query with a mistyped schema, instance or table name replaced, in the
  * call or access that names it: `table("oders")`, `instance("zz")`,
@@ -135,9 +134,7 @@ export function replaceName(
 ): string {
 	const name = escapeRegExp(from)
 	if (kind === 'schema') {
-		const access = IDENTIFIER.test(to)
-			? `schemas.${to}`
-			: `schemas[${JSON.stringify(to)}]`
+		const access = schemaAccess(to)
 		return source.replace(
 			new RegExp(
 				`schemas\\s*(?:\\.\\s*${name}(?![\\w$])|\\[\\s*(["'\`])${name}\\1\\s*\\])`,

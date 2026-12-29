@@ -38,39 +38,6 @@ import {
 } from './graphModel'
 import { layOutSchema } from './layout'
 
-export {
-	EDGE_ACTIVE_COLOR,
-	EDGE_COLOR,
-	expandForSearch,
-	FOLDED_COLUMNS,
-	neighbourIds,
-	NODE_WIDTH,
-	nodeHeight,
-	NOTE_NODE_TYPE,
-	NOTE_Z_INDEX,
-	noteNodeId,
-	RELATION_EDGE_TYPE,
-	shownColumns,
-	STUB_NODE_TYPE,
-	STUB_NODE_WIDTH,
-	TABLE_NODE_TYPE,
-	tableNodeId,
-} from './graphModel'
-export type {
-	BuiltGraph,
-	DiagramNode,
-	EdgeEnds,
-	GraphInput,
-	NoteDraft,
-	NoteNodeData,
-	OpenTable,
-	SchemaLayout,
-	StubNodeData,
-	TableNodeData,
-} from './graphModel'
-export { layOutSchema } from './layout'
-export type { LayoutOptions } from './layout'
-
 /**
  * The columns of `table` lit up by the selection: its relation columns when it
  * or the table they point to is selected, and the columns relations point at

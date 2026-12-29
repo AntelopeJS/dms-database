@@ -4,7 +4,7 @@ import type {
 	DiagramNoteUpdate,
 	DiagramPositions,
 } from '../composables/useDiagramPersistence'
-import type { NoteDraft } from './graph'
+import type { NoteDraft } from './graphModel'
 import { clonePositions, type DiagramState } from './history'
 
 /** Where a schema's layout and notes are stored. */
@@ -21,7 +21,7 @@ function noteChanged(saved: NoteDraft, current: NoteDraft): boolean {
 	return NOTE_FIELDS.some((field) => saved[field] !== current[field])
 }
 
-function notePatch(note: NoteDraft): DiagramNoteUpdate {
+function notePatch(note: NoteDraft): Omit<DiagramNoteCreate, 'schemaName'> {
 	return {
 		text: note.text,
 		x: note.x,
@@ -42,7 +42,6 @@ export function noteFromStored(note: DiagramNote): NoteDraft {
 		width: note.width,
 		height: note.height,
 		color: note.color,
-		isTemp: false,
 	}
 }
 
@@ -84,10 +83,7 @@ export class DiagramSync {
 	 */
 	async save(state: DiagramState): Promise<void> {
 		if (this.layoutChanged(state)) {
-			await this.store.saveLayout(
-				this.schemaId,
-				clonePositions(state.positions),
-			)
+			await this.store.saveLayout(this.schemaId, state.positions)
 			this.saved.positions = clonePositions(state.positions)
 		}
 		await this.saveNotes(state)
@@ -140,12 +136,7 @@ export class DiagramSync {
 	private async createNote(note: NoteDraft) {
 		const created = await this.store.createNote({
 			schemaName: this.schemaId,
-			text: note.text,
-			x: note.x,
-			y: note.y,
-			width: note.width,
-			height: note.height,
-			color: note.color ?? undefined,
+			...notePatch(note),
 		})
 		this.created.set(note.id, created.id)
 		Object.assign(note, noteFromStored(created))

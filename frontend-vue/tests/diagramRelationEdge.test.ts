@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { Position } from '@vue-flow/core'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
+import { buildGraph } from '../app/build/diagram/graph'
+import { relationCurve } from '../app/build/diagram/curve'
 import {
-	buildGraph,
 	EDGE_ACTIVE_COLOR,
 	EDGE_COLOR,
-	tableNodeId,
 	type EdgeEnds,
 	type GraphInput,
-} from '../app/build/diagram/graph'
-import { relationCurve } from '../app/build/diagram/curve'
-import { relationEdges } from '../app/build/diagram/graphModel'
+	relationEdges,
+	tableNodeId,
+} from '../app/build/diagram/graphModel'
 import DiagramRelationEdge from '../app/components/DiagramRelationEdge.vue'
 import DiagramTableNode from '../app/components/DiagramTableNode.vue'
 import { serverRender } from './fixtures/serverRender'

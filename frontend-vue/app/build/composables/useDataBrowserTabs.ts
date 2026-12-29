@@ -1,4 +1,4 @@
-import { isObject, isText } from '../utils/values'
+import { isRecord, isText } from '../utils/values'
 import type { ComputedRef, Ref } from 'vue'
 import type { InstanceChoice } from '../data/instanceOptions'
 import {
@@ -71,7 +71,6 @@ function browserTabId(schema: string, instance: string, table: string): string {
  * that was browsed, which the next one may not hold.
  */
 export function forgetBrowserTabs(): void {
-	if (typeof window === 'undefined') return
 	window.sessionStorage.removeItem(STORAGE_KEY)
 }
 
@@ -101,12 +100,9 @@ interface StoredTabs {
 /** Whether a stored value names the table of a tab. */
 function isStoredTab(value: unknown): value is StoredTab {
 	return (
-		isObject(value) &&
-		'schema' in value &&
+		isRecord(value) &&
 		isText(value.schema) &&
-		'instance' in value &&
 		isText(value.instance) &&
-		'table' in value &&
 		isText(value.table)
 	)
 }
@@ -114,17 +110,14 @@ function isStoredTab(value: unknown): value is StoredTab {
 /** Whether a stored value is a list of tabs with the database they were opened on. */
 function isStoredTabs(value: unknown): value is StoredTabs {
 	return (
-		isObject(value) &&
-		'database' in value &&
+		isRecord(value) &&
 		(value.database === null || isText(value.database)) &&
-		'tabs' in value &&
 		Array.isArray(value.tabs)
 	)
 }
 
 /** The tabs this browser tab kept, with the database they were opened on. */
 function readPersisted(): PersistedTabs | null {
-	if (typeof window === 'undefined') return null
 	try {
 		const raw = window.sessionStorage.getItem(STORAGE_KEY)
 		if (!raw) return null
@@ -178,7 +171,6 @@ function useTabsState(): TabsState {
 
 /** Stores the open tabs for this browser tab's session. A full or private storage only loses the restore. */
 function persistTabs({ database, tabs, activeId }: TabsState) {
-	if (typeof window === 'undefined') return
 	try {
 		window.sessionStorage.setItem(
 			STORAGE_KEY,

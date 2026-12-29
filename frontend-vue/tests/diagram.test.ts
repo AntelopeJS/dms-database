@@ -4,18 +4,16 @@ import { memoryStore, note } from './fixtures/diagramStore'
 import { FakeDocument, FakeElement } from './fixtures/fakeElement'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
 import { DiagramAutosave, type SaveStatus } from '../app/build/diagram/autosave'
+import { buildGraph, freeSpot, searchTables } from '../app/build/diagram/graph'
 import {
-	buildGraph,
-	freeSpot,
 	type GraphInput,
-	layOutSchema,
 	neighbourIds,
 	NOTE_Z_INDEX,
 	type NoteDraft,
-	searchTables,
 	TABLE_NODE_TYPE,
 	tableNodeId,
-} from '../app/build/diagram/graph'
+} from '../app/build/diagram/graphModel'
+import { layOutSchema } from '../app/build/diagram/layout'
 import { DiagramHistory, type DiagramState } from '../app/build/diagram/history'
 import { canvasOwnsKey, diagramCommand } from '../app/build/diagram/shortcuts'
 import { DiagramSync, type DiagramStore } from '../app/build/diagram/sync'
@@ -181,7 +179,6 @@ describe('diagram graph', () => {
 			width: 220,
 			height: 140,
 			color: null,
-			isTemp: true,
 		}
 		const graph = buildGraph(
 			input({ notes: [note, { ...note, id: 'n2' }], editNoteId: 'temp-1' }),

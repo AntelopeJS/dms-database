@@ -5,13 +5,13 @@ import {
 	Position,
 	getBezierPath,
 } from '@vue-flow/core'
+import { relationCurve } from '../build/diagram/curve'
 import {
 	EDGE_ACTIVE_COLOR,
 	EDGE_COLOR,
+	EDGE_WIDTH,
 	type EdgeEnds,
-} from '../build/diagram/graph'
-import { relationCurve } from '../build/diagram/curve'
-import { EDGE_WIDTH } from '../build/diagram/graphModel'
+} from '../build/diagram/graphModel'
 
 const props = defineProps<
 	Partial<EdgeProps<EdgeEnds>> &
@@ -37,31 +37,15 @@ function isSide(position: Position): boolean {
 	return position === Position.Left || position === Position.Right
 }
 
-const computedPath = computed<[string, number, number]>(() => {
+const computedPath = computed(() => {
 	if (isSide(props.sourcePosition) && isSide(props.targetPosition)) {
-		const { path, labelX, labelY } = relationCurve(
-			{
-				x: props.sourceX,
-				y: props.sourceY,
-				position: props.sourcePosition,
-			},
-			{
-				x: props.targetX,
-				y: props.targetY,
-				position: props.targetPosition,
-			},
+		return relationCurve(
+			{ x: props.sourceX, y: props.sourceY, position: props.sourcePosition },
+			{ x: props.targetX, y: props.targetY, position: props.targetPosition },
 		)
-		return [path, labelX, labelY]
 	}
-	const [d, lx, ly] = getBezierPath({
-		sourceX: props.sourceX,
-		sourceY: props.sourceY,
-		sourcePosition: props.sourcePosition,
-		targetX: props.targetX,
-		targetY: props.targetY,
-		targetPosition: props.targetPosition,
-	})
-	return [d, lx, ly]
+	const [path, labelX, labelY] = getBezierPath(props)
+	return { path, labelX, labelY }
 })
 </script>
 
@@ -70,21 +54,18 @@ const computedPath = computed<[string, number, number]>(() => {
 		:id="id"
 		class="diagram-edge"
 		:class="{ 'diagram-edge--active': data?.active }"
-		:path="computedPath[0]"
+		:path="computedPath.path"
 		:marker-end="markerEnd"
 		:marker-start="markerStart"
 		:style="edgeStyle"
-		:label-x="computedPath[1]"
-		:label-y="computedPath[2]"
-		:label="undefined"
 		:interaction-width="interactionWidth"
 	/>
 	<text
 		v-if="label"
 		class="diagram-edge diagram-edge-label"
 		:class="{ 'diagram-edge--active': data?.active }"
-		:x="computedPath[1]"
-		:y="computedPath[2]"
+		:x="computedPath.labelX"
+		:y="computedPath.labelY"
 		text-anchor="middle"
 		dominant-baseline="middle"
 	>

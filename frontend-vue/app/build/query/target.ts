@@ -1,5 +1,5 @@
-import { type CellRow, isRecord, isSymbol, isText } from '../utils/values'
-import { instanceFromUrl } from '../utils/databaseLinks'
+import { type CellRow, isRecord, isText } from '../utils/values'
+import { instanceFromUrl, type QueryParam } from '../utils/databaseLinks'
 import { CROSS_INSTANCE_SENTINEL } from '../utils/stagedSerialization'
 import { escapeRegExp } from './runs'
 
@@ -14,31 +14,9 @@ export interface QueryTarget {
 	table?: string
 }
 
-/** A URL query parameter: absent, one value or a repeated one. */
-type UrlParam = string | null | (string | null)[] | undefined
-
-interface EncodedStage {
-	stage?: unknown
-	options?: unknown
-}
-
 /** A query as the server encodes it: its stages in order. */
 export interface EncodedQuery {
 	stages?: unknown
-}
-
-function isEncodedStage(value: unknown): value is EncodedStage {
-	return isRecord(value)
-}
-
-function stageId(
-	stages: EncodedStage[],
-	name: string,
-): string | symbol | undefined {
-	const options = stages.find((stage) => stage.stage === name)?.options
-	if (!isRecord(options)) return undefined
-	const id = options.id
-	return isText(id) || isSymbol(id) ? id : undefined
 }
 
 /**
@@ -48,22 +26,22 @@ function stageId(
 export function readQueryTarget(encoded: EncodedQuery | null): QueryTarget {
 	const encodedStages = encoded?.stages
 	const stages = Array.isArray(encodedStages)
-		? encodedStages.filter(isEncodedStage)
+		? encodedStages.filter(isRecord)
 		: []
-	const schema = stageId(stages, 'schema')
-	const table = stageId(stages, 'table')
+	const stageId = (name: string): string | undefined => {
+		const options = stages.find((stage) => stage.stage === name)?.options
+		return isRecord(options) && isText(options.id) ? options.id : undefined
+	}
 	const hasInstance = stages.some((stage) => stage.stage === 'instance')
-	const instance = stageId(stages, 'instance')
+	const instance = stageId('instance')
 	return {
-		schema: isText(schema) ? schema : undefined,
-		table: isText(table) ? table : undefined,
+		schema: stageId('schema'),
+		table: stageId('table'),
 		instance: !hasInstance
 			? undefined
-			: instance === CROSS_INSTANCE_SENTINEL || isSymbol(instance)
+			: instance === CROSS_INSTANCE_SENTINEL
 				? '*'
-				: isText(instance)
-					? instance
-					: '',
+				: (instance ?? ''),
 	}
 }
 
@@ -134,7 +112,7 @@ export function rowInstance(target: QueryTarget, row: CellRow): string | null {
  * The `instance(…)` argument for the instance the URL's `instance` names:
  * none for the default one, CROSS_INSTANCE for every instance.
  */
-export function instanceArgument(raw: UrlParam): string {
+export function instanceArgument(raw: QueryParam): string {
 	const choice = instanceFromUrl(raw)
 	if (choice.kind === 'default') return ''
 	if (choice.kind === 'all') return 'CROSS_INSTANCE'

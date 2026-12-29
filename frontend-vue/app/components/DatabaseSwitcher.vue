@@ -143,8 +143,8 @@ function connect() {
 								</span>
 								<UBadge
 									v-if="triggerBadge"
-									:label="triggerBadge.label"
-									:color="triggerBadge.tone"
+									:label="triggerBadge"
+									color="warning"
 									variant="subtle"
 									size="sm"
 									class="shrink-0"

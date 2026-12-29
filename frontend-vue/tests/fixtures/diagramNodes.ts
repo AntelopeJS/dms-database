@@ -1,4 +1,4 @@
-import type { DiagramNode, OpenTable } from '../../app/build/diagram/graph'
+import type { DiagramNode, OpenTable } from '../../app/build/diagram/graphModel'
 
 /** What a table node of the diagram holds, as far as the tests read it. */
 export interface TableNodeView {

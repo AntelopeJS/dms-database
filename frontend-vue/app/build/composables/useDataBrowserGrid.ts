@@ -105,24 +105,7 @@ export function isReservedFilterField(field: string): boolean {
 	return RESERVED_FILTER_FIELDS.has(field)
 }
 
-/**
- * Normalized (empty-pruned, reserved-pruned, name-sorted) filter entries: the
- * single source for both the wire query and the cache key, so key-insertion
- * order or an empty draft can't cause spurious cache misses.
- */
-function activeFilterEntries(
-	state: GridState,
-): Array<[string, ColumnFilterState]> {
-	return Object.entries(state.filters)
-		.filter(([field, filter]) => filter.value && !isReservedFilterField(field))
-		.sort(([a], [b]) => a.localeCompare(b))
-}
-
-/**
- * Single encoder for the `<mode>:<value>` wire tokens parseFilter decodes
- * server-side (src/utils/query.ts): the grammar is defined here once instead
- * of scattered string literals.
- */
+/** Encodes a `<mode>:<value>` wire token for `parseFilter` in `src/utils/query.ts`. */
 function filterToken(mode: 'is' | 'contains', value: string): string {
 	return `${mode}:${value}`
 }
@@ -133,7 +116,7 @@ export function isFilterToken(value: string): string {
 
 /**
  * Selection filters identifying the table, in the wire format the browse
- * backend decodes (see resolveSelection in src/routes/data.ts).
+ * backend decodes (see resolveSelection in src/service/browse.ts).
  */
 export function browseSelectionQuery(tab: BrowserTab) {
 	const filterSchema = isFilterToken(tab.schema)
@@ -155,8 +138,10 @@ export function browseListQuery(state: GridState) {
 	]
 	if (state.sortKey) entries.push(['sortKey', state.sortKey])
 	if (state.search) entries.push(['search', state.search])
-	for (const [field, filter] of activeFilterEntries(state)) {
-		entries.push([`filter_${field}`, filterToken(filter.mode, filter.value)])
+	for (const [field, filter] of Object.entries(state.filters)) {
+		if (filter.value && !isReservedFilterField(field)) {
+			entries.push([`filter_${field}`, filterToken(filter.mode, filter.value)])
+		}
 	}
 	return Object.fromEntries(entries)
 }

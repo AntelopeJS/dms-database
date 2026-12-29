@@ -18,11 +18,7 @@ type TabEdits = Record<string, RowEdits>
 /** Two cell values are the same when their JSON forms are. */
 function sameValue(left: CellValue, right: CellValue): boolean {
 	if (left === right) return true
-	try {
-		return JSON.stringify(left ?? null) === JSON.stringify(right ?? null)
-	} catch {
-		return false
-	}
+	return JSON.stringify(left ?? null) === JSON.stringify(right ?? null)
 }
 
 /**

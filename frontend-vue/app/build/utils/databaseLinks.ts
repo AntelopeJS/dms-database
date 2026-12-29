@@ -1,8 +1,6 @@
 import type { InstanceChoice } from '../data/instanceOptions'
 import { isText } from './values'
 
-export type { InstanceChoice }
-
 /** Where the module's pages live: module pages resolve under /modules/<module id>, and a link without that prefix 404s. */
 const MODULE_ROOT = '/modules/database'
 
@@ -43,28 +41,21 @@ const MATCH_SEPARATOR = ':'
  */
 export const ALL_INSTANCES_PARAM = 'all'
 
-function trimmedText(value: unknown): string {
+/** A URL query parameter: absent, one value or a repeated one. */
+export type QueryParam = string | null | undefined | (string | null)[]
+
+/** The first value of a URL query parameter, trimmed; empty for none or one that is not text. */
+export function queryText(param: QueryParam): string {
+	const value = Array.isArray(param) ? param[0] : param
 	return isText(value) ? value.trim() : ''
 }
 
-/** The first value of a URL query parameter, trimmed; empty for none or one that is not text. */
-export function queryText(param: unknown): string {
-	if (Array.isArray(param)) return trimmedText(param[0])
-	if (isText(param)) return param.trim()
-	return ''
-}
-
-function instanceChoiceOf(value: string): InstanceChoice {
+/** The instance an `instance` URL parameter names; a missing one is the default. */
+export function instanceFromUrl(param: QueryParam): InstanceChoice {
+	const value = queryText(param)
 	if (!value) return { kind: 'default' }
 	if (value === ALL_INSTANCES_PARAM) return { kind: 'all' }
 	return { kind: 'named', id: value }
-}
-
-/** The instance an `instance` URL parameter names; a missing one is the default. */
-export function instanceFromUrl(param: unknown): InstanceChoice {
-	if (Array.isArray(param)) return instanceChoiceOf(trimmedText(param[0]))
-	if (isText(param)) return instanceChoiceOf(param.trim())
-	return { kind: 'default' }
 }
 
 /** The `instance` URL parameter of a choice; undefined (left out) for the default. */

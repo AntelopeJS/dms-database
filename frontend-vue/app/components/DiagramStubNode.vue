@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
 
-import type { StubNodeData } from '../build/diagram/graph'
+import type { StubNodeData } from '../build/diagram/graphModel'
 
 defineProps<{ data: StubNodeData }>()
 </script>

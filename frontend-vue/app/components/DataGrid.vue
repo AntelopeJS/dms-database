@@ -50,7 +50,6 @@ import JsonCellPanel from './JsonCellPanel.vue'
 import RowDrawer from './RowDrawer.vue'
 
 const BROWSE_ENDPOINT = '/api/database/browse'
-const SYNTHETIC_FIELDS = new Set(['_instance'])
 const DEFAULT_COLUMN_WIDTH = 180
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -152,7 +151,7 @@ function isCellEditable(field: string, row: GridRow): boolean {
 	return (
 		field !== DEFAULT_PRIMARY_KEY &&
 		field !== rowIdKey.value &&
-		!SYNTHETIC_FIELDS.has(field)
+		field !== '_instance'
 	)
 }
 
@@ -413,9 +412,6 @@ onKeyStroke('s', async (event) => {
 	await review()
 })
 
-/** The position over the rows of the page, "Row 3 of 50". */
-const ROW_POSITION_KEY = 'dms_database.data.row.position'
-
 function rowNavigation(index: number): RowNavigation {
 	return {
 		index,
@@ -440,7 +436,7 @@ function rowDrawerOptions(index: number) {
 		title: heading,
 		rowHeader: {
 			title: heading,
-			positionLabel: `$${ROW_POSITION_KEY}`,
+			positionLabel: '$dms_database.data.row.position',
 			navigation: rowNavigation(index),
 		},
 		componentOptions: {
@@ -521,12 +517,8 @@ const gridColumns = computed<TableColumn<GridRow>[]>(() => [
 ])
 
 function gridRowId(row: GridRow, index: number): string {
-	return String(rowKey(row, index))
-}
-
-function rowKey(row: GridRow, index: number): string | number {
 	const id = rowIdOf(row)
-	if (id === null) return index
+	if (id === null) return String(index)
 	return crossInstance.value ? `${cellText(row._instance)}::${id}` : id
 }
 
