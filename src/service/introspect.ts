@@ -14,6 +14,7 @@ import {
   type Table,
 } from "@antelopejs/interface-database-decorators";
 import { getModuleConfig } from "../config";
+import { OWN_CONNECTION } from "../types/constants";
 import type { StoredCell } from "../types/stored";
 import {
   isBoolean,
@@ -29,8 +30,9 @@ import {
   decoratedFieldsOf,
   type SchemaTableDefinition,
 } from "./declaredFields";
-import type { Database, OWN_CONNECTION } from "./database";
+import type { Database } from "./database";
 import type { FieldDescriptor } from "./fieldDescriptor";
+import { INSTANCE_TAG_FIELD } from "./jsonRows";
 import { ReadCache } from "../utils/readCache";
 import { ownValue } from "../utils/records";
 import { resolveSchemaLabel } from "./schemaLabels";
@@ -55,18 +57,12 @@ const UNKNOWN_DESCRIPTOR: FieldDescriptor = { kind: "unknown" };
 const NULL_DESCRIPTOR: FieldDescriptor = { kind: "null" };
 
 /**
- * The own connection's id, typed by `OWN_CONNECTION`: importing the value
- * would close an import cycle, since `database.ts` reads this module.
- */
-const OWN: typeof OWN_CONNECTION = "own";
-
-/**
  * Whether a database's tables have instances. Only the project's own database
  * does: an external collection has none, and its provider refuses a named
  * instance and the stages that create or destroy one.
  */
 export function hasInstances(db: Database): boolean {
-  return db.connection === OWN;
+  return db.connection === OWN_CONNECTION;
 }
 
 /**
@@ -233,12 +229,6 @@ async function sampleAnyInstance(
   return sampleRows(db, schema, tableName, CROSS_INSTANCE);
 }
 
-/**
- * The instance a row was read from, which the store adds to rows of named
- * instances: not a column of the table.
- */
-const INSTANCE_TAG_FIELD = "_instance";
-
 interface ObservedField {
   type?: FieldDescriptor;
   nullable: boolean;
@@ -342,8 +332,7 @@ async function summarizeTable(
 
   const declaredTypes = declaredFieldTypes(def, declared);
 
-  const sampledOf = (name: string): FieldDescriptor | undefined =>
-    Object.hasOwn(sampled, name) ? sampled[name] : undefined;
+  const sampledOf = (name: string) => ownValue(sampled, name);
   const withSampled = (name: string, descriptor: FieldDescriptor) => {
     const seen = sampledOf(name);
     const element = arrayOf(seen)?.element;
@@ -447,18 +436,6 @@ function tableCountKey(
   return cacheKey(db, schemaId, String(instance ?? ""), tableName);
 }
 
-async function countTableRows(
-  db: Database,
-  schema: Schema,
-  tableName: string,
-  instance?: InstanceId,
-): Promise<number> {
-  const table = schema.instance(instance).table(tableName);
-  const total = await table.count().run();
-  heardFrom(db);
-  return isFiniteNumber(total) ? total : 0;
-}
-
 /**
  * A schema's named instances; none on a database without instances, which is
  * never asked.
@@ -492,9 +469,15 @@ export async function getTableElementCount(
   const schema = db.schemas().get(schemaId);
   if (!schema) return 0;
   const count = tableCountCache
-    .read(tableCountKey(db, schemaId, tableName, instance), () =>
-      countTableRows(db, schema, tableName, instance),
-    )
+    .read(tableCountKey(db, schemaId, tableName, instance), async () => {
+      const total = await schema
+        .instance(instance)
+        .table(tableName)
+        .count()
+        .run();
+      heardFrom(db);
+      return isFiniteNumber(total) ? total : 0;
+    })
     .catch(() => 0);
   return hasInstances(db) ? count : whileAnswering(db, count, 0);
 }
@@ -599,19 +582,13 @@ export function listSchemaDeclarationsWithStats(
   return withFigures(db, declareSchema);
 }
 
-/**
- * Primary key field name for a registered table, resolved from the decorated
- * table class metadata (e.g. "_id" on MongoDB). Used by the data browser to
- * target a single row for inline edits. Returns undefined when the table has no
- * decorated class or no declared primary key.
- */
+/** Primary key field name for a registered table from its decorated class metadata, or undefined. */
 export function getTablePrimaryKey(
   schemaId: string,
   tableName: string,
 ): string | undefined {
-  const tableClasses = getTablesForSchema(schemaId);
-  const TableClass = ownValue(tableClasses, tableName);
-  if (!TableClass) return undefined;
-  const meta = getMetadata(TableClass, DatumStaticMetadata, true);
-  return meta.primary || undefined;
+  const TableClass = ownValue(getTablesForSchema(schemaId), tableName);
+  return (
+    TableClass && getMetadata(TableClass, DatumStaticMetadata, true).primary
+  );
 }

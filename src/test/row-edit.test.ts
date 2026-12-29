@@ -7,11 +7,9 @@ describe("row edit updates", () => {
   );
 
   it("skips an object cell echoed back unchanged", () => {
-    const updates = buildEditUpdates(
-      stored,
-      { cell: { name: "a", tags: ["x"] } },
-      "_id",
-    );
+    const updates = buildEditUpdates(stored, {
+      cell: { name: "a", tags: ["x"] },
+    });
     assert.deepEqual(Object.keys(updates), []);
   });
 
@@ -19,7 +17,6 @@ describe("row edit updates", () => {
     const updates = buildEditUpdates(
       new Map(Object.entries({ _id: "r1", cell: { big: 1n } })),
       { cell: { big: 1 } },
-      "_id",
     );
     assert.deepEqual(updates.cell, { big: 1 });
   });

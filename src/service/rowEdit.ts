@@ -6,26 +6,15 @@ import {
   type JsonValue,
 } from "../types/json";
 import type { StoredRow } from "../types/stored";
-import { isBoolean, isObject, isRecord } from "../utils/guards";
+import { isBoolean, isNumber, isObject, isRecord } from "../utils/guards";
 import { cellToText } from "../utils/query";
 import { type BrowseSelection, fetchColumns, resolveTable } from "./browse";
 import type { Database } from "./database";
 import { hasInstances } from "./introspect";
 import { REFUSALS, refuse } from "./refusals";
 
-/**
- * Synthetic columns the browse layer surfaces but does not persist (e.g. the
- * instance tag added to cross-instance reads). They must never be written
- * back.
- */
-const SYNTHETIC_FIELDS = new Set(["_instance"]);
-/**
- * Always-read-only identity columns. `_id` is the conventional immutable
- * primary key; it is protected here even when the table's primary key cannot
- * be resolved (getTablePrimaryKey returns undefined), so a form can never
- * rewrite a row's id.
- */
-const READONLY_FIELDS = new Set(["_id"]);
+/** Fields a write never touches: the immutable primary key and the browse-only instance tag. */
+const PROTECTED_FIELDS = new Set(["_id", "_instance"]);
 
 /**
  * A JSON object or list is the contract: this round-trips it through JSON.
@@ -45,18 +34,6 @@ function normalizeJsonValue(
 const SKIP_FIELD = Symbol("skip");
 
 type EditValue = JsonValue | Date | typeof SKIP_FIELD;
-
-/**
- * Fields a write never touches: the primary key, `_id` and the browse-only
- * synthetic columns.
- */
-function isProtectedField(field: string, primaryKey: string | undefined) {
-  return (
-    field === primaryKey ||
-    SYNTHETIC_FIELDS.has(field) ||
-    READONLY_FIELDS.has(field)
-  );
-}
 
 /** `null` clears a cell, which is also how an undo restores an empty one. */
 function resolveClearedValue(
@@ -83,13 +60,6 @@ function resolveStructuredValue(
       return SKIP_FIELD;
   } catch {}
   return normalized;
-}
-
-function isWritableScalar(
-  value: JsonValue,
-): value is string | number | boolean {
-  if (typeof value === "number") return Number.isFinite(value);
-  return typeof value === "string" || typeof value === "boolean";
 }
 
 /**
@@ -125,12 +95,11 @@ function resolveEditValue(
   current: StoredRow,
   field: string,
   value: JsonValue,
-  primaryKey: string | undefined,
 ): EditValue {
-  if (isProtectedField(field, primaryKey)) return SKIP_FIELD;
+  if (PROTECTED_FIELDS.has(field)) return SKIP_FIELD;
   if (value === null) return resolveClearedValue(current, field);
   if (isObject(value)) return resolveStructuredValue(current, field, value);
-  if (!isWritableScalar(value)) return SKIP_FIELD;
+  if (isNumber(value) && !Number.isFinite(value)) return SKIP_FIELD;
   const before = current.get(field);
   if (before instanceof Date) return resolveDateValue(field, before, value);
   if (
@@ -144,33 +113,17 @@ function resolveEditValue(
 }
 
 /**
- * Turn a form-submitted edit body (a map of field → new value) into a
- * sanitised update set. The data browser edits one cell at a time, so the body
- * usually holds a single field. Kept out of the update set:
- *   - nulls over a cell already empty,
- *   - the read-only primary key,
- *   - synthetic browse-only fields,
- *   - non-finite numbers, and
- *   - cells whose submitted value still equals the stored one (an unchanged
- *     echo).
- *
- * Scalars compare by string form so a numeric cell rendered as text ("42" vs
- * 42) is recognised as unchanged. Structured cells (the JSON editor) are
- * accepted as JSON-serialisable objects/arrays, normalised through a JSON
- * round-trip so dates, class instances and other exotic prototypes cannot
- * sneak into the store; they compare by JSON.stringify. The update set has a
- * null prototype so a field literally named `__proto__` (a column shape the
- * browse layer supports) creates a real own key instead of reparenting the
- * object, which would silently drop the edit while reporting success.
+ * Turns a submitted edit body into a sanitised update map with a null
+ * prototype so a column literally named `__proto__` creates an own key instead
+ * of reparenting the object.
  */
 export function buildEditUpdates(
   current: StoredRow,
   body: JsonObject,
-  primaryKey: string | undefined,
 ): Record<string, JsonValue | Date> {
   const updates = Object.fromEntries(
     Object.entries(body).flatMap(([field, value]) => {
-      const resolved = resolveEditValue(current, field, value, primaryKey);
+      const resolved = resolveEditValue(current, field, value);
       return resolved === SKIP_FIELD ? [] : [[field, resolved]];
     }),
   );
@@ -198,11 +151,7 @@ async function assertKnownFields(
   body: JsonObject,
 ): Promise<void> {
   if (hasInstances(db)) return;
-  const onRow = new Set([
-    ...rowFields,
-    ...SYNTHETIC_FIELDS,
-    ...READONLY_FIELDS,
-  ]);
+  const onRow = new Set([...rowFields, ...PROTECTED_FIELDS]);
   const others = Object.keys(body).filter((field) => !onRow.has(field));
   if (others.length === 0) return;
   const { columns } = await fetchColumns(db, selection);
@@ -239,11 +188,7 @@ export async function editRow(
   const existing: unknown = await target.run();
   refuse(isRecord(existing), REFUSALS.rowNotFound);
   await assertKnownFields(db, selection, Object.keys(existing), body);
-  const updates = buildEditUpdates(
-    new Map(Object.entries(existing)),
-    body,
-    db.primaryKey(selection.schema, selection.table),
-  );
+  const updates = buildEditUpdates(new Map(Object.entries(existing)), body);
   if (Object.keys(updates).length > 0) {
     const changed = await target.update(updates).run();
     if (changed === 0) {

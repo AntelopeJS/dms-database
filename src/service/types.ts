@@ -1,3 +1,4 @@
+import type { IndexDefinition } from "@antelopejs/interface-database/schema";
 import type { Tone } from "@antelopejs/interface-dms/base/types/tone";
 import type { JsonObject } from "../types/json";
 import type { FieldDescriptor } from "./fieldDescriptor";
@@ -13,11 +14,6 @@ export interface RelationDeclaration {
   toTable: string;
   toField: string;
   many: boolean;
-}
-
-interface IndexDefinition {
-  fields?: string[];
-  multi?: boolean;
 }
 
 /** What a table declares, known without a query. */
@@ -85,7 +81,7 @@ export interface SavedQuery {
 }
 
 /** How a query run ended. */
-export type QueryRunStatus = "ok" | "error";
+type QueryRunStatus = "ok" | "error";
 
 export interface HistoryEntry {
   id: string;

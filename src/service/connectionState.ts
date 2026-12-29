@@ -11,7 +11,7 @@ import {
 } from "@antelopejs/interface-dms/connection-access";
 import { setExternalConnections, withAccess } from "../config";
 import { builderRefusalReason } from "./builderRefusal";
-import { REFUSALS, type RefusalSpec, refusal, refuse } from "./refusals";
+import { REFUSALS, refusal, refuse } from "./refusals";
 import { ConnectionSelectionModel } from "../db/models/connection_selections.model";
 import {
   type CatalogBinding,
@@ -42,16 +42,12 @@ export const EXTERNAL_UNSUPPORTED = [
   "rowReferences",
 ] as const;
 
-export type ConsoleFeature = (typeof EXTERNAL_UNSUPPORTED)[number];
+type ConsoleFeature = (typeof EXTERNAL_UNSUPPORTED)[number];
 
 const EXTERNAL_REFUSALS = {
-  migrations: REFUSALS.externalMigrations,
-  schemaEdits: REFUSALS.externalSchemaEdits,
-  indexes: REFUSALS.externalIndexes,
   queryConsole: REFUSALS.externalQueryConsole,
-  instances: REFUSALS.externalInstances,
   rowReferences: REFUSALS.externalRowReferences,
-} as const satisfies Record<ConsoleFeature, RefusalSpec>;
+} as const;
 
 /**
  * One database the console shows. The dashboard names the project's own
@@ -152,13 +148,14 @@ function grantedAccess(id: string): Promise<ConnectionAccess> {
 
 async function summarizeCatalog(
   id: string,
-  catalog: CatalogBinding,
+  catalog: CatalogBinding | undefined,
   missing: MissingBinding[],
   browsed: boolean,
 ): Promise<ConnectionSummary> {
   const [info, relations, access] = await Promise.all([
-    browsed ? catalogAnswer(id, catalog.Info()) : infoOfOther(id, catalog),
-    browsed ? catalogAnswer(id, catalog.ListRelations()) : undefined,
+    catalog &&
+      (browsed ? catalogAnswer(id, catalog.Info()) : infoOfOther(id, catalog)),
+    catalog && browsed ? catalogAnswer(id, catalog.ListRelations()) : undefined,
     grantedAccess(id),
   ]);
   return {
@@ -181,24 +178,16 @@ function summarizeExternal(
   return summarizeCatalog(id, resolveCatalog(id), [], browsed);
 }
 
-async function summarizeUnregistered({
+function summarizeUnregistered({
   id,
   missing,
 }: UnregisteredConnection): Promise<ConnectionSummary> {
-  if (missing.includes("catalog")) {
-    return {
-      id,
-      kind: "external",
-      label: id,
-      database: null,
-      engine: null,
-      access: await grantedAccess(id),
-      canWrite: null,
-      unsupported: [...EXTERNAL_UNSUPPORTED],
-      missing,
-    };
-  }
-  return summarizeCatalog(id, resolveDeclaredCatalog(id), missing, false);
+  return summarizeCatalog(
+    id,
+    missing.includes("catalog") ? undefined : resolveDeclaredCatalog(id),
+    missing,
+    false,
+  );
 }
 
 const OWN_SUMMARY: ConnectionSummary = {
@@ -374,6 +363,9 @@ export async function assertWritable(db: Database): Promise<void> {
  * @param db The database the request reads
  * @param feature The feature it needs
  */
-export function assertSupported(db: Database, feature: ConsoleFeature): void {
+export function assertSupported(
+  db: Database,
+  feature: keyof typeof EXTERNAL_REFUSALS,
+): void {
   refuse(db.connection === OWN_CONNECTION, EXTERNAL_REFUSALS[feature]);
 }

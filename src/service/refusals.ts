@@ -213,29 +213,9 @@ export const REFUSALS = {
     key: "$dms_database.refusals.history_entry_not_found",
     params: [],
   },
-  externalMigrations: {
-    status: 409,
-    key: "$dms_database.refusals.external.migrations",
-    params: [],
-  },
-  externalSchemaEdits: {
-    status: 409,
-    key: "$dms_database.refusals.external.schema_edits",
-    params: [],
-  },
-  externalIndexes: {
-    status: 409,
-    key: "$dms_database.refusals.external.indexes",
-    params: [],
-  },
   externalQueryConsole: {
     status: 409,
     key: "$dms_database.refusals.external.query_console",
-    params: [],
-  },
-  externalInstances: {
-    status: 409,
-    key: "$dms_database.refusals.external.instances",
     params: [],
   },
   externalRowReferences: {

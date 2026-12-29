@@ -12,7 +12,7 @@ import { isString } from "../utils/guards";
 import type { ExecuteResult } from "./types";
 
 /** The instance tag the store adds to every row it reads: not a column of the table. */
-const INSTANCE_TAG_FIELD = "_instance";
+export const INSTANCE_TAG_FIELD = "_instance";
 
 /** A row as a store reads it: any object, its cells of any type. */
 export type ReadRow = ExecuteResult["rows"][number];

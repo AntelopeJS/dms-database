@@ -16,6 +16,7 @@ import {
 } from "@antelopejs/interface-database/common";
 import { CROSS_INSTANCE_SENTINEL } from "../types/constants";
 import {
+  isJsonContainer,
   isJsonObjectValue,
   type JsonObject,
   type JsonValue,
@@ -123,26 +124,15 @@ export function decodeStaged(value: JsonValue | undefined): Decoded {
   return out;
 }
 
-/** Whether a function body is a constant: anything but an object or an array. */
-function isConstantBody(body: JsonValue | undefined): boolean {
-  return (
-    body === undefined ||
-    body === null ||
-    !(Array.isArray(body) || isJsonObjectValue(body))
-  );
-}
-
 /**
  * Whether a function body is a value a row can hold: a staged value, a
  * constant, or a record or a list of these. A name that starts with `$` is not
  * a field name.
  */
 function isRowValue(body: JsonValue | undefined): boolean {
-  if (isConstantBody(body) || isSerializedStaged(body)) return true;
+  if (!isJsonContainer(body) || isSerializedStaged(body)) return true;
   if (Array.isArray(body)) return body.every(isRowValue);
   return (
-    body !== undefined &&
-    isJsonObjectValue(body) &&
     !looksStaged(body) &&
     Object.entries(body).every(
       ([name, value]) => !name.startsWith("$") && isRowValue(value),
@@ -169,7 +159,7 @@ function decodeStageArg(arg: JsonValue, isMapper: boolean): Decoded {
   const [argIds, body] = Array.isArray(arg.args) ? arg.args : [];
   const isBody = isMapper
     ? isRowValue(body)
-    : isConstantBody(body) || isSerializedStaged(body);
+    : !isJsonContainer(body) || isSerializedStaged(body);
   if (!Array.isArray(argIds) || !isBody) {
     throw new StagedDecodeError("Malformed query: invalid function body");
   }
