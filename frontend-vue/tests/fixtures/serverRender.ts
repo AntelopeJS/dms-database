@@ -228,23 +228,11 @@ vi.stubGlobal('useDrawer', () => ({
 		}
 	},
 }))
-vi.stubGlobal('resolveDmsComponent', engine.resolveDmsComponent)
 vi.stubGlobal('useUnsavedChanges', noop)
 vi.stubGlobal('useDmsUserSession', () => ({
 	user: vue.ref({ _id: 'me' }),
 	loggedIn: vue.ref(true),
 }))
-const { useDataBrowserGrid } =
-	await import('../../app/build/composables/useDataBrowserGrid')
-const { useDataBrowserTabs } =
-	await import('../../app/build/composables/useDataBrowserTabs')
-const { useStagedEdits } = await import('../../app/build/data/stagedEdits')
-const { useDatabaseSchemas } =
-	await import('../../app/build/composables/useDatabaseSchemas')
-vi.stubGlobal('useDataBrowserGrid', useDataBrowserGrid)
-vi.stubGlobal('useDataBrowserTabs', useDataBrowserTabs)
-vi.stubGlobal('useStagedEdits', useStagedEdits)
-vi.stubGlobal('useDatabaseSchemas', useDatabaseSchemas)
 
 const UI_COMPONENTS = [
 	'DmsAutoLink',
@@ -260,7 +248,6 @@ const UI_COMPONENTS = [
 	'DmsFormRequiredLegend',
 	'DmsInputCode',
 	'DmsInputText',
-	'DmsNavCardGridBlock',
 	'DmsRowButton',
 	'DmsSaveBar',
 	'DmsSegmentedControl',
@@ -272,7 +259,6 @@ const UI_COMPONENTS = [
 	'UAvatar',
 	'UBadge',
 	'UButton',
-	'UDropdownMenu',
 	'UFormField',
 	'UIcon',
 	'UInput',
@@ -284,7 +270,6 @@ const UI_COMPONENTS = [
 	'USelectMenu',
 	'USeparator',
 	'USkeleton',
-	'USlideover',
 	'UTable',
 	'UTabs',
 	'UTooltip',
@@ -422,10 +407,7 @@ function mountText(node: MountNode): string {
 	if (node.tag === undefined) return node.text ?? ''
 	const attributes = Object.entries(node.props)
 		.filter(([, value]) => !isPropHandler(value))
-		.map(
-			([key, value]) =>
-				` ${key}="${isText(value) ? value : JSON.stringify(value)}"`,
-		)
+		.map(([key, value]) => ` ${key}="${propText(value)}"`)
 		.join('')
 	return `<${node.tag}${attributes}>${node.children.map(mountText).join('')}</${node.tag}>`
 }

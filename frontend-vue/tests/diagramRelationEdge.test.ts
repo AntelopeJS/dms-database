@@ -13,6 +13,7 @@ import {
 } from '../app/build/diagram/graphModel'
 import DiagramRelationEdge from '../app/components/DiagramRelationEdge.vue'
 import DiagramTableNode from '../app/components/DiagramTableNode.vue'
+import { graphInput } from './fixtures/diagramGraph'
 import { serverRender } from './fixtures/serverRender'
 
 function table(name: string, to?: string): SchemaSummary['tables'][number] {
@@ -44,24 +45,9 @@ const SCHEMA: SchemaSummary = {
 
 function graphFor(
 	selectedId: string | null,
-	{ positions = {}, ...options }: Partial<GraphInput> = {},
+	options: Partial<GraphInput> = {},
 ) {
-	const input: GraphInput = {
-		schema: SCHEMA,
-		positions,
-		notes: [],
-		selectedId,
-		focusIds: null,
-		noteHandlers: {
-			onTextChange: () => undefined,
-			onDelete: () => undefined,
-			onEditEnd: () => undefined,
-		},
-		onOpenSchema: () => undefined,
-		routing: new Map(),
-		...options,
-	}
-	return buildGraph(input)
+	return buildGraph(graphInput(SCHEMA, { selectedId, ...options }))
 }
 
 function edgesFor(selectedId: string | null) {

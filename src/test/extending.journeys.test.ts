@@ -34,7 +34,7 @@ class ExtendingJourneysCustomer extends Table {
 }
 
 @RegisterTable("orders", SHOP)
-class ExtendingJourneysOrder extends Table {
+export class ExtendingJourneysOrder extends Table {
   declare _id: string;
   @Index() declare number: string;
   @Index()
@@ -46,7 +46,7 @@ class ExtendingJourneysOrder extends Table {
 }
 
 @RegisterTable("products", SHOP)
-class ExtendingJourneysProduct extends Table {
+export class ExtendingJourneysProduct extends Table {
   declare _id: string;
   declare name: string;
   declare price: number;
@@ -54,7 +54,7 @@ class ExtendingJourneysProduct extends Table {
 }
 
 @RegisterTable("accounts", VAULT)
-class ExtendingJourneysAccount extends Table.with(
+export class ExtendingJourneysAccount extends Table.with(
   HashModifier,
   EncryptionModifier,
   LocalizationModifier,
@@ -70,18 +70,9 @@ class ExtendingJourneysAccount extends Table.with(
 }
 
 @RegisterTable("notes", PLAIN)
-class ExtendingJourneysNote extends Table {
+export class ExtendingJourneysNote extends Table {
   @Field("string") declare _id: string;
 }
-
-/** Keeps the decorated classes referenced: the decorator registers them. */
-const TABLES = [
-  ExtendingJourneysCustomer,
-  ExtendingJourneysOrder,
-  ExtendingJourneysProduct,
-  ExtendingJourneysAccount,
-  ExtendingJourneysNote,
-];
 
 function shop() {
   const found = Schema.get(SHOP);
@@ -141,10 +132,7 @@ function products(instance?: string) {
 
 async function seedOrders(): Promise<void> {
   for (const region of REGIONS) {
-    await shop()
-      .createInstance(region)
-      .run()
-      .catch(() => undefined);
+    await shop().createInstance(region).run();
     await shop()
       .instance(region)
       .table("orders")
@@ -319,7 +307,6 @@ describe("[integration] extending journeys", function () {
   this.timeout(60_000);
 
   before(async () => {
-    assert.equal(TABLES.length, 5);
     owner = await createOwnerSession("extending-journeys-owner@test.local");
     for (const id of [SHOP, VAULT, PLAIN]) await RegisterSchema(id);
     await seedOrders();

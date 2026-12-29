@@ -8,20 +8,13 @@ import {
 import { OWN_DATABASE } from "../service/database";
 import { listSchemaSummaries } from "../service/introspect";
 
-/**
- * The Diagram page types an array column by its elements, not as `any[]`
- * (D-20): from the elements other than `null`, across the sampled rows.
- */
 const SCHEMA = "diagram-arrays";
 
 @RegisterTable("products", SCHEMA)
-class DiagramArraysProduct extends Table {
+export class DiagramArraysProduct extends Table {
   declare _id: string;
   declare tags: string[];
 }
-
-/** Keeps the decorated class referenced: the decorator registers it. */
-const TABLES = [DiagramArraysProduct];
 
 function store() {
   const schema = Schema.get(SCHEMA);
@@ -31,7 +24,6 @@ function store() {
 
 describe("[integration] Diagram array columns", () => {
   before(async () => {
-    assert.equal(TABLES.length, 1);
     await RegisterSchema(SCHEMA);
     await store()
       .instance()

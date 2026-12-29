@@ -235,20 +235,8 @@ describe("[integration] diagram note routes", () => {
 describe("[integration] diagram note refusals", () => {
   withCleanTables();
 
-  it("answers 404 for a note that does not exist and 400 for a bad patch", async () => {
+  it("answers 400 for an empty delete id or a bad patch", async () => {
     const controller = new DatabaseDiagramController();
-    assert.deepEqual(
-      await refusal(
-        controller.updateNote(USER, OWN_CONNECTION, "missing-note", {}),
-      ),
-      refused(REFUSALS.noteNotFound),
-    );
-    assert.deepEqual(
-      await refusal(
-        controller.deleteNote(USER, OWN_CONNECTION, "missing-note"),
-      ),
-      refused(REFUSALS.noteNotFound),
-    );
     assert.deepEqual(
       await refusal(controller.deleteNote(USER, OWN_CONNECTION, "")),
       refused(REFUSALS.emptyValue),

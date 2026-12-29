@@ -13,7 +13,6 @@ function setup() {
 	vi.stubGlobal('computed', computed)
 	vi.stubGlobal('useDmsRoute', () => ({ query: {} }))
 	vi.stubGlobal('useDmsRouter', () => ({ replace: vi.fn() }))
-	vi.stubGlobal('useDataBrowserGrid', () => ({ drop: vi.fn() }))
 }
 
 it('restores browser session tabs and persists a new permanent tab', () => {
@@ -45,26 +44,17 @@ it('restores browser session tabs and persists a new permanent tab', () => {
 
 it('drops the tabs kept on another database', () => {
 	setup()
-	const setItem = vi.fn<(key: string, value: string) => void>()
-	vi.stubGlobal('window', {
-		sessionStorage: {
-			getItem: () =>
-				JSON.stringify({
-					database: 'warehouse',
-					tabs: [{ schema: 'sales', instance: 'eu', table: 'orders' }],
-					activeId: 'sales::eu::orders',
-				}),
-			setItem,
-		},
+	const stored = storing({
+		database: 'warehouse',
+		tabs: [{ schema: 'sales', instance: 'eu', table: 'orders' }],
+		activeId: 'sales::eu::orders',
 	})
 	const browser = useDataBrowserTabs()
 	browser.restore('own')
 	expect(browser.tabs.value).toEqual([])
 	expect(browser.activeId.value).toBeNull()
 	browser.openTab('audit', 'us', 'events', false)
-	expect(
-		JSON.parse(present(setItem.mock.lastCall, 'the last write')[1]),
-	).toMatchObject({
+	expect(JSON.parse(stored())).toMatchObject({
 		database: 'own',
 		tabs: [expect.objectContaining({ id: 'audit::us::events' })],
 	})
@@ -72,24 +62,33 @@ it('drops the tabs kept on another database', () => {
 
 interface SavedTabs {
 	database?: string
-	tabs: { schema: string; instance: string; table: string }[]
+	tabs: { schema: string; instance: string; table: string; preview?: boolean }[]
 	activeId: string | null
 }
 
-interface RouteState {
-	query: Record<string, string>
-}
-
-function storing(saved: SavedTabs) {
-	let raw = JSON.stringify(saved)
+function storing(saved?: SavedTabs) {
+	let raw = saved === undefined ? '' : JSON.stringify(saved)
 	vi.stubGlobal('window', {
 		sessionStorage: {
-			getItem: () => raw,
+			getItem: () => raw || null,
 			setItem: (_key: string, value: string) => {
 				raw = value
 			},
 		},
 	})
+	return () => raw
+}
+
+function routing(query: Record<string, string> = {}) {
+	const route = reactive({ query })
+	const replace = vi.fn(
+		({ query: next }: { query: Record<string, string> }) => {
+			route.query = next
+		},
+	)
+	vi.stubGlobal('useDmsRoute', () => route)
+	vi.stubGlobal('useDmsRouter', () => ({ replace }))
+	return { route, replace }
 }
 
 it('drops a tab set saved with no database', () => {
@@ -152,21 +151,8 @@ it('forgets the dropped set, so a load with an unknown selection does not reopen
 
 it('drops the open tab, its saved set and its URL when the selection changes once mounted', () => {
 	setup()
-	const route: RouteState = reactive({ query: {} })
-	const replace = vi.fn(({ query }: { query: Record<string, string> }) => {
-		route.query = query
-	})
-	vi.stubGlobal('useDmsRoute', () => route)
-	vi.stubGlobal('useDmsRouter', () => ({ replace }))
-	let raw = ''
-	vi.stubGlobal('window', {
-		sessionStorage: {
-			getItem: () => raw || null,
-			setItem: (_key: string, value: string) => {
-				raw = value
-			},
-		},
-	})
+	const { route } = routing()
+	const stored = storing()
 	const browser = useDataBrowserTabs()
 	browser.restore('own')
 	browser.openTab('shop', 'eu', 'orders', false)
@@ -178,7 +164,7 @@ it('drops the open tab, its saved set and its URL when the selection changes onc
 	browser.follow('warehouse')
 	expect(browser.tabs.value).toEqual([])
 	expect(route.query).toEqual({})
-	expect(JSON.parse(raw)).toEqual({
+	expect(JSON.parse(stored())).toEqual({
 		database: 'warehouse',
 		tabs: [],
 		activeId: null,
@@ -188,33 +174,21 @@ it('drops the open tab, its saved set and its URL when the selection changes onc
 
 it('clears a URL that mirrors a tab of another database instead of opening it again on a reload', () => {
 	setup()
-	const route: RouteState = reactive({
-		query: { schema: 'sales', table: 'orders', instance: 'eu' },
+	const { route } = routing({
+		schema: 'sales',
+		table: 'orders',
+		instance: 'eu',
 	})
-	vi.stubGlobal('useDmsRoute', () => route)
-	vi.stubGlobal('useDmsRouter', () => ({
-		replace: ({ query }: { query: Record<string, string> }) => {
-			route.query = query
-		},
-	}))
-	let raw = JSON.stringify({
+	const stored = storing({
 		database: 'own',
 		tabs: [{ schema: 'sales', instance: 'eu', table: 'orders' }],
 		activeId: 'sales::eu::orders',
-	})
-	vi.stubGlobal('window', {
-		sessionStorage: {
-			getItem: () => raw,
-			setItem: (_key: string, value: string) => {
-				raw = value
-			},
-		},
 	})
 	const browser = useDataBrowserTabs()
 	browser.restore('warehouse')
 	expect(browser.tabs.value).toEqual([])
 	expect(route.query).toEqual({})
-	expect(JSON.parse(raw)).toEqual({
+	expect(JSON.parse(stored())).toEqual({
 		database: 'warehouse',
 		tabs: [],
 		activeId: null,
@@ -223,21 +197,13 @@ it('clears a URL that mirrors a tab of another database instead of opening it ag
 
 it('keeps a tab opened while the selection was unknown once the selection is known, which a follow treating an unknown database as another one gets wrong', () => {
 	setup()
-	let raw = ''
-	vi.stubGlobal('window', {
-		sessionStorage: {
-			getItem: () => raw || null,
-			setItem: (_key: string, value: string) => {
-				raw = value
-			},
-		},
-	})
+	const stored = storing()
 	const browser = useDataBrowserTabs()
 	browser.restore(undefined)
 	browser.openTab('shop', 'eu', 'orders', false)
 	browser.follow('own')
 	expect(browser.tabs.value.map((tab) => tab.id)).toEqual(['shop::eu::orders'])
-	expect(JSON.parse(raw)).toMatchObject({
+	expect(JSON.parse(stored())).toMatchObject({
 		database: 'own',
 		tabs: [expect.objectContaining({ id: 'shop::eu::orders' })],
 	})
@@ -245,15 +211,7 @@ it('keeps a tab opened while the selection was unknown once the selection is kno
 
 it('keeps a tab opened while the selection is unknown across a reload where it is still unknown, which a reader refusing a set of no known database gets wrong', () => {
 	setup()
-	let raw = ''
-	vi.stubGlobal('window', {
-		sessionStorage: {
-			getItem: () => raw || null,
-			setItem: (_key: string, value: string) => {
-				raw = value
-			},
-		},
-	})
+	const stored = storing()
 	const first = useDataBrowserTabs()
 	first.restore(undefined)
 	first.openTab('shop', '__DEFAULT__', 'orders', false)
@@ -269,7 +227,7 @@ it('keeps a tab opened while the selection is unknown across a reload where it i
 	expect(known.tabs.value.map((tab) => tab.id)).toEqual([
 		'shop::__DEFAULT__::orders',
 	])
-	expect(JSON.parse(raw)).toMatchObject({ database: 'own' })
+	expect(JSON.parse(stored())).toMatchObject({ database: 'own' })
 })
 
 it('keeps the tabs when the selected database is unknown', () => {
@@ -337,24 +295,13 @@ it('restores the preview tab as a preview, the URL naming it included', () => {
 	vi.stubGlobal('useDmsRoute', () => ({
 		query: { schema: 'sales', table: 'orders', instance: 'eu' },
 	}))
-	vi.stubGlobal('window', {
-		sessionStorage: {
-			getItem: () =>
-				JSON.stringify({
-					database: 'own',
-					tabs: [
-						{ schema: 'sales', instance: 'eu', table: 'customers' },
-						{
-							schema: 'sales',
-							instance: 'eu',
-							table: 'orders',
-							preview: true,
-						},
-					],
-					activeId: 'sales::eu::orders',
-				}),
-			setItem: vi.fn(),
-		},
+	storing({
+		database: 'own',
+		tabs: [
+			{ schema: 'sales', instance: 'eu', table: 'customers' },
+			{ schema: 'sales', instance: 'eu', table: 'orders', preview: true },
+		],
+		activeId: 'sales::eu::orders',
 	})
 	const browser = useDataBrowserTabs()
 	browser.restore('own')
@@ -364,18 +311,10 @@ it('restores the preview tab as a preview, the URL naming it included', () => {
 })
 
 describe('data browser: the route it writes itself', () => {
-	function routed(query: Record<string, string> = {}) {
+	function routed() {
 		setup()
-		vi.stubGlobal('window', {
-			sessionStorage: { getItem: () => null, setItem: vi.fn() },
-		})
-		const route = reactive({ query })
-		const replace = vi.fn(({ query: next }: { query: typeof query }) => {
-			route.query = next
-		})
-		vi.stubGlobal('useDmsRoute', () => route)
-		vi.stubGlobal('useDmsRouter', () => ({ replace }))
-		return { route, replace, browser: useDataBrowserTabs() }
+		storing()
+		return { ...routing(), browser: useDataBrowserTabs() }
 	}
 
 	it('keeps a preview tab a preview once its URL lands', () => {
@@ -429,9 +368,7 @@ it('stays on a table opened in an instance named all when the page follows the l
 			Object.assign(query, to.query)
 		},
 	}))
-	vi.stubGlobal('window', {
-		sessionStorage: { getItem: () => null, setItem: vi.fn() },
-	})
+	storing()
 	const browser = useDataBrowserTabs()
 	browser.openTab('shop', 'all', 'orders', true)
 	expect(query).toEqual({ schema: 'shop', instance: 'all', table: 'orders' })

@@ -16,13 +16,10 @@ const INSERTED_IDS = ["ord-3", "ord-1", "ord-4", "ord-2"];
 const KEY_ORDER = ["ord-1", "ord-2", "ord-3", "ord-4"];
 
 @RegisterTable("orders", SCHEMA)
-class BrowseOrderOrder extends Table {
+export class BrowseOrderOrder extends Table {
   declare _id: string;
   declare status: string;
 }
-
-/** Keeps the decorated class referenced: the decorator registers it. */
-const TABLES = [BrowseOrderOrder];
 
 function shop() {
   const schema = Schema.get(SCHEMA);
@@ -52,12 +49,7 @@ async function listIds(
 
 describe("[integration] unsorted browse order", () => {
   before(async () => {
-    assert.equal(TABLES.length, 1);
     await RegisterSchema(SCHEMA);
-    await shop()
-      .createInstance(INSTANCE)
-      .run()
-      .catch(() => undefined);
     await shop()
       .instance(INSTANCE)
       .table("orders")

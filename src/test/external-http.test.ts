@@ -1,33 +1,10 @@
 import { strict as assert } from "node:assert";
 import { REFUSALS } from "../service/refusals";
+import { callDatabase } from "./helpers/http";
 import { createOwnerSession, type OwnerSession } from "./ownerSession";
 
-const API = "http://127.0.0.1:5023/api/database";
 const EDIT_C1 =
   "/browse/edit?filter_schema=is:erp&filter_table=is:customers&id=c1&connection=erp";
-
-interface Answer {
-  status: number;
-  text: string;
-}
-
-async function send(
-  session: OwnerSession,
-  method: string,
-  path: string,
-  body?: { connection: string } | { name: string },
-): Promise<Answer> {
-  const response = await fetch(`${API}${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${session.token}`,
-      "Content-Type": "application/json",
-      "x-antelopejs-namespace": "default",
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  return { status: response.status, text: await response.text() };
-}
 
 describe("[integration] external databases over HTTP: who may call", () => {
   let owner: OwnerSession;
@@ -41,14 +18,15 @@ describe("[integration] external databases over HTTP: who may call", () => {
   });
 
   it("refuses the owner's edit of a read-only external database over HTTP, which a check left to the controller tests alone would not show", async () => {
-    const selected = await send(owner, "PUT", "/connections/selected", {
+    const selected = await callDatabase(owner, "PUT", "/connections/selected", {
       connection: "erp",
     });
     assert.equal(selected.status, 200, selected.text);
-    const edit = await send(owner, "PUT", EDIT_C1, { name: "Owner edit" });
-    const body: unknown = JSON.parse(edit.text);
+    const edit = await callDatabase(owner, "PUT", EDIT_C1, {
+      name: "Owner edit",
+    });
     assert.deepEqual(
-      { status: edit.status, body },
+      { status: edit.status, body: edit.body },
       {
         status: 403,
         body: {
@@ -58,7 +36,7 @@ describe("[integration] external databases over HTTP: who may call", () => {
         },
       },
     );
-    const row = await send(
+    const row = await callDatabase(
       owner,
       "GET",
       "/browse/get?filter_schema=is:erp&filter_table=is:customers&id=c1",

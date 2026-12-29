@@ -5,7 +5,7 @@ import { DatabaseConnectionsController } from "../routes/connections";
 import { DatabaseBrowseController } from "../routes/data";
 import { REFUSALS } from "../service/refusals";
 import { writeAccess } from "../service/connectionState";
-import { keyedRefusal, refusal, refused } from "./refusal";
+import { refusal, refused } from "./refusal";
 import { queryContext } from "./requestContext";
 import { answerNextWrite, writerCalls } from "./writerCalls";
 import { LOADED_HOST_TIMEOUT_MS } from "./helpers/timeouts";
@@ -114,14 +114,10 @@ describe("[integration] external connections: changing access", function () {
     });
     const editor = user("race-editor");
     await controller.select(editor, { connection: "erp" });
-    assert.deepEqual(await keyedRefusal(edit(editor, "Ada")), {
-      status: 403,
-      body: {
-        message: REFUSALS.readOnlyConnection.key,
-        params: { connection: "erp" },
-        severity: "warning",
-      },
-    });
+    assert.deepEqual(
+      await refusal(edit(editor, "Ada")),
+      refused(REFUSALS.readOnlyConnection, { connection: "erp" }),
+    );
   });
 });
 
@@ -171,14 +167,10 @@ describe("[integration] external connections: writes through the Data browser", 
   });
 
   it("refuses an edit of the selected external database while its access is read, then writes the customer's row once it is read-write", async () => {
-    assert.deepEqual(await keyedRefusal(edit(writer, "Ada Lovelace")), {
-      status: 403,
-      body: {
-        message: REFUSALS.readOnlyConnection.key,
-        params: { connection: "erp" },
-        severity: "warning",
-      },
-    });
+    assert.deepEqual(
+      await refusal(edit(writer, "Ada Lovelace")),
+      refused(REFUSALS.readOnlyConnection, { connection: "erp" }),
+    );
     await writeAccess("erp", "read-write");
     assert.deepEqual(await edit(writer, "Ada Lovelace"), {
       _id: "c1",
@@ -194,15 +186,8 @@ describe("[integration] external connections: writes through the Data browser", 
   it("refuses an edit made on another database than the one the user now browses, which a stale tab would write to the wrong database", async () => {
     await writeAccess("erp", "read-write");
     assert.deepEqual(
-      await keyedRefusal(edit(writer, "From a stale tab", "own")),
-      {
-        status: 409,
-        body: {
-          message: REFUSALS.staleDatabase.key,
-          params: {},
-          severity: "warning",
-        },
-      },
+      await refusal(edit(writer, "From a stale tab", "own")),
+      refused(REFUSALS.staleDatabase),
     );
     assert.deepEqual(
       await refusal(browse.edit(writer, c1Edit(), { name: "No connection" })),

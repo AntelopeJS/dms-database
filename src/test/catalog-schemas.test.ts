@@ -13,6 +13,7 @@ import {
   isCatalogSchema,
   type RelationCatalog,
 } from "../service/catalogSchemas";
+import { relation } from "./helpers/catalog";
 
 function column(name: string, ...declared: string[]): ColumnDescription {
   return {
@@ -24,29 +25,6 @@ function column(name: string, ...declared: string[]): ColumnDescription {
     identity: null,
     accepts: declared.map((entry) => ({ declared: entry })),
     comment: null,
-  };
-}
-
-function relation(
-  schema: string,
-  name: string,
-  columns: ColumnDescription[],
-  extra: Partial<RelationDescription> = {},
-): RelationDescription {
-  return {
-    schema,
-    name,
-    kind: "table",
-    estimatedRows: null,
-    estimate: null,
-    key: { columns: ["id"], source: "primary" },
-    writes: { insert: true, update: true, delete: true },
-    comment: null,
-    columns,
-    indexes: [],
-    references: [],
-    referencedBy: [],
-    ...extra,
   };
 }
 

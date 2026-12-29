@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { graphInput } from './fixtures/diagramGraph'
 import { present } from './fixtures/present'
-import { tableView } from './fixtures/diagramNodes'
 import {
 	LINKED_PLACES,
 	LONE_PLACES,
@@ -164,23 +164,8 @@ function rects(schema: SchemaSummary, layout: SchemaLayout): Map<string, Rect> {
 	return out
 }
 
-function input(overrides: Partial<GraphInput> = {}): GraphInput {
-	return {
-		schema: APP,
-		positions: {},
-		notes: [],
-		selectedId: null,
-		focusIds: null,
-		noteHandlers: {
-			onTextChange: () => undefined,
-			onDelete: () => undefined,
-			onEditEnd: () => undefined,
-		},
-		onOpenSchema: () => undefined,
-		routing: new Map(),
-		...overrides,
-	}
-}
+const input = (overrides: Partial<GraphInput> = {}) =>
+	graphInput(APP, overrides)
 
 const GROUPS = {
 	core: ['dms-core_audit', 'dms-core_users', 'dms-core_sessions'],
@@ -357,7 +342,7 @@ describe('folded tables', () => {
 		const columns = new Map(
 			graph.nodes
 				.filter((n) => n.type === TABLE_NODE_TYPE)
-				.map((n) => [n.id, tableView(n).columns]),
+				.map((n) => [n.id, n.data.columns]),
 		)
 		for (const edge of graph.edges) {
 			const source = present(
@@ -420,8 +405,8 @@ describe('folded tables', () => {
 		const node = graph.nodes.find(
 			(n) => n.id === tableNodeId('app', 'dms-core_audit'),
 		)
-		const data = tableView(node)
-		expect(data.columns).toHaveLength(61)
+		const data = node?.data
+		expect(data?.columns).toHaveLength(61)
 		expect(data).toMatchObject({ expanded: true, hiddenCount: 0 })
 		expect(node?.zIndex).toBe(1)
 	})

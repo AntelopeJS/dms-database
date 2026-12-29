@@ -1,10 +1,7 @@
 import { strict as assert } from "node:assert";
 import { randomUUID } from "node:crypto";
 import { CROSS_INSTANCE } from "@antelopejs/interface-database";
-import {
-  GetModel,
-  type Table,
-} from "@antelopejs/interface-database-decorators";
+import type { Table } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import {
   assertUserDataContract,
@@ -13,9 +10,7 @@ import {
 import {
   ConnectionSelection,
   DiagramLayout,
-  DiagramLayoutModel,
   DiagramNote,
-  DiagramNoteModel,
   QueryHistoryRow,
   SavedQueryRow,
 } from "../db";
@@ -23,6 +18,7 @@ import { DatabaseConnectionsController } from "../routes/connections";
 import { DatabaseDiagramController } from "../routes/diagram";
 import { DatabaseQueryController } from "../routes/query";
 import { OWN_CONNECTION } from "../types/constants";
+import { clearDiagram } from "./helpers/diagram";
 import { encode } from "./stagedWire";
 
 const DIAGRAM_SCHEMA = "user-data-contract-qa";
@@ -137,20 +133,8 @@ async function forget(table: typeof Table, userId: string): Promise<void> {
   }
 }
 
-async function clearDiagrams(): Promise<void> {
-  const layout = await GetModel(DiagramLayoutModel).getFor(
-    OWN_CONNECTION,
-    DIAGRAM_SCHEMA,
-  );
-  if (layout) await GetModel(DiagramLayoutModel).delete(layout._id);
-  const notes = GetModel(DiagramNoteModel);
-  for (const note of await notes.listFor(OWN_CONNECTION, DIAGRAM_SCHEMA)) {
-    await notes.delete(note._id);
-  }
-}
-
 describe("[integration] user data contract", () => {
-  after(clearDiagrams);
+  after(() => clearDiagram(OWN_CONNECTION, DIAGRAM_SCHEMA));
 
   for (const { table, userData, store } of POLICIES) {
     it(`${table.name} holds ${userData === "erased" ? "data the module erases for a deleted user and spares another user's" : "no data about users"}`, async () => {

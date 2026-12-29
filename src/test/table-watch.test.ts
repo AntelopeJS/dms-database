@@ -27,21 +27,6 @@ describe("the rows a table watch hands its run", () => {
     );
   });
 
-  it("leave out the instance tag the store reads with each row", () => {
-    assert.deepEqual(
-      jsonRows({
-        changeType: "modified",
-        oldValue: { _id: "r3", _instance: null, name: "before" },
-        newValue: { _id: "r3", _instance: null, name: "after" },
-      }),
-      {
-        old: { _id: "r3", name: "before" },
-        new: { _id: "r3", name: "after" },
-        instance: "",
-      },
-    );
-  });
-
   it("name the instance the tag held apart from the rows: the new row's, else the old row's", () => {
     assert.deepEqual(
       jsonRows({

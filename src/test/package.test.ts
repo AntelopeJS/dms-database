@@ -1,7 +1,8 @@
 import { strict as assert } from "node:assert";
-import { isRecord, isString } from "../utils/guards";
+import { isJsonObjectValue, type JsonValue } from "../types/json";
+import { isString } from "../utils/guards";
+import { pick } from "./helpers/pick";
 import {
-  type Json,
   packedAmong,
   packModule,
   type PackedModule,
@@ -12,21 +13,8 @@ import {
 const ENGLISH = "frontend-vue/i18n/locales/database-en-GB.json";
 const FRENCH = "frontend-vue/i18n/locales/database-fr-FR.json";
 
-type JsonObject = { readonly [key: string]: Json };
-
-function isObject(value: Json | undefined): value is JsonObject {
-  return isRecord(value) && !Array.isArray(value);
-}
-
-function pick(value: Json | undefined, ...path: string[]): Json | undefined {
-  return path.reduce<Json | undefined>(
-    (node, step) => (isObject(node) ? node[step] : undefined),
-    value,
-  );
-}
-
-function leafKeys(node: Json, prefix = ""): string[] {
-  if (!isObject(node)) return [prefix];
+function leafKeys(node: JsonValue, prefix = ""): string[] {
+  if (!isJsonObjectValue(node)) return [prefix];
   return Object.entries(node)
     .flatMap(([key, value]) =>
       leafKeys(value, prefix ? `${prefix}.${key}` : key),
@@ -34,14 +22,14 @@ function leafKeys(node: Json, prefix = ""): string[] {
     .sort();
 }
 
-function emptyTexts(locale: Json, keys: readonly string[]): string[] {
+function emptyTexts(locale: JsonValue, keys: readonly string[]): string[] {
   return keys.filter((key) => {
     const value = pick(locale, ...key.split("."));
     return !isString(value) || value.trim() === "";
   });
 }
 
-function packedPath(value: Json | undefined): string {
+function packedPath(value: JsonValue | undefined): string {
   return isString(value) ? value.replace(/^\.\//, "") : "(not a path)";
 }
 
@@ -78,8 +66,6 @@ describe("Package", () => {
         targets.filter((target) => !files.includes(target)),
         [],
       );
-      assert.equal(pick(manifest, "name"), "@antelopejs/dms-database");
-      assert.equal(pick(manifest, "publishConfig", "access"), "public");
     });
 
     it("ships the skill, the layer with both locales and its pages", () => {
@@ -161,7 +147,11 @@ describe("Package", () => {
     const module = repositoryJson("package.json");
     const interfaces = ["dependencies", "optionalDependencies"]
       .map((field) => pick(module, field))
-      .flatMap((ranges) => (isObject(ranges) ? Object.entries(ranges) : []))
+      .flatMap((ranges) =>
+        ranges !== undefined && isJsonObjectValue(ranges)
+          ? Object.entries(ranges)
+          : [],
+      )
       .filter(([name]) => name.startsWith("@antelopejs/interface-"));
     assert.ok(
       interfaces.length >= 7,

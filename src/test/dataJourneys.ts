@@ -13,6 +13,7 @@ import { isString } from "../utils/guards";
 import { ownValue } from "../utils/records";
 import { callDatabase, type HttpAnswer } from "./helpers/http";
 import { objectsAt, pick } from "./helpers/pick";
+import { PRODUCTS, products } from "./helpers/schemasPlayground";
 import { createOwnerSession, type OwnerSession } from "./ownerSession";
 
 /**
@@ -35,14 +36,6 @@ const CHANNELS = ["web", "marketplace", "email", "phone"] as const;
 const CARRIERS = ["DHL", "UPS", "La Poste"] as const;
 const COMPANIES = ["Northwind Traders", "Contoso", "Fabrikam", "Globex"];
 const DAY_MS = 86_400_000;
-const PRODUCTS = [
-  ["sku_desk", "Standing desk", 640],
-  ["sku_chair", "Task chair", 320],
-  ["sku_lamp", "Desk lamp", 48],
-  ["sku_monitor", "27-inch monitor", 289],
-  ["sku_keyboard", "Mechanical keyboard", 129],
-  ["sku_dock", "USB-C dock", 179],
-] as const;
 
 @RegisterTable("customers", SHOP)
 class DataJourneysCustomer extends Table {
@@ -78,7 +71,7 @@ class DataJourneysOrder extends Table {
 }
 
 @RegisterTable("order_items", SHOP)
-class DataJourneysOrderItem extends Table {
+export class DataJourneysOrderItem extends Table {
   declare _id: string;
   @Index() @Relation({ to: () => DataJourneysOrder }) declare order_id: string;
   @Relation({ to: () => DataJourneysProduct }) declare product_id: string;
@@ -87,7 +80,7 @@ class DataJourneysOrderItem extends Table {
 }
 
 @RegisterTable("readings", METRICS)
-class DataJourneysReading extends Table {
+export class DataJourneysReading extends Table {
   @Field("string") declare _id: string;
   @Index() @Field("number") declare seq: number;
   @Field("string") declare band: string;
@@ -95,7 +88,7 @@ class DataJourneysReading extends Table {
 }
 
 @RegisterTable("empty_log", METRICS)
-class DataJourneysEmptyLog extends Table {
+export class DataJourneysEmptyLog extends Table {
   @Field("string") declare _id: string;
   @Field("string") declare message: string;
 }
@@ -115,24 +108,11 @@ class DataJourneysPost extends Table {
 }
 
 @RegisterTable("comments", DEMO)
-class DataJourneysComment extends Table {
+export class DataJourneysComment extends Table {
   declare _id: string;
   @Index() @Relation({ to: () => DataJourneysPost }) declare post: string;
   declare body: string;
 }
-
-/** Keeps the decorated classes referenced: the decorators register them. */
-const TABLES = [
-  DataJourneysCustomer,
-  DataJourneysProduct,
-  DataJourneysOrder,
-  DataJourneysOrderItem,
-  DataJourneysReading,
-  DataJourneysEmptyLog,
-  DataJourneysTag,
-  DataJourneysPost,
-  DataJourneysComment,
-];
 
 function cycle<T>(values: readonly T[], index: number): T {
   const value = values[index % values.length];
@@ -142,19 +122,6 @@ function cycle<T>(values: readonly T[], index: number): T {
 
 function customerId(region: string, index: number): string {
   return `${region}_cus_${String(index % CUSTOMERS_PER_REGION).padStart(3, "0")}`;
-}
-
-function productId(region: string | undefined, sku: string): string {
-  return region ? `${region}_${sku}` : sku;
-}
-
-function products(region?: string) {
-  return PRODUCTS.map(([sku, name, price], index) => ({
-    _id: productId(region, sku),
-    name,
-    price,
-    tags: index % 2 === 0 ? ["office", "bestseller"] : ["office"],
-  }));
 }
 
 /** The rows of one region of the shop: every order has two items, the n-th customer every 24th order. */
@@ -185,7 +152,7 @@ function region(name: string, now: number) {
       return {
         _id: `${name}_itm_${index}`,
         order_id: `${name}_ord_${10400 + Math.floor(index / 2)}`,
-        product_id: productId(name, sku),
+        product_id: `${name}_${sku}`,
         quantity: 1 + (index % 3),
         unit_price: price,
       };
@@ -200,15 +167,11 @@ function registered(id: string) {
 }
 
 async function seed(): Promise<void> {
-  assert.equal(TABLES.length, 9);
   for (const id of [SHOP, METRICS, DEMO]) await RegisterSchema(id);
   const shop = registered(SHOP);
   const now = Date.now();
   for (const name of REGIONS) {
-    await shop
-      .createInstance(name)
-      .run()
-      .catch(() => undefined);
+    await shop.createInstance(name).run();
     for (const [table, rows] of Object.entries(region(name, now))) {
       await shop.instance(name).table(table).insert(rows).run();
     }

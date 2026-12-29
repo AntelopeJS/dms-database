@@ -93,7 +93,6 @@ describe('data grid on an external database', () => {
 
 	it('offers the rows that point at this one only where the connection supports them', async () => {
 		expect((await openFirstRow(WAREHOUSE))?.showReferences).toBe(false)
-		drawers.length = 0
 		const supported = await openFirstRow({ ...WAREHOUSE, unsupported: [] })
 		expect(supported?.showReferences).toBe(true)
 	})

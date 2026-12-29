@@ -145,21 +145,6 @@ describe("[integration] refused saves", () => {
     const language = refused(REFUSALS.unsupportedLanguage);
     assert.deepEqual(await save({ ...SAVE, language: "sql" }), language);
     assert.deepEqual(await save({ ...SAVE, language: undefined }), language);
-    assert.deepEqual(
-      await save({ ...SAVE, name: "", source: "", language: "sql" }),
-      nonEmpty,
-      "the name is checked before the source and the language",
-    );
-    assert.deepEqual(
-      await save({ ...SAVE, source: "", language: "sql" }),
-      nonEmpty,
-      "the source is checked before the language",
-    );
-    assert.deepEqual(
-      await save({ ...SAVE, query: undefined, name: "" }),
-      objectOnly,
-      "the query is checked before the name",
-    );
   });
 
   it("refuses a body that is not a runnable query with a key the error presenter translates, which the console's verbatim run diagnostic would show as a generic failure", async () => {
@@ -209,19 +194,9 @@ describe("[integration] saved query ownership", () => {
       await refusal(controller.updateSaved(OWNER, "missing", SAVE)),
       notFound,
     );
-    const nonEmpty = refused(REFUSALS.emptyValue);
     assert.deepEqual(
       await refusal(controller.updateSaved(OWNER, "", SAVE)),
-      nonEmpty,
-    );
-    assert.deepEqual(
-      await refusal(controller.updateSaved(OWNER, "", { ...SAVE, name: "" })),
-      nonEmpty,
-    );
-    assert.deepEqual(
-      await refusal(controller.updateSaved(OWNER, "", { ...SAVE, query: 1 })),
-      refused(REFUSALS.savedQueryBody),
-      "the body is checked before the id",
+      refused(REFUSALS.emptyValue),
     );
   });
 

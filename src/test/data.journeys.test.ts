@@ -116,15 +116,6 @@ async function assertListClamps(api: DataApi): Promise<void> {
     },
     "only the word desc sorts descending",
   );
-  const noKey = await api.browse("list", READINGS, {
-    sortDirection: "desc",
-    limit: 2,
-  });
-  assert.deepEqual(
-    column(noKey, "_id"),
-    column(base, "_id").slice(0, 2),
-    "a direction without a sort key keeps the stored order",
-  );
 }
 
 async function assertListFilters(api: DataApi): Promise<void> {

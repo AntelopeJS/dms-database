@@ -9,50 +9,21 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import {
-  isBoolean,
-  isFiniteNumber,
-  isRecord,
-  isString,
-} from "../../utils/guards";
+import { isJsonValue, type JsonValue } from "../../types/json";
+import { isRecord, isString } from "../../utils/guards";
 
 /** The root of the checkout the test build runs from. */
 export const REPOSITORY = resolve(__dirname, "..", "..", "..");
 
-/** A parsed JSON value. */
-export type Json =
-  | string
-  | number
-  | boolean
-  | null
-  | readonly Json[]
-  | { readonly [key: string]: Json };
-
 /** What `npm pack` would publish: the paths in the tarball and its manifest. */
 export interface PackedModule {
   readonly files: readonly string[];
-  readonly manifest: Json;
+  readonly manifest: JsonValue;
 }
 
-function isJson(value: unknown): value is Json {
-  if (
-    value === null ||
-    isString(value) ||
-    isBoolean(value) ||
-    isFiniteNumber(value)
-  )
-    return true;
-  if (Array.isArray(value)) return value.every(isJson);
-  return isRecord(value) && Object.values(value).every(isJson);
-}
-
-function isJsonArray(value: Json | undefined): value is readonly Json[] {
-  return Array.isArray(value);
-}
-
-function parseJson(source: string, origin: string): Json {
+function parseJson(source: string, origin: string): JsonValue {
   const value: unknown = JSON.parse(source);
-  if (!isJson(value)) throw new Error(`${origin} holds no JSON value`);
+  if (!isJsonValue(value)) throw new Error(`${origin} holds no JSON value`);
   return value;
 }
 
@@ -70,7 +41,7 @@ export function repositoryText(file: string): string {
  *
  * @param file The path from the repository root
  */
-export function repositoryJson(file: string): Json {
+export function repositoryJson(file: string): JsonValue {
   return parseJson(repositoryText(file), file);
 }
 
@@ -83,9 +54,9 @@ function packedFiles(directory: string): string[] {
     }),
     "npm pack --json",
   );
-  const entry = isJsonArray(report) ? report.at(0) : undefined;
+  const entry = Array.isArray(report) ? report.at(0) : undefined;
   const listed = isRecord(entry) ? entry["files"] : undefined;
-  return (isJsonArray(listed) ? listed : []).flatMap((file) =>
+  return (Array.isArray(listed) ? listed : []).flatMap((file) =>
     isRecord(file) && isString(file["path"]) ? [file["path"]] : [],
   );
 }

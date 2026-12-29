@@ -22,7 +22,7 @@ const ID = "eu_ord_10405";
 const ORDERS = `filter_schema=is:${SHOP}&filter_table=is:orders`;
 
 @RegisterTable("orders", SHOP)
-class EditingJourneysOrder extends Table {
+export class EditingJourneysOrder extends Table {
   declare _id: string;
   @Index() declare number: string;
   @Index() declare status: string;
@@ -33,9 +33,6 @@ class EditingJourneysOrder extends Table {
   declare shipping: Record<string, string>;
   @Index() declare created_at: Date;
 }
-
-/** Keeps the decorated class referenced: the decorator registers it. */
-const TABLES = [EditingJourneysOrder];
 
 function order(index: number) {
   return {
@@ -187,12 +184,7 @@ describe("[integration] editing journeys", function () {
   let owner: OwnerSession;
 
   before(async () => {
-    assert.equal(TABLES.length, 1);
     await RegisterSchema(SHOP);
-    await shop()
-      .createInstance("eu")
-      .run()
-      .catch(() => undefined);
     await shop()
       .instance("eu")
       .table("orders")

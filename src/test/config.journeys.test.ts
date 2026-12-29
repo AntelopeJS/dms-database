@@ -48,14 +48,13 @@ const WHOLE_ID = {
   "tenant-cfgj8w-acme": "Whole/warning",
 };
 
-const SCHEMAS = [BUILT_IN, RESOLUTION_ORDER, WHOLE_ID].flatMap((expected) =>
-  Object.keys(expected).map(
-    (id) =>
-      new Schema<{ rows: { _id: string } }>(id, {
-        rows: { fields: { _id: "string" }, indexes: {} },
-      }),
-  ),
-);
+for (const expected of [BUILT_IN, RESOLUTION_ORDER, WHOLE_ID]) {
+  for (const id of Object.keys(expected)) {
+    new Schema<{ rows: { _id: string } }>(id, {
+      rows: { fields: { _id: "string" }, indexes: {} },
+    });
+  }
+}
 
 /** The badge of each schema of `expected`, read from the Overview feed as "label/tone". */
 async function badges(
@@ -81,25 +80,11 @@ describe("[integration] config journeys", function () {
   let owner: OwnerSession;
 
   before(async () => {
-    for (const schema of SCHEMAS) {
-      await schema
-        .createInstance()
-        .run()
-        .catch(() => undefined);
-      await schema
-        .instance()
-        .table("rows")
-        .insert([{ _id: "r1" }])
-        .run();
-    }
     owner = await createOwnerSession("config-journeys-owner@example.test");
   });
 
   after(async () => {
     await owner.remove();
-    for (const schema of SCHEMAS) {
-      await schema.instance().table("rows").delete().run();
-    }
   });
 
   it("built-in-patterns-label-schemas-by-the-start-of-their-id", async () => {

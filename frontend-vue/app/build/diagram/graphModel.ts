@@ -125,7 +125,7 @@ export interface Sides {
 }
 
 /** Opens a table, in its own schema's diagram when it belongs to another. */
-export type OpenTable = (schemaId: string, tableName: string) => void
+type OpenTable = (schemaId: string, tableName: string) => void
 
 /** Where dagre puts each table of a schema, and each stub of another one. */
 export interface SchemaLayout {
