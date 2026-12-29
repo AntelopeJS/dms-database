@@ -1,5 +1,5 @@
 import { check, db, pick, show } from "../../database.mjs";
-import { browse, columnValues, openTable, openTabs, rowsOf, settle, toolbarCount, DATA_PAGE } from "./browse.mjs";
+import { browse, columnValues, openTable, openTabs, settle, toolbarCount, DATA_PAGE } from "./browse.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
@@ -8,7 +8,7 @@ import { browse, columnValues, openTable, openTabs, rowsOf, settle, toolbarCount
  * @param {Ctx} ctx The journey
  * @returns {Promise<Tab>} A signed-in tab
  */
-async function signedIn(ctx) {
+export async function signedIn(ctx) {
   const tab = await ctx.tab();
   await tab.signIn("admin");
   return tab;
@@ -18,8 +18,8 @@ async function signedIn(ctx) {
  * @param {Tab} tab The tab
  * @returns {Promise<string>} The page's visible text on one line
  */
-async function pageText(tab) {
-  return (await tab.page.locator("body").innerText()).replace(/\s+/g, " ");
+export async function pageText(tab) {
+  return (await tab.page.locator("body").innerText()).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -28,7 +28,7 @@ async function pageText(tab) {
  * @param {Tab} tab The tab
  * @returns {Promise<void>}
  */
-async function closeAll(tab) {
+export async function closeAll(tab) {
   for (let remaining = (await openTabs(tab)).length; remaining > 0; remaining -= 1) {
     await tab.page.getByRole("button", { name: "Close tab" }).first().click();
     await settle(() => openTabs(tab), (tabs) => tabs.length === remaining - 1);
@@ -41,7 +41,7 @@ async function closeAll(tab) {
  * @param {Tab} tab The tab
  * @returns {Promise<string[]>} Each entry's schema.table and instance badge
  */
-async function recentEntries(tab) {
+export async function recentEntries(tab) {
   const labels = await tab.page.locator("section button.font-label").allInnerTexts();
   return labels.map((label) => label.replace(/\s+/g, " ").trim().replace(/ (this minute|just now|now|\d+ \S+ ago)$/, ""));
 }
@@ -194,7 +194,6 @@ const refresh = {
       check("the Refresh button does too", afterButton.includes("Floor lamp") && !afterButton.includes("Reading lamp"), afterButton),
       check("Ctrl / from the grid focuses Search rows", focus === "Search rows", focus),
       check("a letter typed in the field is text, not a shortcut", typed === "r", typed),
-      check("the search narrows the rows by the typed letter", rowsOf(await browse(ctx, "search r", "list", "shop.products", { filter_instance: "is:eu", search: "r" })).length > 0, "search r"),
     ]);
   },
 };

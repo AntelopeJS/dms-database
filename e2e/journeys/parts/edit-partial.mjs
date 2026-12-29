@@ -1,33 +1,11 @@
 import { check } from "../../database.mjs";
-import { openTable, columnValues, settle } from "./browse.mjs";
-import { barStatus, cellState, openReview, reviewLabel, storedRow, typeInto } from "./edit.mjs";
+import { columnValues, settle } from "./browse.mjs";
+import { barStatus, cellState, dialogText, openReview, reviewLabel, saveStaged, shopTab, storedRow, typeInto } from "./edit.mjs";
 import { queryDelete } from "./query-wire.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
-/** @typedef {import("../../database.mjs").Tab} Tab */
 
 const SAVE_ERROR = /Something went wrong and the action couldn.t be completed\. Try again\./;
-
-/**
- * @param {Ctx} ctx The journey
- * @param {string} table A table of the shop
- * @param {string} [instance] The instance
- * @returns {Promise<Tab>} A signed-in tab on the table
- */
-async function shopTab(ctx, table, instance) {
-  const tab = await ctx.tab();
-  await tab.signIn("admin");
-  await openTable(tab, "shop", table, instance);
-  return tab;
-}
-
-/**
- * @param {Tab} tab The tab
- * @returns {Promise<string>} The open dialog's text on one line
- */
-async function dialogText(tab) {
-  return (await tab.page.getByRole("dialog").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
-}
 
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const rowGone = {
@@ -56,8 +34,7 @@ const rowGone = {
     ]);
     await typeInto(tab, "eu_sku_chair", "name", "Armchair");
     await typeInto(tab, "eu_sku_dock", "name", "Hub");
-    await openReview(tab);
-    await tab.click({ role: "button", name: /^Save \d+ changes?$/ });
+    await saveStaged(tab);
     await settle(() => barStatus(tab), (content) => /saved/.test(content));
     await queryDelete(ctx, "shop", "products", "eu_sku_dock", "eu");
     await tab.click({ role: "button", name: "Undo" });
@@ -100,9 +77,7 @@ const partialWrites = {
       check("two changes stay staged, on the rows left", left === "Review and save 2 changes" && chairCell.struck === "Task chair" && lampCell.struck === "", [left, chairCell, lampCell]),
     ]);
     await tab.page.unroute("**/api/database/browse/edit**");
-    await openReview(tab);
-    await tab.click({ role: "button", name: /^Save \d+ changes?$/ });
-    await tab.visible({ role: "dialog", name: /^Save/ }, { hidden: true, timeoutMs: 30_000 });
+    await saveStaged(tab);
     const retried = await storedRow(ctx, "products", "eu_sku_chair", "eu");
     const retriedDock = await storedRow(ctx, "products", "eu_sku_dock", "eu");
     await ctx.verify("saving again", [check("the rest is written", retried.name === "Armchair" && retriedDock.name === "Hub" && (await reviewLabel(tab)) === "", [retried.name, retriedDock.name])]);

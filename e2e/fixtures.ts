@@ -56,10 +56,6 @@ export function defineJourneys(
   feature: string,
   journeys: readonly Journey[],
 ): void {
-  const ids = journeys.map((journey) => journey.id);
-  const repeated = ids.filter((id, index) => ids.indexOf(id) !== index);
-  if (repeated.length > 0)
-    throw new Error(`${feature} registers ${repeated.join(", ")} twice`);
   test.describe(feature, () => {
     for (const journey of journeys) {
       const annotation = [

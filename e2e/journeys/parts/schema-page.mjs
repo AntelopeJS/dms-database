@@ -1,3 +1,5 @@
+import { settle } from "./browse.mjs";
+
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
  * @typedef {import("../../database.mjs").Tab} Tab
@@ -6,7 +8,6 @@
 
 export const BAR = { role: "search", name: "Filter the tables" };
 const PAGE = "/modules/database/schemas";
-const POLL_MS = 250;
 const HYDRATION_POLL_MS = 50;
 const WAIT_MS = 20_000;
 
@@ -84,14 +85,8 @@ export async function listed(tab) {
  * @param {(rows: Listed[]) => boolean} done Whether the list is the awaited one
  * @returns {Promise<Listed[]>} The last rows read
  */
-export async function listUntil(tab, done) {
-  const deadline = Date.now() + WAIT_MS;
-  let rows = await listed(tab);
-  while (!done(rows) && Date.now() < deadline) {
-    await tab.page.waitForTimeout(POLL_MS);
-    rows = await listed(tab);
-  }
-  return rows;
+export function listUntil(tab, done) {
+  return settle(() => listed(tab), done, WAIT_MS);
 }
 
 /**
@@ -111,10 +106,8 @@ export function params(tab) {
  * @param {(query: URLSearchParams) => boolean} done Whether the URL is the awaited one
  * @returns {Promise<URLSearchParams>} The parameters
  */
-export async function paramsUntil(tab, done) {
-  const deadline = Date.now() + WAIT_MS;
-  while (!done(params(tab)) && Date.now() < deadline) await tab.page.waitForTimeout(POLL_MS);
-  return params(tab);
+export function paramsUntil(tab, done) {
+  return settle(async () => params(tab), done, WAIT_MS);
 }
 
 /**

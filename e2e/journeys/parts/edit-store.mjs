@@ -1,23 +1,8 @@
 import { check, pick } from "../../database.mjs";
-import { browse, openTable, rowsOf, settle } from "./browse.mjs";
-import { cellOf, cellState, saveStaged, savedNotice, storedRow, typeInto } from "./edit.mjs";
+import { browse, rowsOf, settle } from "./browse.mjs";
+import { cellOf, cellState, saveStaged, savedNotice, shopTab, storedRow, typeInto } from "./edit.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
-/** @typedef {import("../../database.mjs").Tab} Tab */
-
-/**
- * @param {Ctx} ctx The journey
- * @param {string} schema The schema
- * @param {string} table The table
- * @param {string} [instance] The instance
- * @returns {Promise<Tab>} A signed-in tab on the table
- */
-async function tabOn(ctx, schema, table, instance) {
-  const tab = await ctx.tab();
-  await tab.signIn("admin");
-  await openTable(tab, schema, table, instance);
-  return tab;
-}
 
 /**
  * The stored name or company of the rows of one table in the three instances.
@@ -48,22 +33,19 @@ const instances = {
     /** @type {[string | undefined, string][]} */
     const lamps = [[undefined, "sku_lamp"], ["eu", "eu_sku_lamp"], ["us", "us_sku_lamp"]];
     const initial = await stored(ctx, "customers", "company", customers);
-    const tab = await tabOn(ctx, "shop", "customers", "eu");
+    const tab = await shopTab(ctx, "customers", "eu");
     await typeInto(tab, "eu_cus_005", "company", "EU Co");
-    await tab.press("Control+s");
-    await tab.visible({ role: "dialog", name: /^Save/ });
-    const review = (await tab.page.getByRole("dialog").innerText()).replace(/\s+/g, " ");
-    await tab.click({ role: "button", name: /^Save \d+ changes?$/ });
+    const review = await saveStaged(tab);
     await settle(() => savedNotice(tab), (content) => /saved/.test(content));
     const afterEu = await stored(ctx, "customers", "company", customers);
-    const us = await tabOn(ctx, "shop", "customers", "us");
+    const us = await shopTab(ctx, "customers", "us");
     await typeInto(us, "us_cus_005", "company", "US Co");
     const usReview = await saveStaged(us);
     const afterUs = await stored(ctx, "customers", "company", customers);
     await us.click({ role: "button", name: "Undo" });
     await settle(() => savedNotice(us), (content) => /undone/.test(content));
     const afterUndo = await stored(ctx, "customers", "company", customers);
-    const base = await tabOn(ctx, "shop", "products");
+    const base = await shopTab(ctx, "products");
     await typeInto(base, "sku_lamp", "name", "Default lamp");
     const baseReview = await saveStaged(base);
     const afterDefault = await stored(ctx, "products", "name", lamps);
@@ -89,14 +71,14 @@ const typedValues = {
     const customers = await browse(ctx, "the first customer", "list", "shop.customers", { filter_instance: "is:eu", limit: 1 });
     const firstOrder = String(rowsOf(orders)[0]?._id);
     const firstCustomer = String(rowsOf(customers)[0]?._id);
-    const tab = await tabOn(ctx, "shop", "orders", "eu");
+    const tab = await shopTab(ctx, "orders", "eu");
     await typeInto(tab, firstOrder, "total", "860.50");
     await typeInto(tab, firstOrder, "created_at", "2026-10-09");
     await saveStaged(tab);
     await settle(() => savedNotice(tab), (content) => /saved/.test(content));
     const ordersColumns = await browse(ctx, "order column types", "columns", "shop.orders", { filter_instance: "is:eu" });
     const order = await storedRow(ctx, "orders", firstOrder, "eu");
-    const customerTab = await tabOn(ctx, "shop", "customers", "eu");
+    const customerTab = await shopTab(ctx, "customers", "eu");
     await typeInto(customerTab, firstCustomer, "credit_limit", "1e3");
     const vipBefore = (await cellState(customerTab, firstCustomer, "vip")).text;
     const vipFlipped = vipBefore === "true" ? "false" : "true";

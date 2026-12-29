@@ -3,44 +3,6 @@ import { chooseView, editor, exportCsv, flat, openConsole, resultText, runSource
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 
-/**
- * Parses CSV text with quoted cells, doubled quotes and line breaks inside quotes.
- *
- * @param {string} source The CSV
- * @returns {string[][]} The rows of cells
- */
-function parseCsv(source) {
-  /** @type {string[][]} */
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let quoted = false;
-  for (let index = 0; index < source.length; index += 1) {
-    const char = source.charAt(index);
-    if (quoted) {
-      if (char === '"' && source.charAt(index + 1) === '"') {
-        cell += '"';
-        index += 1;
-      } else if (char === '"') quoted = false;
-      else cell += char;
-    } else if (char === '"') quoted = true;
-    else if (char === ",") {
-      row.push(cell);
-      cell = "";
-    } else if (char === "\n") {
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = "";
-    } else cell += char;
-  }
-  if (cell !== "" || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
-  }
-  return rows;
-}
-
 const INSERT = (/** @type {Record<string, unknown>} */ doc) => ({ stage: "insert", args: [[doc]] });
 
 export const extraJourneys = [
@@ -54,7 +16,7 @@ export const extraJourneys = [
       const tab = await openConsole(ctx);
       await tab.page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await runSource(tab, 'schemas.demo.instance().table("tags").orderBy("name")');
-      const csv = parseCsv((await exportCsv(tab)).text);
+      const csv = (await exportCsv(tab)).text.trim().split("\n").map((line) => line.split(","));
       const header = csv[0] ?? [];
       const byName = (/** @type {string} */ name) => csv.find((row) => row[header.indexOf("name")] === name);
       await tab.page.getByRole("button", { name: "Copy as JSON" }).click();

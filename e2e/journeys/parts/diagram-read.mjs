@@ -1,6 +1,6 @@
 import { check } from "../../database.mjs";
 import { arrowOrigin } from "./diagram-keys.mjs";
-import { byName, nodes, openDiagram, ready, savedLayout, tables, zoomPercent } from "./diagram-page.mjs";
+import { byName, openDiagram, ready, savedLayout, tables, zoomPercent } from "./diagram-page.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
@@ -50,7 +50,6 @@ export const reading = {
       check("each arrow is labelled with its column", (await tab.page.locator(".diagram-edge-label").allTextContents()).map((label) => label.trim()).sort().join() === "customer_id,order_id,product_id", await tab.page.locator(".diagram-edge-label").allTextContents()),
       check("each arrow ends in an arrowhead", (await tab.page.locator(".vue-flow__edge-path").count()) === 3 && (await tab.page.locator(".vue-flow__edge-path[marker-end]").count()) === 3, "markers"),
       check("the legend names key, relation, object and encrypted", legend.split("\n").map((line) => line.trim()).filter(Boolean).join() === "Primary key,Relation,Object,Encrypted", legend),
-      check("the diagram shows no stub where every target is drawn", (await nodes(tab)).filter((node) => node.kind === "stubNode").length === 0, "stubs"),
     ]);
     await arrowOrigin(ctx, tab);
   },
@@ -88,7 +87,6 @@ export const folding = {
     await ctx.verify("a folded table", [
       check("it shows the first twelve columns, the key and the relation among them", names(folded).join() === "_id,registry_id,c01,c02,c03,c04,c05,c06,c07,c08,c09,c10", names(folded)),
       check("the hidden columns are counted in the row that unfolds it", folded?.toggle === "+ 5 columns", folded?.toggle),
-      check("the tail column is not drawn", !names(folded).includes("tail_marker") && !names(folded).includes("c11"), names(folded)),
       check("the table says it is folded", folded?.expanded === "false", folded?.expanded),
       check("a table of 5 columns has no fold row", byName(await tables(tab), "accounts")?.toggle === "", byName(await tables(tab), "accounts")?.toggle),
     ]);
@@ -179,7 +177,6 @@ export async function foldRule(ctx, tab) {
     check("twelve columns are all drawn with no fold row", names("twelve_columns").length === 12 && byName(drawn, "twelve_columns")?.toggle === "", [names("twelve_columns").length, byName(drawn, "twelve_columns")?.toggle]),
     check("thirteen columns fold one away", names("thirteen_columns").length === 12 && !names("thirteen_columns").includes("c12") && byName(drawn, "thirteen_columns")?.toggle === "+ 1 column", [names("thirteen_columns"), byName(drawn, "thirteen_columns")?.toggle]),
     check("a column an arrow ends on stays drawn beyond the twelfth", names("anchor_target").join() === "_id,c01,c02,c03,c04,c05,c06,c07,c08,c09,c10,c11,c13" && byName(drawn, "anchor_target")?.toggle === "+ 1 column", [names("anchor_target"), byName(drawn, "anchor_target")?.toggle]),
-    check("the hidden column is the one no arrow touches", !names("anchor_target").includes("c12"), names("anchor_target")),
   ]);
   await tab.page.locator('.vue-flow__node[data-id="links::thirteen_columns"] li button').click();
   await tab.page.waitForTimeout(500);

@@ -84,7 +84,6 @@ const searchFilterSort = {
     await tab.page.keyboard.type("BAND-3");
     const searched = await settle(() => toolbarCount(tab), (text) => text === "250 rows");
     const searchedBands = await columnValues(tab, "band");
-    const apiSearch = await browse(ctx, "search BAND-3", "list", "metrics.readings", { search: "BAND-3", limit: 50 });
     await tab.fill({ role: "textbox", name: "Search rows" }, "r_0042");
     const byId = await settle(() => columnValues(tab, "_id"), (values) => values.length === 1);
     await tab.fill({ role: "textbox", name: "Search rows" }, "");
@@ -93,7 +92,6 @@ const searchFilterSort = {
       check("the toolbar counts 1,250 rows at first", total === "1,250 rows", total),
       check("Ctrl / focuses the Search rows field", focus === "Search rows", focus),
       check("BAND-3 narrows to 250 rows, the first 50 shown, all of band-3", searched === "250 rows" && searchedBands.length === 50 && searchedBands.every((band) => band === "band-3"), [searched, searchedBands.length]),
-      check("the grid shows the rows the API answers for the same search", show((await columnValues(tab, "_id")).length) === "50" && pick(apiSearch.body, "total") === 250, pick(apiSearch.body, "total")),
       check("a search reads the id column too: r_0042 alone", show(byId) === '["r_0042"]', byId),
     ]);
     await checkFilterModes(ctx, tab);

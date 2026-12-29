@@ -1,4 +1,5 @@
 import { check, db, isRow, list, pick } from "../../database.mjs";
+import { settle } from "./browse.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -10,7 +11,6 @@ import { check, db, isRow, list, pick } from "../../database.mjs";
 
 const PAGE = "/modules/database/diagram";
 const WAIT_MS = 25_000;
-const POLL_MS = 250;
 const STILL_MS = 250;
 const VIEWPORT = { width: 1440, height: 900 };
 
@@ -156,14 +156,8 @@ export async function notesOnCanvas(tab) {
  * @param {(notes: Awaited<ReturnType<typeof notesOnCanvas>>) => boolean} done Whether the notes are the awaited ones
  * @returns {Promise<Awaited<ReturnType<typeof notesOnCanvas>>>} The notes read last
  */
-export async function notesUntil(tab, done) {
-  const deadline = Date.now() + WAIT_MS;
-  let notes = await notesOnCanvas(tab);
-  while (!done(notes) && Date.now() < deadline) {
-    await tab.page.waitForTimeout(POLL_MS);
-    notes = await notesOnCanvas(tab);
-  }
-  return notes;
+export function notesUntil(tab, done) {
+  return settle(() => notesOnCanvas(tab), done, WAIT_MS);
 }
 
 /**
@@ -174,14 +168,8 @@ export async function notesUntil(tab, done) {
  * @param {(notes: import("../../database.mjs").Row[]) => boolean} done Whether they are the awaited ones
  * @returns {Promise<import("../../database.mjs").Row[]>} The notes read last
  */
-export async function savedNotesUntil(ctx, schema, done) {
-  const deadline = Date.now() + WAIT_MS;
-  let notes = await savedNotes(ctx, schema, `poll the notes of ${schema}`);
-  while (!done(notes) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    notes = await savedNotes(ctx, schema, `poll the notes of ${schema}`);
-  }
-  return notes;
+export function savedNotesUntil(ctx, schema, done) {
+  return settle(() => savedNotes(ctx, schema, `poll the notes of ${schema}`), done, WAIT_MS);
 }
 
 /**
@@ -199,14 +187,8 @@ export async function tables(tab) {
  * @param {(drawn: Node[]) => boolean} done Whether the canvas is the awaited one
  * @returns {Promise<Node[]>} The tables read last
  */
-export async function tablesUntil(tab, done) {
-  const deadline = Date.now() + WAIT_MS;
-  let drawn = await tables(tab);
-  while (!done(drawn) && Date.now() < deadline) {
-    await tab.page.waitForTimeout(POLL_MS);
-    drawn = await tables(tab);
-  }
-  return drawn;
+export function tablesUntil(tab, done) {
+  return settle(() => tables(tab), done, WAIT_MS);
 }
 
 /**
@@ -262,12 +244,11 @@ export async function toggleFold(tab, nodeId) {
  * @param {Tab} tab The tab
  * @param {string} nodeId The node's id
  * @param {Point} delta The screen distance
- * @param {Point} [grab] Where on the node to take it, from its top-left corner
  * @returns {Promise<void>}
  */
-export async function drag(tab, nodeId, delta, grab = { x: 90, y: 18 }) {
+export async function drag(tab, nodeId, delta) {
   const start = await box(tab, nodeId);
-  const from = { x: start.x + grab.x, y: start.y + grab.y };
+  const from = { x: start.x + 90, y: start.y + 18 };
   await tab.page.mouse.move(from.x, from.y);
   await tab.page.mouse.down();
   await tab.page.mouse.move(from.x + delta.x / 3, from.y + delta.y / 3, { steps: 4 });
@@ -303,14 +284,8 @@ export async function savedLayout(ctx, schema, label = `read the layout of ${sch
  * @param {(positions: Record<string, Point>) => boolean} done Whether the layout is the awaited one
  * @returns {Promise<Record<string, Point>>} The last layout read
  */
-export async function layoutUntil(ctx, schema, done) {
-  const deadline = Date.now() + WAIT_MS;
-  let layout = await savedLayout(ctx, schema, `poll the layout of ${schema}`);
-  while (!done(layout) && Date.now() < deadline) {
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    layout = await savedLayout(ctx, schema, `poll the layout of ${schema}`);
-  }
-  return layout;
+export function layoutUntil(ctx, schema, done) {
+  return settle(() => savedLayout(ctx, schema, `poll the layout of ${schema}`), done, WAIT_MS);
 }
 
 /**
@@ -344,13 +319,11 @@ export function near(point, other, tolerance = 1.5) {
  * @returns {Promise<import("../../database.mjs").Check>} The check
  */
 export async function saveStatus(tab, pattern) {
-  const deadline = Date.now() + WAIT_MS;
-  let seen = "";
-  while (Date.now() < deadline) {
-    seen = await tab.page.getByRole("status").filter({ hasText: /Layout|Saving|save/ }).first().innerText().catch(() => "");
-    if (pattern.test(seen)) break;
-    await tab.page.waitForTimeout(POLL_MS);
-  }
+  const seen = await settle(
+    () => tab.page.getByRole("status").filter({ hasText: /Layout|Saving|save/ }).first().innerText().catch(() => ""),
+    (text) => pattern.test(text),
+    WAIT_MS,
+  );
   return check(`the save status reads ${pattern}`, pattern.test(seen), seen);
 }
 

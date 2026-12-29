@@ -1,6 +1,6 @@
 import { check, db } from "../../database.mjs";
-import { addFilter, columnValues, filterChips, openTable, settle, toolbarCount } from "./browse.mjs";
-import { savedNotice, saveStaged, typeInto } from "./edit.mjs";
+import { addFilter, columnValues, filterChips, settle, toolbarCount } from "./browse.mjs";
+import { savedNotice, saveStaged, shopTab, typeInto } from "./edit.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
@@ -22,9 +22,7 @@ async function elsewhere(ctx, id, body) {
  * @returns {Promise<Tab>} A signed-in tab on eu's products
  */
 async function products(ctx) {
-  const tab = await ctx.tab();
-  await tab.signIn("admin");
-  await openTable(tab, "shop", "products", "eu");
+  const tab = await shopTab(ctx, "products", "eu");
   await settle(() => columnValues(tab, "name"), (values) => values.length === 6);
   return tab;
 }

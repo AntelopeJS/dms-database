@@ -166,8 +166,7 @@ const drawerTabs = {
       check("the link opens order_items in eu, on the two rows: chip order_id is exactly eu_ord_10402", show(chips) === '["order_id is exactly eu_ord_10402"]' && count === "2 rows" && opened.at(-1)?.label === "order_items @eu", [chips, count, opened]),
       check("the drawer closes on the way out", noDrawer.pass, noDrawer.detail),
     ]);
-    await tab.page.goto(`${tab.page.url().split("/modules")[0]}/modules/database/data?schema=shop&table=customers&instance=eu`);
-    await tab.visible({ role: "textbox", name: "Search rows" }, { timeoutMs: 60_000 });
+    await openTable(tab, "shop", "customers", "eu");
     await openRowOf(tab, "eu_cus_000");
     await tab.click({ role: "tab", name: /^Referenced by/ });
     const customer = await settle(() => drawerText(tab), (content) => /4 rows · customer_id/.test(content));

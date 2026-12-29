@@ -1,19 +1,11 @@
 import { check } from "../../database.mjs";
 import { DATA_PAGE, openTable, openTabs, pickInstance, pickSchema, settle } from "./browse.mjs";
-import { cellState, reviewLabel, storedRow, typeInto } from "./edit.mjs";
+import { cellState, dialogText, reviewLabel, storedRow, typeInto } from "./edit.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
 
 const DISCARDED = ["eu_sku_lamp", "eu_sku_desk"];
-
-/**
- * @param {Tab} tab The tab
- * @returns {Promise<string>} The text of the open dialog on one line, empty when none is open
- */
-async function dialogText(tab) {
-  return (await tab.page.getByRole("dialog").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
-}
 
 /**
  * Stages two more changes, on two rows, next to the name of the lamp staged before, then checks that Discard drops all three.

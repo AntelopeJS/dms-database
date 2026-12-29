@@ -6,27 +6,24 @@ import {
 } from "@playwright/test";
 import {
   type Account,
+  type Answer,
   type BackendMode,
   type Env,
-  newPassword,
-  type Stack,
   hasAccessToken,
+  newPassword,
+  send,
+  type Stack,
 } from "./stack.ts";
 import type { Db } from "mongodb";
 import { CONTEXT_OPTIONS, Tab } from "./tab.ts";
+
+export type { Answer };
 
 /** One observation of a step: what is checked, whether it holds and what was seen. */
 export interface Check {
   readonly name: string;
   readonly pass: boolean;
   readonly detail: string;
-}
-
-/** What the backend answered: `status` is `null` and `error` set when it did not answer. */
-export interface Answer {
-  readonly status: number | null;
-  readonly body: unknown;
-  readonly error: string | null;
 }
 
 /** A call of the backend as an account, `admin` by default, or as nobody with `anon`. */
@@ -39,17 +36,15 @@ interface ApiRequest {
 
 /**
  * A scripted journey, one Playwright test named by its `id`. It starts on a new database with the administrator
- * onboarded, unless `database` is `"shared"` (the stack is left as it is) or `onboard` is `false`. `backend: "dev"`
- * runs its backend in development mode, and `tag` is the Playwright tag that selects it. `knownFailures` maps the
- * name of each check that fails today to the finding that makes it fail: that check is annotated instead of failing
- * the test, and fails it once it passes, while every other check of the journey still counts.
+ * onboarded. `backend: "dev"` runs its backend in development mode, and `tag` is the Playwright tag that selects it.
+ * `knownFailures` maps the name of each check that fails today to the finding that makes it fail: that check is
+ * annotated instead of failing the test, and fails it once it passes, while every other check of the journey still
+ * counts.
  */
 export interface Journey {
   readonly id: string;
   readonly title: string;
   readonly entryPoint: string;
-  readonly database?: string;
-  readonly onboard?: boolean;
   readonly backend?: string;
   readonly tag?: string;
   readonly knownFailures?: Readonly<Record<string, string>>;
@@ -68,7 +63,7 @@ export interface Ctx {
     options?: { readonly critical?: boolean },
   ): Promise<void>;
   /** A new page as `account` (`anon` for nobody), in that account's own browser context; not signed in. */
-  tab(account?: string, label?: string): Promise<Tab>;
+  tab(account?: string): Promise<Tab>;
   /** A boxed step: the request with the account's bearer token, logged in again once on a 401; never throws on a status. */
   api(label: string, request: ApiRequest): Promise<Answer>;
   /** Stops and starts the backend on the same database; `env` replaces the overlay, kept as it is without one. */
@@ -91,40 +86,8 @@ export interface Ctx {
   addAccount(name: string, account: Account): void;
 }
 
-const REQUEST_TIMEOUT_MS = 30_000;
 const PAGE_TIMEOUT_MS = 30_000;
 const UNAUTHORIZED = 401;
-
-async function send(
-  url: string,
-  request: ApiRequest,
-  token: string | undefined,
-): Promise<Answer> {
-  const headers = new Headers({ accept: "application/json" });
-  if (request.body !== undefined)
-    headers.set("content-type", "application/json");
-  if (token !== undefined) headers.set("authorization", `Bearer ${token}`);
-  try {
-    const response = await fetch(url, {
-      method: request.method,
-      headers,
-      body:
-        request.body === undefined ? undefined : JSON.stringify(request.body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    const text = await response.text();
-    try {
-      const body: unknown = JSON.parse(text);
-      return { status: response.status, body, error: null };
-    } catch {
-      return { status: response.status, body: text, error: null };
-    }
-  } catch (error) {
-    const cause =
-      error instanceof Error && error.cause !== undefined ? error.cause : error;
-    return { status: null, body: null, error: String(cause) };
-  }
-}
 
 function backendMode(journey: Pick<Journey, "id" | "backend">): BackendMode {
   if (journey.backend === undefined) return "production";
@@ -195,7 +158,7 @@ class JourneyCtx implements Ctx {
       throw new Error(`critical step "${label}" failed`);
   }
 
-  async tab(account = "admin", label = account): Promise<Tab> {
+  async tab(account = "admin"): Promise<Tab> {
     let context = this.#contexts.get(account);
     if (context === undefined) {
       context = await this.#browser.newContext(CONTEXT_OPTIONS);
@@ -204,7 +167,7 @@ class JourneyCtx implements Ctx {
       this.#contexts.set(account, context);
     }
     return new Tab(await context.newPage(), {
-      label,
+      label: account,
       webUrl: this.#stack.webUrl,
       accounts: this.#accounts,
     });
@@ -290,7 +253,6 @@ class JourneyCtx implements Ctx {
       `${this.#stack.apiUrl}/api/auth/login`,
       {
         method: "POST",
-        path: "/api/auth/login",
         body: { email: credentials.email, password: credentials.password },
       },
       undefined,
@@ -309,8 +271,8 @@ class JourneyCtx implements Ctx {
 }
 
 /**
- * Brings a journey's precondition into being, then answers its `Ctx`: unless the journey shares the database, the
- * stack resets onto a new one and, unless `onboard` is `false`, the administrator `admin` is onboarded.
+ * Brings a journey's precondition into being, then answers its `Ctx`: the stack resets onto a new database and the
+ * administrator `admin` is onboarded.
  */
 export async function openCtx(
   stack: Stack,
@@ -322,15 +284,7 @@ export async function openCtx(
     browser,
     new Map(Object.entries(journey.knownFailures ?? {})),
   );
-  if (journey.database === "shared") return ctx;
-  if (journey.database !== undefined)
-    throw new Error(
-      `${journey.id} asks for a ${journey.database} database; a journey shares the database or gets a new one`,
-    );
-  const session = await stack.reset({
-    onboard: journey.onboard !== false,
-    backend: backendMode(journey),
-  });
-  if (session !== undefined) ctx.admit("admin", session.account, session.token);
+  const session = await stack.reset({ backend: backendMode(journey) });
+  ctx.admit("admin", session.account, session.token);
   return ctx;
 }

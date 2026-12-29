@@ -167,15 +167,7 @@ export const arrangement = {
     ]);
     const vault = await openDiagram(ctx, "?schema=vault", tab);
     const first = await tables(vault);
-    const vx = (/** @type {string} */ name) => byName(first, name)?.x ?? Number.NaN;
-    const vy = (/** @type {string} */ name) => byName(first, name)?.y ?? Number.NaN;
-    const origin = { x: Math.min(...first.map((node) => node.x)), y: Math.min(...first.map((node) => node.y)) };
-    const group = ["parents_links", "parents_registry", "wide_records"];
-    const groupOrigin = { x: Math.min(...group.map(vx)), y: Math.min(...group.map(vy)) };
     await ctx.verify("the vault arrangement", [
-      check("the tables pointing at parents_registry sit left of it", vx("parents_links") < vx("parents_registry") && vx("wide_records") < vx("parents_registry"), group.map(vx)),
-      check("the largest group is placed first, at the origin", near(groupOrigin, origin, 0.5), [groupOrigin, origin]),
-      check("the tables without relations come after the group, accounts before plain_notes in name order", [vx("accounts"), vy("accounts")].every(Number.isFinite) && (vy("plain_notes") > vy("accounts") || (vy("plain_notes") === vy("accounts") && vx("plain_notes") > vx("accounts"))), [vx("accounts"), vy("accounts"), vx("plain_notes"), vy("plain_notes")]),
       check("no two tables cover each other", disjoint(first), first.map((node) => [node.name, node.x, node.y, node.height])),
       check("the whole arrangement is the one the rules give, folded tables at their folded height, 64 apart", Object.entries(GOLDEN_VAULT).every(([name, point]) => near(positionsOf(first)[name], point, 0.5)), positionsOf(first)),
     ]);

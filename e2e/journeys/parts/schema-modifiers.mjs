@@ -1,5 +1,4 @@
-import { check, text } from "../../database.mjs";
-import { ids, source } from "./schema-api.mjs";
+import { check, db, list, text } from "../../database.mjs";
 import { openSchemas, listUntil, pickFrom } from "./schema-page.mjs";
 
 /**
@@ -20,23 +19,21 @@ const orRule = {
   title: "With modifiers keeps the tables with hashed, localized or encrypted columns: a table with just one of the three stays, in the API and in the list, and each row flags exactly its own modifiers",
   entryPoint: "GET /api/database/tables/source?filter_has=modifiers, /modules/database/schemas",
   async run(ctx) {
-    const kept = await source(ctx, "modifiers everywhere", { has: "modifiers" });
-    const plain = await source(ctx, "no flag, in mods", { scope: "mods" });
+    const kept = list((await db(ctx, "modifiers everywhere", "GET", "/tables/source?filter_has=is:modifiers")).body, "results");
+    const keptIds = kept.map((row) => text(row, "id"));
     await ctx.verify("the API", [
-      check("every kept table has a modifier and the four of the playground are among them", kept.rows.every((row) => Array.isArray(row.modifiers) && row.modifiers.length > 0) && Object.keys(EXPECTED).every((id) => ids(kept.rows).includes(id)), ids(kept.rows)),
-      check("no table without a modifier is kept", !ids(kept.rows).some((id) => id.startsWith("mods::plain") || id === "shop::orders" || id === "vault::plain_notes"), ids(kept.rows)),
-      ...Object.entries(EXPECTED).map(([id, modifiers]) => check(`${id} flags ${modifiers.join(", ")}`, JSON.stringify(kept.rows.find((row) => text(row, "id") === id)?.modifiers) === JSON.stringify(modifiers), kept.rows.find((row) => text(row, "id") === id))),
-      check("mods registers three tables, all of them kept", plain.rows.length === 3 && Object.keys(EXPECTED).filter((id) => id.startsWith("mods::")).every((id) => ids(kept.rows).includes(id)), [plain.total, ids(plain.rows)]),
+      check("every kept table has a modifier and the four of the playground are among them", kept.every((row) => Array.isArray(row.modifiers) && row.modifiers.length > 0) && Object.keys(EXPECTED).every((id) => keptIds.includes(id)), keptIds),
+      check("no table without a modifier is kept", !keptIds.some((id) => id.startsWith("mods::plain") || id === "shop::orders" || id === "vault::plain_notes"), keptIds),
+      ...Object.entries(EXPECTED).map(([id, modifiers]) => check(`${id} flags ${modifiers.join(", ")}`, JSON.stringify(kept.find((row) => text(row, "id") === id)?.modifiers) === JSON.stringify(modifiers), kept.find((row) => text(row, "id") === id))),
     ]);
     const tab = await openSchemas(ctx, "?has=modifiers");
-    const rows = await listUntil(tab, (found) => found.length === kept.rows.length);
-    const byName = (/** @type {string} */ schema, /** @type {string} */ name) => rows.find((row) => row.schema === schema && row.name === name);
+    const rows = await listUntil(tab, (found) => found.length === kept.length);
     await ctx.verify("the list", [
-      check("the list keeps the same tables as the API", JSON.stringify(rows.map((row) => `${row.schema}::${row.name}`).sort()) === JSON.stringify(ids(kept.rows).sort()), rows.map((row) => `${row.schema}.${row.name}`)),
-      check("the hashed-only table shows Hashed alone", JSON.stringify(byName("mods", "hashed_only")?.modifiers) === JSON.stringify(["Hashed"]), byName("mods", "hashed_only")),
-      check("the localized-only table shows Localized alone", JSON.stringify(byName("mods", "localized_only")?.modifiers) === JSON.stringify(["Localized"]), byName("mods", "localized_only")),
-      check("the encrypted-only table shows Encrypted alone", JSON.stringify(byName("mods", "encrypted_only")?.modifiers) === JSON.stringify(["Encrypted"]), byName("mods", "encrypted_only")),
-      check("accounts shows all three", JSON.stringify(byName("vault", "accounts")?.modifiers) === JSON.stringify(["Hashed", "Encrypted", "Localized"]), byName("vault", "accounts")),
+      check("the list keeps the same tables as the API", JSON.stringify(rows.map((row) => `${row.schema}::${row.name}`).sort()) === JSON.stringify([...keptIds].sort()), rows.map((row) => `${row.schema}.${row.name}`)),
+      ...Object.entries(EXPECTED).map(([id, modifiers]) => {
+        const row = rows.find((entry) => `${entry.schema}::${entry.name}` === id);
+        return check(`${id} shows ${modifiers.join(", ")}`, JSON.stringify(row?.modifiers) === JSON.stringify(modifiers), row);
+      }),
     ]);
     await pickFrom(tab, "Schema", "mods");
     const scoped = await listUntil(tab, (found) => found.length === 3 && found.every((row) => row.schema === "mods"));

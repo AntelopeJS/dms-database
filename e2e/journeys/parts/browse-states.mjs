@@ -1,27 +1,10 @@
 import { check, pick, show } from "../../database.mjs";
 import { browse, columnNames, columnValues, DATA_PAGE, openTable, openTabs, rowsOf, settle, sidebarTables, toolbarCount } from "./browse.mjs";
+import { pageText, signedIn } from "./browse-empty.mjs";
 import { drawerHeader, openRowOf } from "./browse-row.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
-
-/**
- * @param {Ctx} ctx The journey
- * @returns {Promise<Tab>} A signed-in tab
- */
-async function signedIn(ctx) {
-  const tab = await ctx.tab();
-  await tab.signIn("admin");
-  return tab;
-}
-
-/**
- * @param {Tab} tab The tab
- * @returns {Promise<string>} The page's visible text on one line
- */
-async function pageText(tab) {
-  return (await tab.page.locator("body").innerText()).replace(/\s+/g, " ");
-}
 
 /**
  * @param {Tab} tab The tab

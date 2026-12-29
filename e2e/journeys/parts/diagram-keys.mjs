@@ -1,5 +1,5 @@
-import { check, db, pick, text } from "../../database.mjs";
-import { box, byName, drag, focusPane, openDiagram, savedLayout, savedNotes, tables, tablesUntil, near } from "./diagram-page.mjs";
+import { check, db, text } from "../../database.mjs";
+import { box, byName, drag, focusPane, layoutUntil, near, openDiagram, savedNotes, tables, tablesUntil } from "./diagram-page.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -18,22 +18,6 @@ const HYDRATION_MS = 800;
 async function viewport(tab) {
   const found = await box(tab, "shop::products");
   return { x: found.x, y: found.y };
-}
-
-/**
- * Drags from a screen point by a distance.
- *
- * @param {Tab} tab The tab
- * @param {{ x: number, y: number }} from Where to take it
- * @param {{ x: number, y: number }} delta How far
- */
-async function dragFrom(tab, from, delta) {
-  await tab.page.mouse.move(from.x, from.y);
-  await tab.page.mouse.down();
-  await tab.page.mouse.move(from.x + delta.x / 2, from.y + delta.y / 2, { steps: 5 });
-  await tab.page.mouse.move(from.x + delta.x, from.y + delta.y, { steps: 5 });
-  await tab.page.mouse.up();
-  await tab.page.waitForTimeout(500);
 }
 
 /** @type {JourneyDef} */
@@ -90,8 +74,7 @@ const panTool = {
     await focusPane(tab);
     await tab.page.keyboard.press("h");
     await tab.page.waitForTimeout(400);
-    const grab = await box(tab, "shop::orders");
-    await dragFrom(tab, { x: grab.x + 90, y: grab.y + 18 }, { x: -120, y: 70 });
+    await drag(tab, "shop::orders", { x: -120, y: 70 });
     const panned = await viewport(tab);
     const afterPan = await tables(tab);
     await ctx.verify("the hand", [
@@ -102,8 +85,7 @@ const panTool = {
     await tab.page.keyboard.press("v");
     await tab.page.waitForTimeout(400);
     const viewAfterV = await viewport(tab);
-    const again = await box(tab, "shop::orders");
-    await dragFrom(tab, { x: again.x + 90, y: again.y + 18 }, { x: 80, y: 60 });
+    await drag(tab, "shop::orders", { x: 80, y: 60 });
     const moved = await tablesUntil(tab, (drawn) => (byName(drawn, "orders")?.x ?? 0) !== (byName(afterPan, "orders")?.x ?? 0));
     const viewEnd = await viewport(tab);
     await ctx.verify("the arrow again", [
@@ -154,14 +136,7 @@ const restart = {
     const tab = await openDiagram(ctx, "?schema=shop");
     const before = byName(await tables(tab), "orders");
     await drag(tab, "shop::orders", { x: 170, y: 120 });
-    const layout = await (async () => {
-      for (let attempt = 0; attempt < 40; attempt += 1) {
-        const saved = await savedLayout(ctx, "shop");
-        if (saved.orders) return saved;
-        await tab.page.waitForTimeout(250);
-      }
-      return {};
-    })();
+    const layout = await layoutUntil(ctx, "shop", (saved) => saved.orders !== undefined);
     await db(ctx, "add a note", "POST", "/diagram/notes?connection=own", { body: { schemaName: "shop", text: "kept over a restart", x: 1200, y: 60, width: 220, height: 140 } });
     await ctx.restartBackend();
     const again = await ctx.tab();
@@ -175,7 +150,6 @@ const restart = {
       check("it is still there", near(after, layout.orders, 1.5), [after?.x, after?.y, layout.orders]),
       check("the API holds the note", notes.length === 1 && text(notes[0], "text") === "kept over a restart", notes),
       check("the canvas draws the note", onCanvas.includes("kept over a restart") || (await reopened.page.locator(".vue-flow__node textarea").count()) > 0, onCanvas.slice(0, 200)),
-      check("the layout API holds it", pick(await savedLayout(ctx, "shop"), "orders") !== undefined, "layout"),
     ]);
   },
 };

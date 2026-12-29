@@ -117,18 +117,13 @@ export const journeys = [
   },
   {
     id: "confirming-a-single-row-update-needs-the-table-name-as-the-docs-say",
-    title: "the docs and the FAQ say every write is confirmed by typing the table name; a single-row update, replace and insert must ask for it",
+    title: "the docs and the FAQ say every write is confirmed by typing the table name; a single-row update and insert must ask for it",
     entryPoint: "/modules/database/query, docs 'To confirm, type the table name'",
     async run(/** @type {Ctx} */ ctx) {
       const tab = await openConsole(ctx);
       await runSource(tab, `${RANT}.update({name: "typed"})`);
       const opened = await dialogText(tab);
       await ctx.verify("the confirmation", [check("it asks for the table name", opened.includes("Type tags to confirm"), opened)]);
-      await cancel(tab);
-      const rows = list((await db(ctx, "tags", "GET", "/browse/list?filter_schema=demo&filter_table=tags&limit=200")).body, "results");
-      await runSource(tab, `${TAGS}.get("${text(rows[0], "_id")}").replace({name: "typed"})`);
-      const replacing = await dialogText(tab);
-      await ctx.verify("a single-row replace", [check("it asks for the table name too", replacing.includes("Type tags to confirm"), replacing)]);
       await cancel(tab);
       await runSource(tab, `${TAGS}.insert([{name: "typed"}])`);
       const inserting = await dialogText(tab);

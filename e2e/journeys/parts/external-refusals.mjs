@@ -2,8 +2,9 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { check, db, list, pick, show, tableQuery, text } from "../../database.mjs";
 import { DATA_PAGE, openTable, settle } from "./browse.mjs";
+import { pageText } from "./browse-empty.mjs";
 import { openReview, typeInto } from "./edit.mjs";
-import { accessBar, barReads, ERP, pageText, setAccess, storedCustomer, UNWRITABLE, WRITABLE, withExternal } from "./external-kit.mjs";
+import { accessBar, barReads, ERP, setAccess, storedCustomer, UNWRITABLE, WRITABLE, withExternal } from "./external-kit.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx

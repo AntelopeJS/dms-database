@@ -1,23 +1,9 @@
 import { check, show } from "../../database.mjs";
-import { openTable, settle } from "./browse.mjs";
-import { barStatus, cellState, recordEdits, reviewLabel, savedNotice, saveStaged, storedRow, typeInto } from "./edit.mjs";
+import { settle } from "./browse.mjs";
+import { barStatus, cellState, recordEdits, reviewLabel, savedNotice, saveStaged, shopTab, storedRow, typeInto } from "./edit.mjs";
 import { queryRow } from "./query-wire.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
-/** @typedef {import("../../database.mjs").Tab} Tab */
-
-/**
- * @param {Ctx} ctx The journey
- * @param {string} table A table of the shop
- * @param {string} [instance] The instance
- * @returns {Promise<Tab>} A signed-in tab on the table
- */
-async function shopTab(ctx, table, instance) {
-  const tab = await ctx.tab();
-  await tab.signIn("admin");
-  await openTable(tab, "shop", table, instance);
-  return tab;
-}
 
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const undoRestores = {
