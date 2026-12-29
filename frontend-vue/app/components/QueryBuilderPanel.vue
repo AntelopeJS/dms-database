@@ -42,7 +42,6 @@ import { tableAccess } from '../build/utils/databaseLinks'
 import { ownValue } from '../build/utils/values'
 
 interface Props {
-	modelValue: string
 	executing?: boolean
 	schemas?: SchemaSummary[]
 	/** The saved query open in the editor, if any. */
@@ -57,7 +56,6 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<{
-	'update:modelValue': [value: string]
 	execute: []
 	save: []
 	new: []
@@ -65,10 +63,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-const internalValue = computed<string>({
-	get: () => props.modelValue,
-	set: (value) => emit('update:modelValue', value),
-})
+const internalValue = defineModel<string>({ required: true })
 
 const placeholderExample = computed(() => {
 	const schema = props.schemas.find((candidate) => candidate.tables.length > 0)
@@ -329,23 +324,20 @@ onMounted(() => {
 				}
 				if (!update.docChanged) return
 				const text = update.state.doc.toString()
-				if (text !== props.modelValue) emit('update:modelValue', text)
+				if (text !== internalValue.value) internalValue.value = text
 			}),
 		],
 	})
 	view = new EditorView({ state, parent: editorContainer.value })
 })
 
-watch(
-	() => props.modelValue,
-	(value) => {
-		if (view && value !== view.state.doc.toString()) {
-			view.dispatch({
-				changes: { from: 0, to: view.state.doc.length, insert: value },
-			})
-		}
-	},
-)
+watch(internalValue, (value) => {
+	if (view && value !== view.state.doc.toString()) {
+		view.dispatch({
+			changes: { from: 0, to: view.state.doc.length, insert: value },
+		})
+	}
+})
 
 watch(placeholderExample, (example) => {
 	view?.dispatch({

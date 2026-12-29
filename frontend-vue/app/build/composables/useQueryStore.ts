@@ -97,26 +97,10 @@ export function useQueryStore() {
 		await Promise.all([saved.refresh(), shared.refresh()])
 	}
 
-	const entryId = shallowRef<string | null>(null)
-	const entry = useApiData<HistoryEntry>(
-		() =>
-			entryId.value
-				? `${QUERY_BASE}/history/${encodeURIComponent(entryId.value)}`
-				: null,
-		{
-			immediate: false,
-			server: false,
-			watch: false,
-			refreshOnPageRefresh: false,
-		},
-	)
-
 	async function fetchHistoryEntry(id: string): Promise<HistoryEntry> {
-		entryId.value = id
-		await entry.execute()
-		if (entry.error.value || !entry.data.value)
-			throw entry.error.value ?? new Error('History entry not read')
-		return entry.data.value
+		return $authFetch<HistoryEntry>(
+			`${QUERY_BASE}/history/${encodeURIComponent(id)}`,
+		)
 	}
 
 	async function refreshHistory(): Promise<void> {

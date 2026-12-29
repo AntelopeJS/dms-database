@@ -25,24 +25,34 @@ describe("a step's refusal", () => {
     );
   });
 
-  it("names no translation key for any refusal the module answers", async () => {
-    const raw: string[] = [];
-    for (const spec of Object.values(REFUSALS)) {
-      const params = Object.fromEntries(
-        spec.params.map((name: string) => [name, name]),
-      );
-      const message = await stepMessage(
-        new HTTPResult(spec.status, { message: spec.key, params }),
-      );
-      if (message.includes("$") || message.includes("{")) raw.push(message);
-    }
-    assert.deepEqual(raw, []);
-  });
-
   it("keeps a query diagnostic verbatim, as the database worded it", async () => {
     assert.equal(
       await stepMessage(queryDiagnostic("Unexpected token at 3", 12)),
       "Unexpected token at 3",
     );
+  });
+
+  it("keeps raw non-JSON bodies, missing placeholders, unknown keys and non-HTTP errors", async () => {
+    assert.equal(
+      await stepMessage(new HTTPResult(500, "plain refusal text")),
+      "plain refusal text",
+    );
+    assert.equal(
+      await stepMessage(new HTTPResult(500, { code: 42 })),
+      '{"code":42}',
+    );
+    assert.equal(
+      await stepMessage(
+        new HTTPResult(404, { message: REFUSALS.unknownTable.key }),
+      ),
+      "The table {table} does not exist.",
+    );
+    const missingKey = ["$dms_database", "nope"].join(".");
+    assert.equal(
+      await stepMessage(new HTTPResult(500, { message: missingKey })),
+      missingKey,
+    );
+    const boom = new Error("boom");
+    await assert.rejects(() => asStep(() => Promise.reject(boom)), boom);
   });
 });

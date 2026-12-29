@@ -13,7 +13,7 @@ import { isJsonValue, type JsonValue } from "../../types/json";
 import { isRecord, isString } from "../../utils/guards";
 
 /** The root of the checkout the test build runs from. */
-export const REPOSITORY = resolve(__dirname, "..", "..", "..");
+const REPOSITORY = resolve(__dirname, "..", "..", "..");
 
 /** What `npm pack` would publish: the paths in the tarball and its manifest. */
 export interface PackedModule {

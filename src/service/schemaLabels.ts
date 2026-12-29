@@ -34,8 +34,6 @@ export function resolveSchemaLabel(
     if (exact) return { text: exact.label, color: exact.color };
 
     for (const [pattern, override] of Object.entries(overrides)) {
-      if (pattern === id) continue;
-      if (!pattern.includes("*")) continue;
       if (patternToRegex(pattern).test(id)) {
         return { text: override.label, color: override.color };
       }

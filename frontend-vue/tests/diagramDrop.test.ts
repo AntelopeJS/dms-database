@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { nextTick, toRaw, watch } from 'vue'
+import DiagramStubNode from '../app/components/DiagramStubNode.vue'
 import SchemaDiagram from '../app/components/SchemaDiagram.vue'
 import {
 	connectionsBackend,
@@ -257,5 +258,19 @@ describe('dropping on the diagram', () => {
 		expect(await diagram.redrawnByDrop(ORDERS, 40)).toEqual(
 			[CUSTOMERS, ORDERS, 'shop::log_2'].sort(),
 		)
+	})
+
+	it('renders stub nodes with their target handles and class', async () => {
+		const page = browserMount(DiagramStubNode, () => ({}), {
+			data: {
+				targetSchema: 'billing',
+				targetTable: 'invoices',
+				onOpenSchema: () => undefined,
+			},
+		})
+		await page.shown
+		expect(page.text()).toContain('diagram-stub-node')
+		expect(page.text()).toContain('stub::left::target')
+		expect(page.text()).toContain('stub::right::target')
 	})
 })

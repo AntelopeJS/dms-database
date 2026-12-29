@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type HTTPResult, IsHTTPResult } from "@antelopejs/interface-api";
+import { isJsonObject, type JsonObject } from "../types/json";
 import { isRecord, isString } from "../utils/guards";
 
 /** The dashboard's English locale, shipped in the package beside `dist`. */
@@ -21,55 +22,34 @@ function englishSentence(key: string): string | undefined {
   return isString(node) ? node : undefined;
 }
 
-/** A refusal's body: its message and the values its sentence names. */
-interface RefusalBody {
-  readonly message: string;
-  readonly params: ReadonlyMap<string, string>;
-}
-
-function parseRefusalBody(body: string): RefusalBody | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    return undefined;
-  }
-  if (isString(parsed)) return { message: parsed, params: new Map() };
-  if (!isRecord(parsed) || !isString(parsed.message)) return undefined;
-  const params = isRecord(parsed.params) ? parsed.params : {};
-  return {
-    message: parsed.message,
-    params: new Map(
-      Object.entries(params).flatMap(([name, value]) =>
-        isString(value) ? [[name, value]] : [],
-      ),
-    ),
-  };
-}
-
 /**
  * A refusal's message as a run shows it: a `$dms_database.` translation key
  * becomes its English sentence, with each `{param}` filled from the
  * refusal's params; any other message stays as is.
  */
-function readable(
-  message: string,
-  params: ReadonlyMap<string, string>,
-): string {
+function readable(message: string, params: JsonObject): string {
   if (!message.startsWith("$dms_database.")) return message;
   const sentence = englishSentence(message);
   if (sentence === undefined) return message;
-  return sentence.replaceAll(
-    /\{(\w+)\}/g,
-    (placeholder, name: string) => params.get(name) ?? placeholder,
-  );
+  return sentence.replaceAll(/\{(\w+)\}/g, (placeholder, name: string) => {
+    const value = Object.hasOwn(params, name) ? params[name] : undefined;
+    return isString(value) ? value : placeholder;
+  });
 }
 
 function refusalMessage(refusal: HTTPResult): string {
   const body = refusal.getBody();
-  const parsed = parseRefusalBody(body);
-  if (parsed) return readable(parsed.message, parsed.params);
-  return body || `Refused with status ${refusal.getStatus()}`;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return body;
+  }
+  if (!isRecord(parsed) || !isString(parsed.message)) return body;
+  return readable(
+    parsed.message,
+    isJsonObject(parsed.params) ? parsed.params : {},
+  );
 }
 
 /**

@@ -21,20 +21,6 @@ export interface DiagramState {
 	notes: NoteDraft[]
 }
 
-type OperationOf<K extends DiagramOperation['kind']> = Extract<
-	DiagramOperation,
-	{ kind: K }
->
-type Apply<K extends DiagramOperation['kind']> = (
-	state: DiagramState,
-	op: OperationOf<K>,
-) => void
-interface Handlers<K extends DiagramOperation['kind']> {
-	forward: Apply<K>
-	reverse: Apply<K>
-}
-type OperationHandlers = { [K in DiagramOperation['kind']]: Handlers<K> }
-
 /** Moves and text edits made in quick succession are one step. */
 const SQUASH_WINDOW_MS = 600
 
@@ -70,43 +56,29 @@ function removeNote(state: DiagramState, noteId: string) {
 	if (index >= 0) state.notes.splice(index, 1)
 }
 
-const HANDLERS: OperationHandlers = {
-	tableMove: {
-		forward: (state, op) => {
-			state.positions = { ...state.positions, [op.tableName]: { ...op.to } }
-		},
-		reverse: (state, op) => {
-			state.positions = { ...state.positions, [op.tableName]: { ...op.from } }
-		},
-	},
-	noteMove: {
-		forward: (state, op) => moveNote(state, op.noteId, op.to),
-		reverse: (state, op) => moveNote(state, op.noteId, op.from),
-	},
-	noteText: {
-		forward: (state, op) => setNoteText(state, op.noteId, op.to),
-		reverse: (state, op) => setNoteText(state, op.noteId, op.from),
-	},
-	noteCreate: {
-		forward: (state, op) => addNote(state, op.snapshot),
-		reverse: (state, op) => removeNote(state, op.snapshot.id),
-	},
-	noteDelete: {
-		forward: (state, op) => removeNote(state, op.snapshot.id),
-		reverse: (state, op) => addNote(state, op.snapshot),
-	},
-	layout: {
-		forward: (state, op) => (state.positions = clonePositions(op.to)),
-		reverse: (state, op) => (state.positions = clonePositions(op.from)),
-	},
-}
-
-function run<K extends DiagramOperation['kind']>(
-	state: DiagramState,
-	op: OperationOf<K>,
-	direction: keyof Handlers<K>,
-) {
-	HANDLERS[op.kind][direction](state, op)
+function apply(state: DiagramState, op: DiagramOperation, forward: boolean) {
+	switch (op.kind) {
+		case 'tableMove':
+			state.positions = {
+				...state.positions,
+				[op.tableName]: { ...(forward ? op.to : op.from) },
+			}
+			return
+		case 'noteMove':
+			moveNote(state, op.noteId, forward ? op.to : op.from)
+			return
+		case 'noteText':
+			setNoteText(state, op.noteId, forward ? op.to : op.from)
+			return
+		case 'noteCreate':
+		case 'noteDelete':
+			if ((op.kind === 'noteCreate') === forward) addNote(state, op.snapshot)
+			else removeNote(state, op.snapshot.id)
+			return
+		case 'layout':
+			state.positions = clonePositions(forward ? op.to : op.from)
+			return
+	}
 }
 
 /** Folds `next` into `head` when both edit the same thing in a burst. */
@@ -176,14 +148,14 @@ export class DiagramHistory {
 		const op = this.operations[this.cursor - 1]
 		if (!op) return false
 		this.cursor -= 1
-		run(state, op, 'reverse')
+		apply(state, op, false)
 		return true
 	}
 
 	redo(state: DiagramState): boolean {
 		const op = this.operations[this.cursor]
 		if (!op) return false
-		run(state, op, 'forward')
+		apply(state, op, true)
 		this.cursor += 1
 		return true
 	}

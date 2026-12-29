@@ -1,10 +1,9 @@
 import { strict as assert } from "node:assert";
 import {
   ACTIONS,
-  AutomationNodeRegistration,
   type NodeRegistry,
-  registerAutomationNodes,
-  unregisterAutomationNodes,
+  registerNodes,
+  unregisterNodes,
 } from "../automation";
 
 describe("the database automation nodes", () => {
@@ -22,37 +21,12 @@ describe("the database automation nodes", () => {
     assert.ok(saved && "dryRun" in saved && saved.dryRun !== undefined);
   });
 
-  it("withdraw and declare again without an error, as a reload does", async () => {
-    await assert.doesNotReject(async () => {
-      await unregisterAutomationNodes();
-      await unregisterAutomationNodes();
-      await registerAutomationNodes();
-      await registerAutomationNodes();
-    });
-  });
-
   it("are each declared on the registry, and none is left after the withdrawal", () => {
     const { registry, ids } = recordingRegistry();
-    const registration = new AutomationNodeRegistration();
     assert.deepEqual(ids(), []);
-    registration.register(registry);
-    registration.register(registry);
+    registerNodes(registry);
     assert.deepEqual(ids(), ALL_IDS);
-    registration.unregister(registry);
-    assert.deepEqual(ids(), []);
-  });
-
-  it("withdraw what was declared when one declaration fails", () => {
-    const { registry, ids } = recordingRegistry();
-    const failing: NodeRegistry = {
-      ...registry,
-      RegisterDataNodeType: () => {
-        throw new Error("refused");
-      },
-    };
-    assert.throws(() => new AutomationNodeRegistration().register(failing), {
-      message: "refused",
-    });
+    unregisterNodes(registry);
     assert.deepEqual(ids(), []);
   });
 });

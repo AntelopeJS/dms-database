@@ -6,7 +6,6 @@ import {
 import { useDatabaseConnections } from '../build/composables/useDatabaseConnections'
 import { provideReadOnlyReason } from '../build/data/readOnlyReason'
 import { useDatabaseSchemas } from '../build/composables/useDatabaseSchemas'
-import { formatDatabaseRelativeTime } from '../build/utils/relativeTime'
 import { useStagedEdits } from '../build/data/stagedEdits'
 import DataBrowserAccessBar from '../build/components/DataBrowserAccessBar.vue'
 import DataBrowserSidebar from './DataBrowserSidebar.vue'
@@ -54,6 +53,8 @@ const activeTableSummary = computed(() =>
 function instanceLabel(instance: string): string {
 	return instanceBadge(instance, t('dms_database.data.scope.all')) ?? ''
 }
+
+const openedAgo = (iso: string) => formatRelativeDistance(iso, locale.value)
 
 await connectionsRead
 </script>
@@ -109,7 +110,7 @@ await connectionsRead
 									{{ instanceLabel(entry.instance) }}
 								</span>
 								<span class="text-dimmed ml-auto font-sans text-xs">
-									{{ formatDatabaseRelativeTime(entry.openedAt, locale) }}
+									{{ openedAgo(entry.openedAt) }}
 								</span>
 							</DmsRowButton>
 						</div>

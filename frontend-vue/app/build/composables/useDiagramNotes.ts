@@ -15,7 +15,6 @@ import { findTableIn, type SchemaSummary } from './useDatabaseSchemas'
 
 const NOTE_WIDTH = 220
 const NOTE_HEIGHT = 140
-const CANVAS_ROOT = '.dms-flow-canvas'
 
 /** What the notes read and write of the diagram page. */
 interface NotesContext {
@@ -29,6 +28,7 @@ interface NotesContext {
 	editNoteId: Ref<string | null>
 	record: (op: DiagramOperation) => void
 	render: () => void
+	restoreCanvasFocus: () => void
 }
 
 /** The notes of the diagram: added, written, moved, deleted, with undo. */
@@ -43,6 +43,7 @@ export function useDiagramNotes({
 	editNoteId,
 	record,
 	render,
+	restoreCanvasFocus,
 }: NotesContext) {
 	function takenRects(): Rect[] {
 		const tables = (canvas.value?.nodes ?? []).flatMap(
@@ -118,12 +119,6 @@ export function useDiagramNotes({
 		render()
 	}
 
-	function returnFocusToCanvas() {
-		canvasWrapper.value
-			?.querySelector<HTMLElement>(CANVAS_ROOT)
-			?.focus({ preventScroll: true })
-	}
-
 	function deleteNote(noteId: string) {
 		const note = state.notes.find((n) => n.id === noteId)
 		if (!note) return
@@ -131,7 +126,7 @@ export function useDiagramNotes({
 		if (editNoteId.value === noteId) editNoteId.value = null
 		record({ kind: 'noteDelete', snapshot: { ...note } })
 		render()
-		returnFocusToCanvas()
+		restoreCanvasFocus()
 	}
 
 	function onDeleteNodes(ids: string[]) {

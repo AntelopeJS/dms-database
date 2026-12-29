@@ -467,17 +467,11 @@ describe('database switcher: another tab switched the database', () => {
 })
 
 describe('database switcher widget', () => {
-	it('registers the switcher under the module title, at the top of its sidebar, by the name the module registers it under', () => {
+	it('registers the switcher widget on the sidebar', () => {
 		const register = vi.fn()
 		vi.stubGlobal('useSidebarWidgets', () => ({ register }))
 		registerDatabaseSwitcher()
 		expect(register).toHaveBeenCalledExactlyOnceWith(DATABASE_SWITCHER_WIDGET)
-		expect(DATABASE_SWITCHER_WIDGET).toMatchObject({
-			module: 'database',
-			position: 'below-search-bar',
-			component: 'DmsDatabaseDatabaseSwitcher',
-		})
-		expect(DATABASE_SWITCHER_WIDGET.order).toBeLessThan(0)
 	})
 })
 

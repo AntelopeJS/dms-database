@@ -518,21 +518,19 @@ await Promise.all([schemasRead, store.libraryRead])
 						label-for="dms-database-save-query-name"
 						required
 					>
-						<div class="grid min-w-0 gap-1.5">
-							<UFormField name="name" :error="nameError ?? false">
-								<DmsInputText
-									id="dms-database-save-query-name"
-									v-model="saveName"
-									autofocus
-									class="w-full"
-									:placeholder="t('dms_database.query.save.name_placeholder')"
-									@blur="nameTouched = true"
-								/>
-								<template v-if="nameError" #error="{ error }">
-									<DmsFormErrorText :error />
-								</template>
-							</UFormField>
-						</div>
+						<UFormField name="name" class="min-w-0" :error="nameError ?? false">
+							<DmsInputText
+								id="dms-database-save-query-name"
+								v-model="saveName"
+								autofocus
+								class="w-full"
+								:placeholder="t('dms_database.query.save.name_placeholder')"
+								@blur="nameTouched = true"
+							/>
+							<template v-if="nameError" #error="{ error }">
+								<DmsFormErrorText :error />
+							</template>
+						</UFormField>
 					</DmsFieldRow>
 					<DmsFieldRow
 						v-bind="SAVE_ROW"

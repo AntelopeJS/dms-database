@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { labelInitials } from '#dms-ui/app/entries/utils/initials'
 import {
 	groupByDay,
 	HISTORY_KEPT,
@@ -132,15 +133,6 @@ function savedMeta(query: SavedQuery): string {
 		new Date(query.updatedAt ?? query.createdAt),
 	)
 	return query.ownerName ? `${query.ownerName} · ${date}` : date
-}
-
-function initials(name?: string): string {
-	return (name ?? '?')
-		.split(/\s+/)
-		.map((part) => part[0] ?? '')
-		.join('')
-		.slice(0, 2)
-		.toUpperCase()
 }
 </script>
 
@@ -279,7 +271,7 @@ function initials(name?: string): string {
 					<span class="text-dimmed text-2xs flex items-center gap-1.5">
 						<UAvatar
 							v-if="tab === 'team'"
-							:text="initials(query.ownerName)"
+							:text="labelInitials(query.ownerName ?? '?')"
 							size="3xs"
 						/>
 						{{ savedMeta(query) }}

@@ -12,7 +12,10 @@ import {
 	type QueryInputProblem,
 	type QueryTextValue,
 } from '../app/build/query/interpreter'
-import { encodeStaged } from '../app/build/utils/stagedSerialization'
+import {
+	containsMutations,
+	encodeStaged,
+} from '../app/build/utils/stagedSerialization'
 import { isObject, isRecord } from '../app/build/utils/values'
 import { queryText } from './fixtures/queryTexts'
 
@@ -193,6 +196,24 @@ describe('the query language', () => {
 				'withTimezone',
 			]),
 		)
+	})
+})
+
+describe('staged serialization', () => {
+	it('encodes staged queries and detects top-level and nested mutations', () => {
+		expect(containsMutations(orders.count())).toBe(false)
+		expect(containsMutations(orders.insert({ total: 1 }))).toBe(true)
+		expect(containsMutations(orders.get('a').update({ total: 2 }))).toBe(true)
+		expect(containsMutations(orders.get('a').replace({ total: 2 }))).toBe(true)
+		expect(containsMutations(orders.get('a').delete())).toBe(true)
+		expect(
+			containsMutations(ValueProxy.constant(orders.get('a').delete())),
+		).toBe(true)
+		expect(containsMutations({ plain: true })).toBe(false)
+		expect(encodeStaged(CROSS_INSTANCE)).toBe('__CROSS_INSTANCE__')
+		expect(encodeStaged({ a: [1, 'x', true, null] })).toEqual({
+			a: [1, 'x', true, null],
+		})
 	})
 })
 

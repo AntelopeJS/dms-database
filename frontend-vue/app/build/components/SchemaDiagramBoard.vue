@@ -140,6 +140,7 @@ const {
 	editNoteId,
 	record,
 	render,
+	restoreCanvasFocus,
 })
 const { onNodeDragStart, onNodeDragStop } = useDiagramDrag({
 	state,
@@ -384,28 +385,23 @@ const canRedo = computed(
  */
 function restoreCanvasFocus() {
 	void nextTick(() => {
-		if (!canvasOwnsKey(document.activeElement, canvasWrapper.value)) return
+		const doc = globalThis.document
+		if (!doc || !canvasOwnsKey(doc.activeElement, canvasWrapper.value)) return
 		canvasWrapper.value
 			?.querySelector<HTMLElement>('.dms-flow-canvas')
 			?.focus({ preventScroll: true })
 	})
 }
 
-function undo() {
-	if (!canUndo.value || !history.undo(state)) return
+function stepHistory(apply: () => boolean) {
+	if (!apply()) return
 	historyRevision.value++
 	render()
 	scheduleSave()
 	restoreCanvasFocus()
 }
-
-function redo() {
-	if (!canRedo.value || !history.redo(state)) return
-	historyRevision.value++
-	render()
-	scheduleSave()
-	restoreCanvasFocus()
-}
+const undo = () => canUndo.value && stepHistory(() => history.undo(state))
+const redo = () => canRedo.value && stepHistory(() => history.redo(state))
 
 const movedCount = computed(() => {
 	if (!preview.value || !schema.value) return 0
@@ -683,6 +679,10 @@ const isLarge = computed(
 	syntax: '<number>';
 	inherits: true;
 	initial-value: 1;
+}
+.diagram-board :deep(.vue-flow__handle) {
+	opacity: 0;
+	pointer-events: none;
 }
 .diagram-board :deep(.vue-flow__edges) {
 	transition: --diagram-arrow-fade 150ms;

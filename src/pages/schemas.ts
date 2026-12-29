@@ -8,7 +8,7 @@ import {
 } from "@antelopejs/interface-dms/base/table-view";
 import { PageController, RegisterPage } from "@antelopejs/interface-dms/page";
 import { DATABASE_MODULE_ID, DATABASE_PATHS, exploreSection } from "../module";
-import { addSchemaFilters } from "../service/schemaFilters";
+import { SCHEMA_QUERY_FILTERS } from "../service/schemaFilters";
 
 /** The row placeholders the table view fills in a page target. */
 const TABLE_QUERY = "schema={{row.schema}}&table={{row.name}}";
@@ -27,6 +27,7 @@ const tables = TableView.fromSource({
   rowIdKey: "id",
   labelKey: "name",
   capabilities: { search: false, filter: true },
+  queryParamFilters: SCHEMA_QUERY_FILTERS,
   defaultSort: { field: "elementCount", desc: true },
   pageSize: 50,
   /**
@@ -155,7 +156,7 @@ const tables = TableView.fromSource({
   description: "$dms_database.schemas.table_meta_description",
 });
 
-addSchemaFilters(tables);
+tables.mergeOptions({ searchable: false });
 
 @RegisterPage()
 export class DatabaseSchemasPage extends PageController(

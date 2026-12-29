@@ -9,7 +9,9 @@ import {
 	type BackendAnswer,
 	type BackendRead,
 	type BrowserMount,
+	type MountValue,
 } from './fixtures/serverRender'
+import QueryBuilderPanel from '../app/components/QueryBuilderPanel.vue'
 import QueryConsole from '../app/components/QueryConsole.vue'
 import QueryLibrary from '../app/components/QueryLibrary.vue'
 
@@ -252,4 +254,84 @@ describe('the query library', () => {
 			expect(opened).toHaveBeenCalledOnce()
 		},
 	)
+
+	it('renders owner initials and fallback on the team tab', async () => {
+		const page = browserMount(QueryLibrary, library, {
+			history: [],
+			saved: [],
+			team: [
+				{
+					...REMOVED_SCHEMA_QUERY,
+					id: 't1',
+					shared: true,
+					ownerName: 'Ada Lovelace',
+				},
+				{
+					...REMOVED_SCHEMA_QUERY,
+					id: 't2',
+					shared: true,
+					name: 'Unnamed owner',
+				},
+			],
+			activeSavedId: null,
+			activeHistoryId: null,
+			loading: false,
+		})
+		await page.shown
+		const tabs = page.find((props) => propText(props.items).includes('"team"'))
+		callHandler(tabs, 'onUpdate:modelValue', 'team')
+		await vi.waitFor(() => expect(page.text()).toContain('Unnamed owner'))
+		expect(
+			page.find((props) => props.size === '3xs' && props.text === 'AL'),
+		).toBeDefined()
+		expect(
+			page.find((props) => props.size === '3xs' && props.text === '?'),
+		).toBeDefined()
+	})
+})
+
+describe('query builder panel', () => {
+	it('formats the query text and emits update:modelValue', async () => {
+		const updated: string[] = []
+		const page = browserMount(QueryBuilderPanel, library, {
+			modelValue: '\n  schemas.shop.instance()  \n  .table("orders")  \n',
+			'onUpdate:modelValue': (value: MountValue) =>
+				updated.push(propText(value)),
+		})
+		await page.shown
+		const formatButton = page.find((props) => props.icon === 'i-ph-magic-wand')
+		expect(formatButton?.disabled).toBe(false)
+		callHandler(formatButton, 'onClick')
+		expect(updated).toEqual(['  schemas.shop.instance()\n  .table("orders")'])
+
+		const empty = browserMount(QueryBuilderPanel, library, {
+			modelValue: '   ',
+		})
+		await empty.shown
+		expect(
+			empty.find((props) => props.icon === 'i-ph-magic-wand')?.disabled,
+		).toBe(true)
+	})
+})
+
+describe('save query dialog', () => {
+	it('renders the name field inside the save dialog', async () => {
+		const page = browserMount(
+			QueryConsole,
+			library,
+			{},
+			{ components: { UModal: Dialog } },
+		)
+		await showSaved(page)
+		callHandler(savedRow(page), 'onClick')
+		const save = () =>
+			page.find((props) => props.icon === 'i-ph-floppy-disk' && !props.disabled)
+		await vi.waitFor(() => expect(save()).toBeDefined())
+		callHandler(save(), 'onClick')
+		await vi.waitFor(() =>
+			expect(
+				page.find((props) => props.id === 'dms-database-save-query-name'),
+			).toBeDefined(),
+		)
+	})
 })

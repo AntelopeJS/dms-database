@@ -25,10 +25,3 @@ defineProps<{ data: StubNodeData }>()
 		<span>{{ data.targetSchema }}.{{ data.targetTable }}</span>
 	</UButton>
 </template>
-
-<style scoped>
-.diagram-stub-node :deep(.vue-flow__handle) {
-	opacity: 0;
-	pointer-events: none;
-}
-</style>

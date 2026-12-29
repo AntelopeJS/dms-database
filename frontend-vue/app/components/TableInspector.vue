@@ -12,7 +12,6 @@ let lastTab: InspectorTab = 'columns'
 
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import { useCopyText } from '../build/composables/useCopyText'
 import {
 	findTableIn,
 	inboundRelationsIn,
@@ -55,7 +54,6 @@ const BROWSE_COUNT = '/api/database/browse/count'
 
 const { t, n } = useI18n()
 const { lacks } = useDatabaseConnections()
-const copyText = useCopyText()
 
 const tab = ref<InspectorTab>(lastTab)
 watch(tab, (value) => {
@@ -280,12 +278,6 @@ const {
 	loadSample,
 	nextSample,
 } = useTableSample({ schemaId, tableName, tableKey, schema, tab, loading })
-
-const copyName = () =>
-	copyText(
-		tableName.value,
-		t('dms_database.inspector.copied', { name: tableName.value }),
-	)
 </script>
 
 <template>
@@ -305,14 +297,9 @@ const copyName = () =>
 				>
 					{{ t('dms_database.inspector.instances', instanceCount) }}
 				</UBadge>
-				<UButton
-					icon="i-ph-copy"
-					color="neutral"
-					variant="ghost"
-					size="xs"
+				<DmsCopyButton
+					:value="tableName"
 					:aria-label="t('dms_database.inspector.copy_name')"
-					:title="t('dms_database.inspector.copy_name')"
-					@click="copyName"
 				/>
 			</div>
 			<h3

@@ -165,6 +165,8 @@ vi.stubGlobal('useRegionalFormat', () => ({
 }))
 vi.stubGlobal('regionalDayKey', regional.regionalDayKey)
 vi.stubGlobal('regionalDayNumber', regional.regionalDayNumber)
+const { formatRelativeDistance } = await import('#dms-core/app/utils/formatter')
+vi.stubGlobal('formatRelativeDistance', formatRelativeDistance)
 vi.stubGlobal('useToast', () => ({ add: () => ({ id: 'toast' }) }))
 /** The sidebar entries the mounted components locked, as the layer's `useMenuLocks` keeps them. */
 export const menuLocks = vue.ref<{ fullId: string; reason: string }[]>([])
@@ -240,6 +242,7 @@ const UI_COMPONENTS = [
 	'DmsChartBlock',
 	'DmsCodeSnippet',
 	'DmsContainerFooter',
+	'DmsCopyButton',
 	'DmsEmptyState',
 	'DmsEyebrowLabel',
 	'DmsFieldRow',
@@ -264,6 +267,7 @@ const UI_COMPONENTS = [
 	'UInput',
 	'UKbd',
 	'UModal',
+	'UPagination',
 	'UPopover',
 	'UProgress',
 	'USelect',

@@ -4,14 +4,7 @@ import {
 } from "@antelopejs/interface-database";
 import { CROSS_INSTANCE_SENTINEL } from "../types/constants";
 import type { StoredCell } from "../types/stored";
-import {
-  isBigInt,
-  isBoolean,
-  isFunction,
-  isNumber,
-  isString,
-  isSymbol,
-} from "./guards";
+import { isBigInt, isBoolean, isNumber, isString } from "./guards";
 
 const FILTER_MODE_IS = "is";
 
@@ -64,26 +57,20 @@ export function decodeInstanceFilter(
 
 /**
  * A stored cell as text, for a row edit to compare with the text a client
- * sends. Cells hold arbitrary JSON. `String()` on an object yields
- * "[object Object]", which makes every object cell compare as equal; the JSON
- * form keeps the content. A bigint, a symbol or a function, which JSON does
- * not encode, reads as its own `toString()`. An object JSON cannot encode (a
- * cycle, a nested bigint, a `toJSON` that throws or gives nothing) reads as
- * empty, as does a function whose `toString` throws: an edit request has no
- * catch of its own, so such a cell is not answered with a 500.
+ * sends. Cells hold arbitrary JSON; `String()` on an object yields
+ * "[object Object]", so structured values are compared through JSON. An object
+ * JSON cannot encode (a cycle, a nested bigint, a throwing `toJSON`) reads as
+ * empty so an edit request never answers 500.
  */
 export function cellToText(value: StoredCell): string {
   if (value === null || value === undefined) return "";
   if (isString(value)) return value;
-  if (isNumber(value) || isBoolean(value)) return value.toString();
+  if (isNumber(value) || isBoolean(value) || isBigInt(value)) {
+    return value.toString();
+  }
   try {
-    const json = JSON.stringify(value);
-    if (json !== undefined) return json;
-  } catch {}
-  try {
-    if (isBigInt(value) || isSymbol(value) || isFunction(value)) {
-      return value.toString();
-    }
-  } catch {}
-  return "";
+    return JSON.stringify(value) ?? "";
+  } catch {
+    return "";
+  }
 }

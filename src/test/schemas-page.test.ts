@@ -1,14 +1,18 @@
 import { strict as assert } from "node:assert";
 import { mock } from "node:test";
-import { Schema } from "@antelopejs/interface-database";
+import { CROSS_INSTANCE, Schema } from "@antelopejs/interface-database";
 import {
   RegisterSchema,
   RegisterTable,
   Table,
 } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
+import { DatabaseSchemasPage } from "../pages/schemas";
 import { DatabaseTablesController } from "../routes/tables";
-import { decodeInstanceParam } from "../service/schemaFilters";
+import {
+  decodeInstanceParam,
+  readSchemaFilters,
+} from "../service/schemaFilters";
 import { SEED_HOOK_TIMEOUT_MS } from "./helpers/timeouts";
 import { readsOf } from "./ownDatabase";
 
@@ -88,13 +92,45 @@ describe("[integration] Schemas page", () => {
 
 describe("Schemas filter bar parameters", () => {
   it("reads the default instance, every instance and named ones", () => {
-    assert.deepEqual(decodeInstanceParam(undefined), { kind: "default" });
-    assert.deepEqual(decodeInstanceParam(""), { kind: "default" });
-    assert.deepEqual(decodeInstanceParam("all"), { kind: "all" });
-    assert.deepEqual(decodeInstanceParam("default"), {
-      kind: "named",
-      id: "default",
+    assert.equal(decodeInstanceParam(undefined), undefined);
+    assert.equal(decodeInstanceParam(""), undefined);
+    assert.equal(decodeInstanceParam("all"), CROSS_INSTANCE);
+    assert.equal(decodeInstanceParam("default"), "default");
+    assert.equal(decodeInstanceParam("eu"), "eu");
+  });
+
+  it("reads filter bar parameters from is: query values", () => {
+    assert.deepEqual(
+      readSchemaFilters({
+        scope: "is:shop",
+        instance: "is:eu",
+        q: "is: orders ",
+        has: "is:relations,empty",
+      }),
+      {
+        scope: "shop",
+        instance: "eu",
+        q: "orders",
+        has: ["relations", "empty"],
+      },
+    );
+    assert.deepEqual(readSchemaFilters({ instance: "is:all", scope: "is:" }), {
+      scope: undefined,
+      instance: CROSS_INSTANCE,
+      q: undefined,
+      has: [],
     });
-    assert.deepEqual(decodeInstanceParam("eu"), { kind: "named", id: "eu" });
+  });
+
+  it("configures the Schemas table view with hidden query param filters and no built-in search", () => {
+    const serialized = DatabaseSchemasPage.tables.serializeSync();
+    assert.ok(serialized.options);
+    assert.equal(serialized.options.searchable, false);
+    assert.deepEqual(serialized.options.queryParamFilters, {
+      scope: { field: "scope" },
+      instance: { field: "instance" },
+      q: { field: "q" },
+      has: { field: "has" },
+    });
   });
 });
