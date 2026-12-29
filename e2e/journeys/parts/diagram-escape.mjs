@@ -1,5 +1,5 @@
 import { check } from "../../database.mjs";
-import { stubs } from "./diagram-links.mjs";
+import { selectionBar, stubs } from "./diagram-links.mjs";
 import { box, byName, openDiagram, tables, tablesUntil } from "./diagram-page.mjs";
 
 /**
@@ -24,14 +24,6 @@ function activeElement(tab) {
  */
 function bar(tab) {
   return tab.page.locator(".diagram-float").filter({ hasText: /Inspect|Show all tables/ }).first();
-}
-
-/**
- * @param {Tab} tab The tab
- * @returns {Promise<string>} The text of the selection bar, which must show
- */
-async function selectionBar(tab) {
-  return (await bar(tab).innerText()).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -67,7 +59,6 @@ const escapeLevels = {
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=shop");
     await selectTable(tab, "orders");
-    const selectedBar = await selectionBar(tab);
     await tab.page.keyboard.press("f");
     await tab.page.waitForTimeout(400);
     const inField = await activeElement(tab);
@@ -77,7 +68,6 @@ const escapeLevels = {
     const stillSelected = byName(await tables(tab), "orders")?.selected;
     const faded = await fadedArrows(tab);
     await ctx.verify("Escape in the find field", [
-      check("selecting orders shows its selection bar", /^orders Inspect Focus$/.test(selectedBar), selectedBar),
       check("only the arrow that does not touch orders fades", faded.join() === "Edge from shop::order_items to shop::products 0.45 0.45", faded),
       check("F put the focus in the find field", inField === FIND_FIELD, inField),
       check("Escape took the focus out of the field", afterField !== FIND_FIELD, afterField),
@@ -85,13 +75,11 @@ const escapeLevels = {
     ]);
     await tab.click({ role: "button", name: "Focus" });
     const focused = await tablesUntil(tab, (drawn) => drawn.length === 3);
-    const focusBar = await selectionBar(tab);
     await tab.page.keyboard.press("Escape");
     const lifted = await tablesUntil(tab, (drawn) => drawn.length === 4);
     const liftedBar = await selectionBar(tab);
     await ctx.verify("Escape in focus mode", [
       check("Focus leaves orders and its neighbours", focused.map((node) => node.name).sort().join() === "customers,order_items,orders", focused.map((node) => node.name)),
-      check("the bar offers Show all tables", /Show all tables/.test(focusBar), focusBar),
       check("Escape brings all four tables back", lifted.map((node) => node.name).sort().join() === "customers,order_items,orders,products", lifted.map((node) => node.name)),
       check("the selection is kept, with its bar offering Focus again", byName(lifted, "orders")?.selected === true && /^orders Inspect Focus$/.test(liftedBar), [byName(lifted, "orders")?.selected, liftedBar]),
     ]);

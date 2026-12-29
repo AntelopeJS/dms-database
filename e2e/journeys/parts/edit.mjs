@@ -1,5 +1,5 @@
 import { isRow } from "../../database.mjs";
-import { browse, columnNames, settle } from "./browse.mjs";
+import { browse, columnNames, openTable, settle } from "./browse.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -7,6 +7,27 @@ import { browse, columnNames, settle } from "./browse.mjs";
  * @typedef {import("../../database.mjs").Row} Row
  * @typedef {import("@playwright/test").Locator} Locator
  */
+
+/**
+ * @param {Ctx} ctx The journey
+ * @param {string} table A table of the shop
+ * @param {string} [instance] The instance
+ * @returns {Promise<Tab>} A signed-in tab on the table
+ */
+export async function shopTab(ctx, table, instance) {
+  const tab = await ctx.tab();
+  await tab.signIn("admin");
+  await openTable(tab, "shop", table, instance);
+  return tab;
+}
+
+/**
+ * @param {Tab} tab The tab
+ * @returns {Promise<string>} The text of the open dialog on one line, empty when none is open
+ */
+export async function dialogText(tab) {
+  return (await tab.page.getByRole("dialog").innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+}
 
 /**
  * The grid cell of a row and a column.

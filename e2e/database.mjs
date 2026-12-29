@@ -24,7 +24,7 @@ export function isRow(value) {
  * @param {unknown} value Anything a JSON answer holds
  * @returns {value is string} Whether it is a string
  */
-export function isText(value) {
+function isText(value) {
   return typeof value === "string";
 }
 
@@ -135,7 +135,7 @@ export async function member(ctx, name, permissions, owner = false) {
     as: "anon",
   });
   const userId = text(signup.body, "user", "_id");
-  ctx.addAccount(name, { email, password, userId });
+  ctx.addAccount(name, { email, password });
   await ctx.verify(`${name} is a member`, [check("the signup answers a session", signup.status === 200 && userId !== "", signup.status)], { critical: true });
   return { roleId: text(invite.body, "roleId"), userId };
 }

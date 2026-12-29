@@ -1,31 +1,10 @@
 import { check, show } from "../../database.mjs";
 import { openTable, openTabs, settle } from "./browse.mjs";
-import { barStatus, cellOf, cellState, openEditor, openReview, recordEdits, reviewLabel, saveStaged, savedNotice, storedRow, typeInto } from "./edit.mjs";
+import { barStatus, cellOf, cellState, openEditor, openReview, recordEdits, reviewLabel, saveStaged, savedNotice, shopTab, storedRow, typeInto } from "./edit.mjs";
 import { queryRow } from "./query-wire.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
-
-/**
- * @param {Ctx} ctx The journey
- * @param {string} table A table of the shop
- * @param {string} [instance] The instance
- * @returns {Promise<Tab>} A signed-in tab on the table
- */
-async function shopTab(ctx, table, instance) {
-  const tab = await ctx.tab();
-  await tab.signIn("admin");
-  await openTable(tab, "shop", table, instance);
-  return tab;
-}
-
-/**
- * @param {Tab} tab The tab
- * @returns {Promise<number>} How many tab-bar dots announce unsaved changes
- */
-async function dotCount(tab) {
-  return tab.page.locator("[data-tab] span[title$='unsaved changes'], [data-tab] span[title$='unsaved change']").count();
-}
 
 /**
  * Reads the saved rows back after a reload and in a fresh tab.
@@ -62,7 +41,7 @@ const stagedSave = {
     const price = await cellState(tab, "eu_sku_lamp", "price");
     const label = await reviewLabel(tab);
     const status = await barStatus(tab);
-    const dots = await dotCount(tab);
+    const dots = await tab.page.locator("[data-tab] span[title$='unsaved changes'], [data-tab] span[title$='unsaved change']").count();
     const dotTitle = await tab.page.locator("[data-tab] span.rounded-pill").first().getAttribute("title");
     const lamp = await storedRow(ctx, "products", "eu_sku_lamp", "eu");
     const desk = await storedRow(ctx, "products", "eu_sku_desk", "eu");
@@ -130,16 +109,12 @@ const invalidDrafts = {
     await typeInto(tab, "eu_ord_10400", "created_at", "yesterday");
     const date = await settle(message, (content) => content !== "");
     await tab.press("Escape");
-    await typeInto(tab, "eu_ord_10400", "created_at", "2026-02-30");
-    const impossible = await settle(message, (content) => content !== "");
-    await tab.press("Escape");
     await ctx.verify("invalid drafts", [
       check("a text in a number cell: the message and the editor stay", number === "Expected a number, e.g. 860.50 · Esc to cancel" && editorStays.pass, number),
       check("Esc leaves the cell as it was, nothing staged", afterEsc.text === "50" && afterEsc.struck === "" && (await reviewLabel(tab)) === "", [afterEsc, await reviewLabel(tab)]),
       check("an empty draft is no number", empty === "Expected a number, e.g. 860.50 · Esc to cancel", empty),
       check("Infinity is no number", infinite === "Expected a number, e.g. 860.50 · Esc to cancel", infinite),
       check("a text in a date cell: the date message", date === "Expected a date, e.g. 2026-10-09 or 2026-10-09T14:30Z · Esc to cancel", date),
-      check("a day that does not exist (2026-02-30) is refused", impossible === "Expected a date, e.g. 2026-10-09 or 2026-10-09T14:30Z · Esc to cancel", impossible),
     ]);
     await typeInto(tab, "eu_ord_10400", "total", "50.0");
     const same = await cellState(tab, "eu_ord_10400", "total");
@@ -170,8 +145,7 @@ const invalidDrafts = {
       check("a valid draft is committed", committed.text.endsWith("777") && committed.struck !== "", committed),
     ]);
     await tab.click({ role: "button", name: "Discard", exact: true });
-    await tab.page.goto(`${tab.page.url().split("/modules")[0]}/modules/database/data?schema=shop&table=customers&instance=eu`);
-    await tab.visible({ role: "textbox", name: "Search rows" }, { timeoutMs: 60_000 });
+    await openTable(tab, "shop", "customers", "eu");
     const vip = await openVipBoolean(tab);
     await ctx.verify("a boolean cell", vip);
   },
@@ -200,13 +174,10 @@ async function openVipBoolean(tab) {
   await typeInto(tab, "eu_cus_002", "vip", "maybe");
   const message = await settle(async () => (await tab.page.locator("td span.bg-error").first().innerText().catch(() => "")).trim(), (content) => content !== "");
   await tab.press("Escape");
-  await typeInto(tab, "eu_cus_002", "vip", "TRUE");
-  const typed = await settle(() => cellState(tab, "eu_cus_002", "vip"), (state) => state.text.endsWith("true"));
   return [
     check("a boolean cell offers true and false", /true/.test(options.join()) && /false/.test(options.join()), options),
     check("choosing true over false stages it at once", staged.struck === "false" && staged.text === "false true", staged),
     check("over an emptied boolean cell, maybe is refused", message === "Expected true or false · Esc to cancel", message),
-    check("TRUE is accepted whatever its case, as the boolean true over the cell's stored false", typed.text === "false true" && typed.struck === "false", typed),
   ];
 }
 

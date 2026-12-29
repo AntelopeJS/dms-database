@@ -1,4 +1,5 @@
 import { check } from "../../database.mjs";
+import { settle } from "./browse.mjs";
 import { listUntil, openSchemas, params, paramsUntil } from "./schema-page.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
@@ -62,13 +63,7 @@ export async function facts(tab) {
  * @returns {Promise<string>} The position text then
  */
 export async function titledUntil(tab, name) {
-  const deadline = Date.now() + WAIT_MS;
-  let seen = await facts(tab);
-  while (seen.title !== name && Date.now() < deadline) {
-    await tab.page.waitForTimeout(250);
-    seen = await facts(tab);
-  }
-  return seen.position;
+  return (await settle(() => facts(tab), (seen) => seen.title === name, WAIT_MS)).position;
 }
 
 /**
@@ -76,14 +71,8 @@ export async function titledUntil(tab, name) {
  * @param {string} position The position text awaited
  * @returns {Promise<string>} The position read last
  */
-async function positionUntil(tab, position) {
-  const deadline = Date.now() + WAIT_MS;
-  let seen = (await facts(tab)).position;
-  while (seen !== position && Date.now() < deadline) {
-    await tab.page.waitForTimeout(250);
-    seen = (await facts(tab)).position;
-  }
-  return seen;
+function positionUntil(tab, position) {
+  return settle(async () => (await facts(tab)).position, (seen) => seen === position, WAIT_MS);
 }
 
 /** @type {JourneyDef} */

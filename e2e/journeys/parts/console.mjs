@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { setTimeout as pause } from "node:timers/promises";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
@@ -10,14 +11,6 @@ const RUN_WAIT_MS = 30_000;
 const LINK_WAIT_MS = 30_000;
 const LINK_KEYS = ["q", "history", "source", "schema", "table", "instance"];
 const REALTIME = "/api/realtime/";
-
-/**
- * @param {number} milliseconds How long to wait
- * @returns {Promise<void>} Resolves after the delay
- */
-function pause(milliseconds) {
-  return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
 
 /**
  * Opens the Query console as the owner and waits until it is hydrated. The editor is built in the browser when the

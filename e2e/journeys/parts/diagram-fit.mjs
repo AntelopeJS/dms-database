@@ -183,8 +183,6 @@ const focusReturns = {
         check(`H and V work after ${stays}`, afterDecision.afterH && !afterDecision.afterV, afterDecision),
       ]);
     }
-    await tab.page.keyboard.press("Control+z");
-    await tab.page.waitForTimeout(500);
   },
 };
 

@@ -18,7 +18,7 @@ async function chips(tab) {
  * @param {Tab} tab The tab
  * @returns {Promise<string>} The selection bar's text, empty when none shows
  */
-async function selectionBar(tab) {
+export async function selectionBar(tab) {
   return (await tab.page.locator(".diagram-float").filter({ hasText: /Inspect|Show all tables/ }).first().innerText().catch(() => "")).replace(/\s+/g, " ").trim();
 }
 

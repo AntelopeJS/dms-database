@@ -1,23 +1,10 @@
 import { check, show } from "../../database.mjs";
 import { openTable, settle } from "./browse.mjs";
-import { cellOf, cellState, openEditor, openReview, reviewLabel, saveStaged, storedRow, typeInto } from "./edit.mjs";
+import { cellOf, cellState, openEditor, openReview, reviewLabel, saveStaged, shopTab, storedRow, typeInto } from "./edit.mjs";
 import { queryRow } from "./query-wire.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
-
-/**
- * @param {Ctx} ctx The journey
- * @param {string} table A table of the shop
- * @param {string} [instance] The instance
- * @returns {Promise<Tab>} A signed-in tab on the table
- */
-async function shopTab(ctx, table, instance) {
-  const tab = await ctx.tab();
-  await tab.signIn("admin");
-  await openTable(tab, "shop", table, instance);
-  return tab;
-}
 
 /** @type {{ id: string, title: string, entryPoint: string, run: (ctx: Ctx) => Promise<void> }} */
 const nullAndEscape = {
@@ -169,8 +156,7 @@ const jsonEditor = {
       check("null empties the cell: the field is null, not an empty array", desk.tags === null, desk.tags),
       check("the query console reads the same array", show(byQuery?.tags) === '["a","b",3,true,null,{"k":[1]}]', byQuery?.tags),
     ]);
-    await tab.page.goto(`${tab.page.url().split("/modules")[0]}/modules/database/data?schema=shop&table=orders&instance=eu`);
-    await tab.visible({ role: "textbox", name: "Search rows" }, { timeoutMs: 60_000 });
+    await openTable(tab, "shop", "orders", "eu");
     const nested = '{"carrier":"UPS","eta":"2030-01-01","extra":{"n":[1,2,{"deep":true}],"ok":false,"none":null}}';
     await openEditor(tab, "eu_ord_10401", "shipping");
     await fillJson(tab, nested);

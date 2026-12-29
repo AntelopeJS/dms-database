@@ -2,18 +2,15 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { check, db, list, pick, show, text } from "../../database.mjs";
 import { DATA_PAGE, openTable, settle } from "./browse.mjs";
-import { cellState, openReview, reviewLabel, saveStaged, typeInto } from "./edit.mjs";
+import { closeAll, pageText, recentEntries } from "./browse-empty.mjs";
+import { cellState, dialogText, openReview, reviewLabel, saveStaged, typeInto } from "./edit.mjs";
 import {
   accessBar,
   barReads,
-  closeTabs,
-  disabledLink,
-  enabledLink,
   ERP,
+  linkDisabled,
   lockedEntry,
-  pageText,
   pickDatabase,
-  recentEntries,
   setAccess,
   storedCustomer,
   WRITABLE,
@@ -27,14 +24,6 @@ import {
 
 const READ_ONLY = "Access to erp: Read only";
 const READ_WRITE = "Access to erp: Read & write";
-
-/**
- * @param {Tab} tab The tab
- * @returns {Promise<string>} The open dialog's text on one line
- */
-async function dialogText(tab) {
-  return (await tab.page.getByRole("dialog").innerText()).replace(/\s+/g, " ");
-}
 
 /**
  * Turns on the access switch and confirms.
@@ -74,7 +63,7 @@ async function switching(ctx, tab) {
   const menu = await pickDatabase(tab, "Project database", ERP);
   await ctx.verify("the switcher", [
     check("the menu lists the project database and erp with its engine, its Read only access and its External badge", /Project database\s+This project\s+erp\s+External\s+mongodb\s*·\s*Read only/i.test(menu), menu),
-    check("the sidebar entry of the Diagram stays open", (await enabledLink(tab, "Diagram")) && (await tab.page.getByRole("button", { name: /^Diagram ·/ }).count()) === 0, "Diagram"),
+    check("the sidebar entry of the Diagram stays open", (await linkDisabled(tab, "Diagram")) === false && (await tab.page.getByRole("button", { name: /^Diagram ·/ }).count()) === 0, "Diagram"),
     check("the sidebar entry of the Query console is locked with its reason", (await lockedEntry(tab, "Query console")) === true, "Query console"),
   ]);
 }
@@ -107,7 +96,7 @@ async function schemas(ctx, tab) {
   await tab.goto("/modules/database/schemas");
   await tab.visible({ role: "button", name: "Actions for customers" }, { timeoutMs: 60_000 });
   const page = await pageText(tab);
-  const diagramOpen = await enabledLink(tab, "Diagram");
+  const diagramOpen = (await linkDisabled(tab, "Diagram")) === false;
   await tab.click({ role: "button", name: "Actions for customers" });
   const actions = await tab.page.getByRole("menuitem").allInnerTexts();
   await tab.press("Escape");
@@ -136,7 +125,7 @@ async function overview(ctx, tab) {
   await tab.goto("/modules/database/overview");
   const page = await settle(() => pageText(tab), (content) => /Healthy/.test(content) && /customers/.test(content));
   await ctx.verify("the Overview", [
-    check("the Query console link is locked", await disabledLink(tab, "Open query console"), "Open query console"),
+    check("the Query console link is locked", (await linkDisabled(tab, "Open query console")) === true, "Open query console"),
     check("it counts the one table and its three rows", /Tables\s+1\s+in 1 schema/i.test(page) && /Rows\s+3\b/i.test(page), page),
     check("it names no instance on an external database", !/\binstances?\b/i.test(page), page),
   ]);
@@ -226,7 +215,7 @@ async function saveWhileWritable(ctx, tab) {
  */
 async function tabsAndRecents(ctx, tab) {
   await openTable(tab, ERP, "customers");
-  await closeTabs(tab);
+  await closeAll(tab);
   const offered = await settle(() => recentEntries(tab), (entries) => entries.length === 1);
   await pickDatabase(tab, ERP, "Project database");
   await tab.goto(DATA_PAGE);
@@ -239,7 +228,7 @@ async function tabsAndRecents(ctx, tab) {
     check("erp had offered customers", show(offered) === '["erp.customers"]', offered),
   ]);
   await openTable(tab, "demo", "tags");
-  await closeTabs(tab);
+  await closeAll(tab);
   const ownRecent = await settle(() => recentEntries(tab), (entries) => entries.length === 1);
   await pickDatabase(tab, "Project database", ERP);
   await tab.goto(DATA_PAGE);

@@ -24,7 +24,13 @@ export type BackendMode = "production" | "dev";
 export interface Account {
   readonly email: string;
   readonly password: string;
-  readonly userId?: string;
+}
+
+/** What the backend answered: `status` is `null` and `error` set when it did not answer. */
+export interface Answer {
+  readonly status: number | null;
+  readonly body: unknown;
+  readonly error: string | null;
 }
 
 /** The administrator a reset onboarded, and the bearer token its login answered. */
@@ -35,7 +41,6 @@ interface Session {
 
 /** What a test needs before its journey's first step. */
 interface Precondition {
-  readonly onboard: boolean;
   readonly backend: BackendMode;
 }
 
@@ -53,10 +58,10 @@ export interface Stack {
   readonly env: Env;
   /**
    * Kills the backend without a grace period, since nothing reads its database again, points it at a new database
-   * with an empty overlay, starts it, drops the previous database
-   * and, when `onboard`, registers the administrator through `POST /api/onboarding/register` and logs it in.
+   * with an empty overlay, starts it, drops the previous database, registers the administrator through
+   * `POST /api/onboarding/register` and logs it in.
    */
-  reset(precondition: Precondition): Promise<Session | undefined>;
+  reset(precondition: Precondition): Promise<Session>;
   /** Stops and starts the backend on the same database; `env` replaces the overlay, which stays as it is without one. */
   restartBackend(env?: Env): Promise<void>;
   /** Runs `use` on the database the backend reads, through a client of its own that closes after `use`. */
@@ -288,22 +293,37 @@ function inheritedEnv(): NodeJS.ProcessEnv {
   );
 }
 
-async function postJson(
+const REQUEST_TIMEOUT_MS = 30_000;
+
+/** Sends an HTTP JSON request to the backend and parses a JSON body when present. */
+export async function send(
   url: string,
-  body: Readonly<Record<string, string>>,
-): Promise<{ status: number; body: unknown }> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30_000),
-  });
-  const text = await response.text();
+  request: { readonly method: string; readonly body?: unknown },
+  token: string | undefined,
+): Promise<Answer> {
+  const headers = new Headers({ accept: "application/json" });
+  if (request.body !== undefined)
+    headers.set("content-type", "application/json");
+  if (token !== undefined) headers.set("authorization", `Bearer ${token}`);
   try {
-    const parsed: unknown = JSON.parse(text);
-    return { status: response.status, body: parsed };
-  } catch {
-    return { status: response.status, body: text };
+    const response = await fetch(url, {
+      method: request.method,
+      headers,
+      body:
+        request.body === undefined ? undefined : JSON.stringify(request.body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    const text = await response.text();
+    try {
+      const body: unknown = JSON.parse(text);
+      return { status: response.status, body, error: null };
+    } catch {
+      return { status: response.status, body: text, error: null };
+    }
+  } catch (error) {
+    const cause =
+      error instanceof Error && error.cause !== undefined ? error.cause : error;
+    return { status: null, body: null, error: String(cause) };
   }
 }
 
@@ -369,15 +389,16 @@ class WorkerStack implements Stack {
     return this.#env;
   }
 
-  async reset(precondition: Precondition): Promise<Session | undefined> {
+  async reset(precondition: Precondition): Promise<Session> {
     await this.#backend?.stop(0);
     const previous = this.#database;
     this.#database = this.#nextDatabase();
     this.#env = {};
     this.#mode = precondition.backend;
     await this.#start();
-    if (previous !== undefined) await this.#drop(previous);
-    return precondition.onboard ? this.#onboard() : undefined;
+    if (previous !== undefined)
+      await this.withDatabase((database) => database.dropDatabase(), previous);
+    return this.#onboard();
   }
 
   async restartBackend(env?: Env): Promise<void> {
@@ -387,12 +408,15 @@ class WorkerStack implements Stack {
     await this.#start();
   }
 
-  async withDatabase<T>(use: (database: Db) => Promise<T>): Promise<T> {
-    if (this.#mongo === undefined || this.#database === undefined)
+  async withDatabase<T>(
+    use: (database: Db) => Promise<T>,
+    database = this.#database,
+  ): Promise<T> {
+    if (this.#mongo === undefined || database === undefined)
       throw new Error("no database yet: the journey has not started a backend");
     const client = new MongoClient(this.#mongo.getUri());
     try {
-      return await use(client.db(this.#database));
+      return await use(client.db(database));
     } finally {
       await client.close();
     }
@@ -512,49 +536,40 @@ class WorkerStack implements Stack {
     };
   }
 
-  async #drop(database: string): Promise<void> {
-    if (this.#mongo === undefined) return;
-    const client = new MongoClient(this.#mongo.getUri());
-    try {
-      await client.db(database).dropDatabase();
-    } finally {
-      await client.close();
-    }
-  }
-
   async #onboard(): Promise<Session> {
     const password = newPassword();
     const email = `admin@verify.local`;
-    const register = await postJson(`${this.apiUrl}/api/onboarding/register`, {
-      email,
-      password,
-      firstName: "Verify",
-      lastName: "Admin",
-      setupToken: this.#secrets.DMS_SETUP_TOKEN,
-      platformName: `Verify ${this.#worker}`,
-    });
+    const register = await send(
+      `${this.apiUrl}/api/onboarding/register`,
+      {
+        method: "POST",
+        body: {
+          email,
+          password,
+          firstName: "Verify",
+          lastName: "Admin",
+          setupToken: this.#secrets.DMS_SETUP_TOKEN,
+          platformName: `Verify ${this.#worker}`,
+        },
+      },
+      undefined,
+    );
     if (register.status !== 200)
       throw new Error(
-        `POST /api/onboarding/register answered ${register.status}: ${JSON.stringify(register.body)}`,
+        `POST /api/onboarding/register answered ${register.status}: ${register.error ?? JSON.stringify(register.body)}`,
       );
-    const first: unknown = Array.isArray(register.body)
-      ? register.body.at(0)
-      : undefined;
-    const account = {
-      email,
-      password,
-      userId: isText(first) ? first : undefined,
-    };
-    const login = await postJson(`${this.apiUrl}/api/auth/login`, {
-      email,
-      password,
-    });
+    const account = { email, password };
+    const login = await send(
+      `${this.apiUrl}/api/auth/login`,
+      { method: "POST", body: { email, password } },
+      undefined,
+    );
     const token = hasAccessToken(login.body)
       ? login.body.access_token
       : undefined;
     if (login.status !== 200 || token === undefined)
       throw new Error(
-        `the administrator's login answered ${login.status}: ${JSON.stringify(login.body)}`,
+        `the administrator's login answered ${login.status}: ${login.error ?? JSON.stringify(login.body)}`,
       );
     return { account, token };
   }

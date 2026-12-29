@@ -19,15 +19,7 @@ export default defineConfig({
   retries: process.env.GITHUB_EVENT_NAME === "merge_group" ? 1 : 0,
   forbidOnly: CI,
   timeout: 15 * MINUTE,
-  reporter: CI
-    ? [
-        ["list"],
-        ["./flaky-reporter.ts"],
-        ["github"],
-        ["html", { open: "never", outputFolder: "playwright-report" }],
-        ["json", { outputFile: "playwright-report/results.json" }],
-      ]
-    : "list",
+  reporter: "list",
   use: { trace: "retain-on-failure" },
   projects: [{ name: "chromium" }],
 });

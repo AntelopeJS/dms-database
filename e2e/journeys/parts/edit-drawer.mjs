@@ -1,7 +1,7 @@
 import { check, show } from "../../database.mjs";
 import { browse, openTable, settle } from "./browse.mjs";
 import { openRowOf } from "./browse-row.mjs";
-import { barStatus, cellState, reviewLabel, saveStaged, storedRow, typeInto } from "./edit.mjs";
+import { barStatus, cellState, reviewLabel, saveStaged, shopTab, storedRow, typeInto } from "./edit.mjs";
 import { queryRow } from "./query-wire.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
@@ -74,9 +74,7 @@ const drawerFields = {
   title: "a field edited in the drawer is staged like a cell: a number, a JSON value and a boolean are checked with the same messages, null is set with the dashed circle, and the drawer's footer and the grid's bar count the same changes",
   entryPoint: "/modules/database/data row drawer, Fields tab",
   async run(/** @type {Ctx} */ ctx) {
-    const tab = await ctx.tab();
-    await tab.signIn("admin");
-    await openTable(tab, "shop", "orders", "eu");
+    const tab = await shopTab(ctx, "orders", "eu");
     await tab.click({ role: "button", name: "_id", exact: true });
     await openRowOf(tab, "eu_ord_10402");
     const total = fieldRow(tab, "total").locator("input");

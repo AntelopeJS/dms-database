@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check, db, isRow, pick, show, withConfig } from "../../database.mjs";
 import { browse, settle } from "./browse.mjs";
+import { pageText } from "./browse-empty.mjs";
 
 /**
  * @typedef {import("../../database.mjs").Ctx} Ctx
@@ -15,16 +16,9 @@ const LOCKED = "Not available on an external database";
 /**
  * A project the DMS configuration writer can rewrite: the playground's own file holds its modules in a spread, which
  * the writer refuses, so the backend points the writer at this folder through `VERIFY_DATABASE_PROJECT_ROOT`.
- *
- * @param {string} entry The module entry's text
- * @returns {string} The configuration file
+ * `erp` is listed with the read access the playground gives it.
  */
-function projectConfig(entry) {
-  return `import { defineConfig } from "@antelopejs/interface-core/config";\n\nexport default defineConfig({\n  name: "scratch",\n  modules: {\n    "dms-database": ${entry},\n  },\n});\n`;
-}
-
-/** The writable project: `erp` listed with the read access the playground gives it. */
-export const WRITABLE = projectConfig(`{\n      source: { type: "local", path: "." },\n      config: { externalConnections: { erp: { access: "read" } } },\n    }`);
+export const WRITABLE = `import { defineConfig } from "@antelopejs/interface-core/config";\n\nexport default defineConfig({\n  name: "scratch",\n  modules: {\n    "dms-database": {\n      source: { type: "local", path: "." },\n      config: { externalConnections: { erp: { access: "read" } } },\n    },\n  },\n});\n`;
 
 /** A project whose modules sit in a spread, which the writer cannot rewrite without losing a part. */
 export const UNWRITABLE = `import { defineConfig } from "@antelopejs/interface-core/config";\n\nconst modules = { "dms-database": { source: { type: "local", path: "." } } };\n\nexport default defineConfig({\n  name: "scratch",\n  modules: { ...modules },\n});\n`;
@@ -48,14 +42,6 @@ export async function withExternal(ctx, file, body) {
   } finally {
     await rm(root, { recursive: true, force: true });
   }
-}
-
-/**
- * @param {Tab} tab The tab
- * @returns {Promise<string>} The page's visible text on one line
- */
-export async function pageText(tab) {
-  return (await tab.page.locator("body").innerText()).replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -92,34 +78,11 @@ export async function lockedEntry(tab, name) {
 /**
  * @param {Tab} tab The tab
  * @param {string} name A link's name
- * @returns {Promise<boolean>} Whether the link is there and disabled
+ * @returns {Promise<boolean | null>} Whether the link is disabled, null when it is not there
  */
-export async function disabledLink(tab, name) {
+export async function linkDisabled(tab, name) {
   const link = tab.page.getByRole("link", { name, exact: true }).first();
-  return (await link.evaluate((element) => element.getAttribute("aria-disabled") === "true" || element.hasAttribute("disabled"), undefined, { timeout: 5_000 }).catch(() => false));
-}
-
-/**
- * @param {Tab} tab The tab
- * @param {string} name A link's name
- * @returns {Promise<boolean>} Whether the link is there and not disabled
- */
-export async function enabledLink(tab, name) {
-  const link = tab.page.getByRole("link", { name, exact: true }).first();
-  return link.evaluate((element) => element.getAttribute("aria-disabled") !== "true" && !element.hasAttribute("disabled"), undefined, { timeout: 5_000 }).catch(() => false);
-}
-
-/**
- * Closes every open tab of the Data browser, which leaves the list of the tables opened lately.
- *
- * @param {Tab} tab The tab
- * @returns {Promise<void>}
- */
-export async function closeTabs(tab) {
-  for (let open = await tab.page.getByRole("button", { name: "Close tab" }).count(); open > 0; open -= 1) {
-    await tab.page.getByRole("button", { name: "Close tab" }).first().click();
-    await settle(() => tab.page.getByRole("button", { name: "Close tab" }).count(), (count) => count === open - 1);
-  }
+  return link.evaluate((element) => element.getAttribute("aria-disabled") === "true" || element.hasAttribute("disabled"), undefined, { timeout: 5_000 }).catch(() => null);
 }
 
 /**
@@ -137,17 +100,6 @@ export async function accessBar(tab) {
  */
 export function barReads(tab, state) {
   return settle(() => accessBar(tab), (found) => found === state);
-}
-
-/**
- * The names of the tables of the Data browser's sidebar, and the entries the Recently opened list offers.
- *
- * @param {Tab} tab The tab
- * @returns {Promise<string[]>} The entries' schema.table, newest first
- */
-export async function recentEntries(tab) {
-  const labels = await tab.page.locator("section button.font-label").allInnerTexts();
-  return labels.map((label) => label.replace(/\s+/g, " ").trim().replace(/ (this minute|just now|now|\d+ \S+ ago)$/, ""));
 }
 
 /**

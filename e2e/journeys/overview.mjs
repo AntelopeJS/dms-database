@@ -1,9 +1,8 @@
 import { check, db, isRow, list, parseJson, pick, runQuery, tableQuery, text, withConfig } from "../database.mjs";
 import { settle } from "./parts/browse.mjs";
+import { SLICE } from "./parts/library-kit.mjs";
 
 /** @typedef {import("../database.mjs").Ctx} Ctx */
-
-const SLICE = (/** @type {number} */ end) => ({ stage: "slice", args: [0, end] });
 
 const PROBE_INTERVAL_MS = 30_000;
 

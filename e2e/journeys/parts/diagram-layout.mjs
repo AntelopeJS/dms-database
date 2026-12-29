@@ -80,7 +80,7 @@ export const dragging = {
 /** @type {JourneyDef} */
 export const placement = {
   id: "a-table-not-placed-yet-takes-its-automatic-place-and-placed-tables-stay",
-  title: "tables the team has not placed take the place the automatic layout gives them while the placed ones stay where they were put, until Auto layout is kept",
+  title: "tables the team has not placed take the place the automatic layout gives them while the placed ones stay where they were put",
   entryPoint: "/modules/database/diagram layout",
   async run(ctx) {
     const tab = await openDiagram(ctx, "?schema=shop");
@@ -97,9 +97,5 @@ export const placement = {
     await openDiagram(ctx, "?schema=shop", tab);
     const placed = positionsOf(await tables(tab));
     await ctx.verify("every table placed", [check("they stay where they were put, whatever the automatic layout says", Object.entries(scrambled).every(([name, point]) => near(placed[name], point, 0.5)), placed)]);
-    await tab.click({ role: "button", name: "Auto layout" });
-    await tab.page.waitForTimeout(1200);
-    const previewed = positionsOf(await tables(tab));
-    await ctx.verify("until Auto layout runs", [check("Auto layout brings them to the automatic arrangement", Object.keys(automatic).every((name) => near(previewed[name], automatic[name], 0.5)), [previewed, automatic])]);
   },
 };

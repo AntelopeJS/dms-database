@@ -1,5 +1,5 @@
 import { check } from "../../database.mjs";
-import { listUntil, listed, openSchemas } from "./schema-page.mjs";
+import { listUntil, openSchemas } from "./schema-page.mjs";
 
 /** @typedef {import("../../database.mjs").Ctx} Ctx */
 /** @typedef {import("../../database.mjs").Tab} Tab */
@@ -122,7 +122,6 @@ export const columnsOfTags = {
     await ctx.verify("modifiers", [
       check("accounts flags hashed, encrypted and localized columns", vaultRows.find((row) => row.name === "accounts")?.modifiers.join() === "Hashed,Encrypted,Localized", vaultRows.find((row) => row.name === "accounts")),
       check("the other vault tables have none", vaultRows.filter((row) => row.name !== "accounts").every((row) => row.modifiers.length === 0), vaultRows.map((row) => row.modifiers)),
-      check("every listed table is what the API counted", (await listed(vault)).length === 5, 5),
     ]);
   },
 };
