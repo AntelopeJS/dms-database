@@ -196,8 +196,7 @@ describe("[integration] external connections: a pick", () => {
 
 describe("[integration] external connections: relations", () => {
   it("describes an external relation from the connection's catalog", async () => {
-    const reader = user("relations-user");
-    const { items } = await controller.relations(reader, "erp");
+    const { items } = await controller.relations("erp");
     assert.deepEqual(
       items.map(({ schema, name, key }) => ({ schema, name, key })),
       [
@@ -208,30 +207,25 @@ describe("[integration] external connections: relations", () => {
         },
       ],
     );
-    const description = await controller.relation(
-      reader,
-      "erp",
-      "erp.customers",
-    );
+    const description = await controller.relation("erp", "erp.customers");
     assert.deepEqual(description.columns.map(({ name }) => name).sort(), [
       "_id",
       "name",
       "segment",
     ]);
     assert.equal(
-      (await refusal(controller.relation(reader, "erp", "erp.missing"))).status,
+      (await refusal(controller.relation("erp", "erp.missing"))).status,
       404,
     );
   });
 
   it("refuses the relations of a connection the project does not have with the sentence the dashboard translates", async () => {
-    const reader = user("relations-user");
     assert.deepEqual(
-      await refusal(controller.relations(reader, "nope")),
+      await refusal(controller.relations("nope")),
       refused(REFUSALS.unknownConnection),
     );
     assert.deepEqual(
-      await refusal(controller.relation(reader, "nope", "erp.customers")),
+      await refusal(controller.relation("nope", "erp.customers")),
       refused(REFUSALS.unknownConnection),
     );
   });

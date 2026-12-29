@@ -18,7 +18,9 @@ import { resolveConnection } from "../service/rows";
 import { asStep } from "./errors";
 import {
   booleanInput,
+  connectionPort,
   integerInput,
+  NAME_LENGTH,
   stringInput,
   type NodeInput,
 } from "./inputs";
@@ -32,7 +34,6 @@ import {
 
 const HEALTH: NodeTexts = "actions.health";
 
-const NAME_LENGTH = 128;
 const DEFAULT_LARGEST_TABLES = 10;
 const MAX_LARGEST_TABLES = 50;
 
@@ -56,13 +57,7 @@ const COUNT_OR_NULL = { type: ["number", "null"] };
 const INPUT_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
-    connection: {
-      type: "string",
-      title: fieldTitle("connection"),
-      description: fieldHint(HEALTH, "connection"),
-      default: OWN_CONNECTION,
-      maxLength: NAME_LENGTH,
-    },
+    connection: connectionPort(HEALTH),
     includeStats: {
       type: "boolean",
       title: fieldTitle("includeStats"),

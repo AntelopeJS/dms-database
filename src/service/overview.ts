@@ -118,8 +118,6 @@ function runMeta(row: QueryHistoryRow): string[] {
 function recentQueryItem(
   row: QueryHistoryRow & { _id: string },
 ): ActivityFeedItem {
-  const executedAt =
-    row.executedAt instanceof Date ? row.executedAt : new Date(row.executedAt);
   return {
     id: row._id,
     icon: QUERY_ICON,
@@ -130,7 +128,7 @@ function recentQueryItem(
       duration: String(row.durationMs),
       count: { type: "count", value: row.rowCount },
     },
-    date: executedAt.toISOString(),
+    date: new Date(row.executedAt).toISOString(),
     to: `${DATABASE_PATHS.query}?${new URLSearchParams({ history: row._id }).toString()}`,
   };
 }

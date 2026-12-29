@@ -6,7 +6,7 @@
 (*                                                                         *)
 (* Node runs other callbacks at every await, so each stretch of code       *)
 (* between two awaits is one step. A cursor answering a read is a step of  *)
-(* its own. A cursor is what openFeed() returns (tableWatch.ts:176-183):   *)
+(* its own. A cursor is what openFeed() returns (tableWatch.ts:126-133):   *)
 (* a read is iterator.next(), and iterator.return() resolves a read that   *)
 (* waits with done at once, then awaits the server's close                 *)
 (* (interface-database IterableCursor.return). A cursor counts as closed   *)
@@ -59,17 +59,17 @@ Marks == <<emitted, twice, late, badRead>>
 (* has no handle to deactivate yet.                                        *)
 Init ==
   /\ made = 0 /\ errors = 0
-  /\ feed = [f \in Cursors |-> IF f = 1 THEN "open" ELSE "none"]  \* tableWatch.ts:492
+  /\ feed = [f \in Cursors |-> IF f = 1 THEN "open" ELSE "none"]  \* tableWatch.ts:447
   /\ pos = [f \in Cursors |-> 0]
-  /\ rd = [f \in Cursors |-> IF f = 1 THEN "waiting" ELSE "none"] \* tableWatch.ts:494
+  /\ rd = [f \in Cursors |-> IF f = 1 THEN "waiting" ELSE "none"] \* tableWatch.ts:449
   /\ rc = [f \in Cursors |-> 0]
-  /\ act = "probe"                                                \* tableWatch.ts:496
+  /\ act = "probe"                                                \* tableWatch.ts:451
   /\ pp = "idle" /\ on = 1
-  /\ cur = 1                                                      \* tableWatch.ts:493
-  /\ pending = TRUE                                               \* tableWatch.ts:495
-  /\ reconnected = FALSE                                          \* tableWatch.ts:281
+  /\ cur = 1                                                      \* tableWatch.ts:448
+  /\ pending = TRUE                                               \* tableWatch.ts:450
+  /\ reconnected = FALSE                                          \* tableWatch.ts:231
   /\ worked = FALSE
-  /\ stopped = FALSE                                              \* tableWatch.ts:493
+  /\ stopped = FALSE                                              \* tableWatch.ts:448
   /\ dp = "none" /\ calls = 0 /\ returned = FALSE
   /\ emitted = {} /\ twice = FALSE /\ late = FALSE /\ badRead = FALSE
   /\ hasty = FALSE
@@ -98,13 +98,13 @@ Close(f) ==
 (* drainFeed takes its next read: handle.pending if set, else a new read  *)
 (* on handle.iterator, cursor c after this step, with cursor states fs.   *)
 TakeRead(c, fs) ==
-  IF pending                                                      \* tableWatch.ts:253
+  IF pending                                                      \* tableWatch.ts:203
   THEN /\ on' = 1
-       /\ pending' = FALSE                                        \* tableWatch.ts:254
+       /\ pending' = FALSE                                        \* tableWatch.ts:204
        /\ UNCHANGED <<rd, badRead>>
   ELSE /\ on' = c
        /\ pending' = FALSE
-       /\ rd' = [rd EXCEPT ![c] = "waiting"]                      \* tableWatch.ts:253
+       /\ rd' = [rd EXCEPT ![c] = "waiting"]                      \* tableWatch.ts:203
        /\ badRead' = (badRead \/ fs[c] = "closed")
 
 (* ------------------------------ activate -------------------------------- *)
@@ -114,10 +114,10 @@ TakeRead(c, fs) ==
 (* runs to its first await, on handle.pending.                            *)
 ProbePasses ==
   /\ act = "probe"
-  /\ rd[1] # "error"                                              \* tableWatch.ts:496-503
-  /\ act' = "active"                                              \* tableWatch.ts:510
-  /\ pp' = "read"                                                 \* tableWatch.ts:509, 282-284
-  /\ TakeRead(cur, feed)                                          \* tableWatch.ts:252-255
+  /\ rd[1] # "error"                                              \* tableWatch.ts:451-458
+  /\ act' = "active"                                              \* tableWatch.ts:465
+  /\ pp' = "read"                                                 \* tableWatch.ts:464, 232-234
+  /\ TakeRead(cur, feed)                                          \* tableWatch.ts:202-205
   /\ UNCHANGED <<made, errors, feed, pos, rc, cur, reconnected, worked, hasty,
                  Deact, emitted, twice, late>>
 
@@ -125,15 +125,15 @@ ProbePasses ==
 (* cursor 1 and awaits the close.                                         *)
 ProbeFails ==
   /\ act = "probe"
-  /\ rd[1] = "error"                                              \* tableWatch.ts:499, 503
+  /\ rd[1] = "error"                                              \* tableWatch.ts:454, 458
   /\ act' = "failClosing"
-  /\ Close(1)                                                     \* tableWatch.ts:504
+  /\ Close(1)                                                     \* tableWatch.ts:459
   /\ UNCHANGED <<made, errors, pos, rc, Pump, Deact, Marks>>
 
 (* The close resolved: activate() throws.                                 *)
 ActivateThrows ==
   /\ act = "failClosing"
-  /\ act' = "threw"                                               \* tableWatch.ts:505-507
+  /\ act' = "threw"                                               \* tableWatch.ts:460-462
   /\ UNCHANGED <<made, errors, feed, pos, rd, rc, Pump, Deact, Marks>>
 
 (* ------------------------------ the table ------------------------------- *)
@@ -171,22 +171,22 @@ Fail(f) ==
 (* no await between.                                                      *)
 PumpResume ==
   /\ pp = "read"
-  /\ rd[on] \in {"change", "done", "error"}                       \* tableWatch.ts:255
+  /\ rd[on] \in {"change", "done", "error"}                       \* tableWatch.ts:205
   /\ CASE rd[on] = "error" ->
             /\ pp' = "threw"
             /\ UNCHANGED <<rd, on, pending, Marks>>
        [] rd[on] = "done" ->
-            /\ pp' = IF stopped THEN "done" ELSE "threw"          \* tableWatch.ts:256-258
+            /\ pp' = IF stopped THEN "done" ELSE "threw"          \* tableWatch.ts:206-208
             /\ UNCHANGED <<rd, on, pending, Marks>>
-       [] rd[on] = "change" /\ stopped ->                         \* tableWatch.ts:260
+       [] rd[on] = "change" /\ stopped ->                         \* tableWatch.ts:210
             /\ pp' = "done"
             /\ UNCHANGED <<rd, on, pending, Marks>>
        [] rd[on] = "change" /\ ~stopped ->
-            /\ emitted' = emitted \cup {rc[on]}                   \* tableWatch.ts:261
+            /\ emitted' = emitted \cup {rc[on]}                   \* tableWatch.ts:211
             /\ twice' = (twice \/ rc[on] \in emitted)
             /\ late' = (late \/ calls > 0)
-            /\ pp' = "read"                                       \* tableWatch.ts:252
-            /\ TakeRead(cur, feed)                                \* tableWatch.ts:253-255
+            /\ pp' = "read"                                       \* tableWatch.ts:202
+            /\ TakeRead(cur, feed)                                \* tableWatch.ts:203-205
   /\ UNCHANGED <<made, errors, feed, pos, rc, act, cur, reconnected, worked,
                  hasty, Deact>>
 
@@ -203,17 +203,17 @@ Works ==
 (* reopened failed before FEED_WORKED_MS, it gives up with an error log   *)
 (* and does not close handle.iterator.                                    *)
 PumpCatch ==
-  /\ pp = "threw"                                                 \* tableWatch.ts:286
-  /\ CASE stopped ->                                              \* tableWatch.ts:287
+  /\ pp = "threw"                                                 \* tableWatch.ts:236
+  /\ CASE stopped ->                                              \* tableWatch.ts:237
             /\ pp' = "done"
             /\ UNCHANGED <<reconnected, worked, hasty>>
-       [] ~stopped /\ reconnected /\ ~worked ->                   \* tableWatch.ts:288
-            /\ pp' = "gaveUp"                                     \* tableWatch.ts:289-293
+       [] ~stopped /\ reconnected /\ ~worked ->                   \* tableWatch.ts:238
+            /\ pp' = "gaveUp"                                     \* tableWatch.ts:239-243
             /\ UNCHANGED <<reconnected, worked, hasty>>
        [] ~stopped /\ (~reconnected \/ worked) ->
-            /\ pp' = "sleep"                                      \* tableWatch.ts:300
-            /\ reconnected' = TRUE                                \* tableWatch.ts:295
-            /\ worked' = FALSE                                    \* tableWatch.ts:305
+            /\ pp' = "sleep"                                      \* tableWatch.ts:250
+            /\ reconnected' = TRUE                                \* tableWatch.ts:245
+            /\ worked' = FALSE                                    \* tableWatch.ts:255
             /\ hasty' = (hasty \/ (reconnected /\ ~worked))
   /\ UNCHANGED <<made, errors, feed, pos, rd, rc, act, on, cur, pending,
                  Deact, Marks>>
@@ -222,11 +222,11 @@ PumpCatch ==
 (* failed cursor and awaits the close.                                    *)
 PumpWake ==
   /\ pp = "sleep"
-  /\ IF stopped                                                   \* tableWatch.ts:301
+  /\ IF stopped                                                   \* tableWatch.ts:251
      THEN /\ pp' = "done"
           /\ UNCHANGED <<feed, rd>>
      ELSE /\ pp' = "closing"
-          /\ Close(cur)                                           \* tableWatch.ts:302
+          /\ Close(cur)                                           \* tableWatch.ts:252
   /\ UNCHANGED <<made, errors, pos, rc, act, on, cur, pending, reconnected,
                  worked, hasty, Deact, Marks>>
 
@@ -236,20 +236,20 @@ PumpWake ==
 (* gives up.                                                              *)
 PumpReopen ==
   /\ pp = "closing"
-  /\ CASE stopped ->                                              \* tableWatch.ts:303
+  /\ CASE stopped ->                                              \* tableWatch.ts:253
             /\ pp' = "done"
             /\ UNCHANGED <<errors, feed, pos, rd, on, cur, pending, badRead>>
        [] ~stopped ->
             \/ /\ errors < MaxErrors
                /\ errors' = errors + 1
-               /\ pp' = "gaveUp"                                  \* tableWatch.ts:307-312
+               /\ pp' = "gaveUp"                                  \* tableWatch.ts:257-262
                /\ UNCHANGED <<feed, pos, rd, on, cur, pending, badRead>>
             \/ /\ cur + 1 \in Cursors
-               /\ cur' = cur + 1                                  \* tableWatch.ts:306
+               /\ cur' = cur + 1                                  \* tableWatch.ts:256
                /\ feed' = [feed EXCEPT ![cur + 1] = "open"]
                /\ pos' = [pos EXCEPT ![cur + 1] = made]
-               /\ pp' = "read"                                    \* tableWatch.ts:282-284
-               /\ TakeRead(cur + 1, feed')                        \* tableWatch.ts:252-255
+               /\ pp' = "read"                                    \* tableWatch.ts:232-234
+               /\ TakeRead(cur + 1, feed')                        \* tableWatch.ts:202-205
                /\ UNCHANGED errors
   /\ UNCHANGED <<made, rc, act, reconnected, worked, hasty, emitted, twice,
                  late, Deact>>
@@ -263,18 +263,18 @@ Deactivate ==
   /\ act = "active"
   /\ calls < MaxDeactivates
   /\ calls' = calls + 1
-  /\ IF stopped                                                   \* tableWatch.ts:517
+  /\ IF stopped                                                   \* tableWatch.ts:472
      THEN /\ returned' = TRUE
           /\ UNCHANGED <<feed, rd, stopped, dp>>
-     ELSE /\ stopped' = TRUE                                      \* tableWatch.ts:518
+     ELSE /\ stopped' = TRUE                                      \* tableWatch.ts:473
           /\ dp' = "closing"
-          /\ Close(cur)                                           \* tableWatch.ts:519
+          /\ Close(cur)                                           \* tableWatch.ts:474
           /\ UNCHANGED returned
   /\ UNCHANGED <<made, errors, pos, rc, act, Pump, Marks>>
 
 (* The close resolved and deactivate() returns.                           *)
 DeactivateReturns ==
-  /\ dp = "closing"                                               \* tableWatch.ts:519
+  /\ dp = "closing"                                               \* tableWatch.ts:474
   /\ dp' = "returned"
   /\ returned' = TRUE
   /\ UNCHANGED <<made, errors, feed, pos, rd, rc, act, Pump, stopped, calls,

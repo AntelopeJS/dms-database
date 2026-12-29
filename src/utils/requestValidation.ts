@@ -1,11 +1,7 @@
 import { REFUSALS, refuse } from "../service/refusals";
 import { isNonEmptyString } from "./guards";
 
-/**
- * Request-field coercions shared by the API controllers. Unlike the parsing
- * helpers in ./query (which return undefined on bad input), these refuse with
- * an HTTP 400 on failure, so a caller can treat the result as always valid.
- */
+/** Refuses a request value that is not a non-empty string. */
 export function assertNonEmptyString(value: unknown): asserts value is string {
   refuse(isNonEmptyString(value), REFUSALS.emptyValue);
 }

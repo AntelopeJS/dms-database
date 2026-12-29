@@ -1,14 +1,5 @@
 import type { ProcedureOrigin } from "@antelopejs/interface-dms-automation";
-
-/**
- * Where a procedure's write lands. An absent schema or table, or the instance
- * `"*"`, matches every one.
- */
-export interface WriteTarget {
-  schema?: string;
-  table?: string;
-  instance?: string;
-}
+import type { QueryTarget } from "../service/queryInspection";
 
 /** A change a table watch read, located. */
 export interface ChangeLocation {
@@ -25,10 +16,9 @@ export interface ChangeLocation {
  */
 const WRITE_SETTLE_MS = 10_000;
 
-interface ProcedureWrite {
-  writeId: number;
+export interface ProcedureWrite {
   origin: ProcedureOrigin;
-  target: WriteTarget;
+  target: QueryTarget;
   /** When the write ended; undefined while it runs. */
   settledAt?: number;
   /** Rows the write changed, once it ended; undefined when unknown. */
@@ -37,7 +27,7 @@ interface ProcedureWrite {
   claimed: Map<string, number>;
 }
 
-function matches(target: WriteTarget, change: ChangeLocation): boolean {
+function matches(target: QueryTarget, change: ChangeLocation): boolean {
   return (
     (target.schema === undefined || target.schema === change.schema) &&
     (target.table === undefined || target.table === change.table) &&
@@ -60,7 +50,6 @@ function matches(target: WriteTarget, change: ChangeLocation): boolean {
  */
 export class ProcedureWriteRegistry {
   private readonly writes: ProcedureWrite[] = [];
-  private nextId = 1;
 
   constructor(private readonly settleMs = WRITE_SETTLE_MS) {}
 
@@ -68,33 +57,34 @@ export class ProcedureWriteRegistry {
    * Records a write as running, and forgets the ones whose changes no watch
    * may still read: a process where none runs never asks for them.
    *
-   * @returns The write's id, for {@link settle}
+   * @returns The recorded write, for {@link settle}
    */
   begin(
     origin: ProcedureOrigin,
-    target: WriteTarget,
+    target: QueryTarget,
     now = Date.now(),
-  ): number {
+  ): ProcedureWrite {
     this.prune(now);
-    const writeId = this.nextId++;
-    this.writes.push({
-      writeId,
+    const write: ProcedureWrite = {
       origin,
       target,
       claimed: new Map(),
-    });
-    return writeId;
+    };
+    this.writes.push(write);
+    return write;
   }
 
   /**
    * Records that a write ended.
    *
-   * @param writeId The id {@link begin} answered
+   * @param write The entry {@link begin} answered
    * @param changes The rows it changed; undefined when unknown or when it failed part way
    */
-  settle(writeId: number, changes: number | undefined, now = Date.now()): void {
-    const write = this.writes.find((entry) => entry.writeId === writeId);
-    if (!write) return;
+  settle(
+    write: ProcedureWrite,
+    changes: number | undefined,
+    now = Date.now(),
+  ): void {
     write.settledAt = now;
     write.changes = changes;
   }
@@ -150,29 +140,3 @@ export class ProcedureWriteRegistry {
 }
 
 export const procedureWrites = new ProcedureWriteRegistry();
-
-/**
- * Runs a procedure's write, recorded in {@link procedureWrites} while it runs
- * and for {@link WRITE_SETTLE_MS} after.
- *
- * @param origin The step that writes
- * @param target Where the write lands
- * @param write The write; resolves with what it answers
- * @param changesOf The rows the answer says changed; undefined when it does not say
- */
-export async function runAsProcedureWrite<T>(
-  origin: ProcedureOrigin,
-  target: WriteTarget,
-  write: () => Promise<T>,
-  changesOf: (answer: T) => number | undefined,
-): Promise<T> {
-  const writeId = procedureWrites.begin(origin, target);
-  let changes: number | undefined;
-  try {
-    const answer = await write();
-    changes = changesOf(answer);
-    return answer;
-  } finally {
-    procedureWrites.settle(writeId, changes);
-  }
-}

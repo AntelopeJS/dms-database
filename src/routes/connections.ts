@@ -42,25 +42,17 @@ async function readCatalog<T>(
   read: () => Promise<T>,
 ): Promise<T> {
   const outcome = await withDeadline(
-    read().then(
-      (value) => ({ ok: true as const, value }),
-      (error: unknown) => {
-        Logging.Warn(
-          `[dms-database] the catalog of ${connection} refused`,
-          error,
-        );
-        return { ok: false as const };
-      },
-    ),
+    read().catch((error: unknown) => {
+      Logging.Warn(
+        `[dms-database] the catalog of ${connection} refused`,
+        error,
+      );
+      throw refusal(REFUSALS.catalogRefused, { connection });
+    }),
     CATALOG_DEADLINE_MS,
   );
-  if (outcome === TIMED_OUT) {
-    throw refusal(REFUSALS.catalogTimedOut, { connection });
-  }
-  if (!outcome.ok) {
-    throw refusal(REFUSALS.catalogRefused, { connection });
-  }
-  return outcome.value;
+  refuse(outcome !== TIMED_OUT, REFUSALS.catalogTimedOut, { connection });
+  return outcome;
 }
 
 /**
@@ -130,7 +122,6 @@ export class DatabaseConnectionsController extends Controller(
   /** The relations the connection's catalog lists. */
   @Get("/:connection/relations")
   async relations(
-    @AuthRawUser() _user: User,
     @Parameter("connection", "param") connection: unknown,
   ): Promise<ListResult<RelationSummary>> {
     assertNonEmptyString(connection);
@@ -143,7 +134,6 @@ export class DatabaseConnectionsController extends Controller(
   /** One relation as the catalog describes it: columns, indexes and references. */
   @Get("/:connection/relations/:relation")
   async relation(
-    @AuthRawUser() _user: User,
     @Parameter("connection", "param") connection: unknown,
     @Parameter("relation", "param") relation: unknown,
   ): Promise<RelationDescription> {
@@ -171,7 +161,6 @@ export class DatabaseConnectionsController extends Controller(
    */
   @Get("/:connection/schemas/:schema/references")
   async references(
-    @AuthRawUser() _user: User,
     @Parameter("connection", "param") connection: unknown,
     @Parameter("schema", "param") schema: unknown,
   ): Promise<{ tables: RelationsByTable }> {

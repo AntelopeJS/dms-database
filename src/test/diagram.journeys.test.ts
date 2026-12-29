@@ -28,8 +28,8 @@ async function clearAll(): Promise<void> {
   for (const schemaName of [SHOP, VAULT, UNKNOWN]) {
     for (const note of await notes.listFor(OWN_CONNECTION, schemaName))
       await notes.delete(note._id);
-    for (const row of await layouts.getBy("schemaName", schemaName))
-      await layouts.delete(row._id);
+    const layout = await layouts.getFor(OWN_CONNECTION, schemaName);
+    if (layout) await layouts.delete(layout._id);
   }
 }
 

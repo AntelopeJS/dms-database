@@ -13,7 +13,4 @@ export class ConnectionSelection extends Table {
   /** The connection id: `own`, or an external connection's. */
   @Field("string")
   declare connection: string;
-
-  @Field("date")
-  declare updatedAt: Date;
 }

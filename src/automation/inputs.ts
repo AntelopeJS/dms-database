@@ -1,5 +1,51 @@
-import type { JsonObject } from "@antelopejs/interface-dms-automation";
+import type {
+  JsonObject,
+  JsonSchema,
+} from "@antelopejs/interface-dms-automation";
+import { OWN_CONNECTION } from "../service/database";
 import { isBoolean, isFiniteNumber, isObject, isString } from "../utils/guards";
+import { fieldHint, fieldTitle, type NodeTexts } from "./i18n";
+
+/** Maximum length of a connection, schema, table or instance name. */
+export const NAME_LENGTH = 128;
+
+/** Schema of the shared `connection` input/config port. */
+export function connectionPort(node: NodeTexts): JsonSchema {
+  return {
+    type: "string",
+    title: fieldTitle("connection"),
+    description: fieldHint(node, "connection"),
+    default: OWN_CONNECTION,
+    maxLength: NAME_LENGTH,
+  };
+}
+
+/**
+ * Validates an optional list of known string values: `undefined` means all,
+ * an empty or non-array value is refused, and any unknown entry is refused.
+ */
+export function resolveKnownList<T extends string>(
+  raw: readonly string[] | undefined,
+  known: readonly T[],
+  label: string,
+): Set<T> {
+  if (raw === undefined) return new Set(known);
+  const expected = known.join("|");
+  if (!Array.isArray(raw) || raw.length === 0) {
+    throw new Error(`${label} must be a non-empty array of ${expected}`);
+  }
+  const values = new Set<T>();
+  for (const entry of raw) {
+    const match = known.find((item) => item === entry);
+    if (!match) {
+      throw new Error(
+        `${label}: unknown value ${JSON.stringify(entry)} (expected ${expected})`,
+      );
+    }
+    values.add(match);
+  }
+  return values;
+}
 
 /** An action's input, as the run resolves its ports. */
 export type NodeInput = JsonObject;

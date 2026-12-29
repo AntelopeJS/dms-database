@@ -110,11 +110,12 @@ describe("[integration] diagram layout routes", function () {
     try {
       await Promise.all(schemas.map(saveAll));
       for (const schema of schemas)
-        assert.equal((await layouts.getBy("schemaName", schema)).length, 1);
+        assert.ok(await layouts.getFor(OWN_CONNECTION, schema));
     } finally {
-      for (const schema of schemas)
-        for (const row of await layouts.getBy("schemaName", schema))
-          await layouts.delete(row._id);
+      for (const schema of schemas) {
+        const row = await layouts.getFor(OWN_CONNECTION, schema);
+        if (row) await layouts.delete(row._id);
+      }
     }
   });
 
@@ -122,9 +123,7 @@ describe("[integration] diagram layout routes", function () {
     const layouts = GetModel(DiagramLayoutModel);
     await layouts.insert({
       _id: OTHER_SCHEMA_NAME,
-      schemaName: OTHER_SCHEMA_NAME,
       positions: "{not json",
-      updatedAt: new Date(),
     });
     const controller = new DatabaseDiagramController();
     assert.deepEqual(await controller.getLayout(USER, OTHER_SCHEMA_NAME), {

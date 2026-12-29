@@ -10,7 +10,6 @@
     "esModuleInterop": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "useDefineForClassFields": true,
     "types": ["node"]
   },
   "include": ["./src/**/*.ts"]

@@ -98,7 +98,7 @@ describe("the table watch after a feed error", () => {
   const schema = new Schema<{ rows: { _id: string } }>(SCHEMA, {
     rows: { fields: { _id: "string" }, indexes: {} },
   });
-  let handle: unknown;
+  let handle: Awaited<ReturnType<typeof activate>> | undefined;
   const muteErrors = () => mock.method(Logging, "Error", () => undefined);
   let errors: ReturnType<typeof muteErrors>;
 
@@ -118,7 +118,7 @@ describe("the table watch after a feed error", () => {
   });
 
   afterEach(async () => {
-    await tableWatchTrigger.deactivate(handle);
+    if (handle) await tableWatchTrigger.deactivate(handle);
     procedureWrites.reset();
     mock.timers.reset();
     mock.restoreAll();

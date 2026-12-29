@@ -1,7 +1,7 @@
 import type { Query } from "@antelopejs/interface-database";
 import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { ActionType } from "@antelopejs/interface-dms-automation";
-import { SavedQueryModel, type SavedQueryRow } from "../db";
+import { SavedQueryModel } from "../db";
 import { untaggedRow } from "../service/jsonRows";
 import {
   affectedRows,
@@ -27,7 +27,7 @@ import {
   stringInput,
   type NodeInput,
 } from "./inputs";
-import { runAsProcedureWrite } from "./procedureWrites";
+import { procedureWrites } from "./procedureWrites";
 import {
   fieldHint,
   fieldTitle,
@@ -61,15 +61,11 @@ interface PreparedQuery {
   maxRows: number;
 }
 
-interface SavedQueryRequest {
-  name: string;
-  query: SavedQueryRow["query"];
-  allowWrite: boolean;
-  maxRows: number;
-}
-
-/** Reads the action's input and loads the saved query it names. */
-async function loadSaved(input: NodeInput): Promise<SavedQueryRequest> {
+/** Reads the action's input, loads and checks the saved query, and runs or simulates it. */
+async function executeSaved(
+  input: NodeInput,
+  simulate: boolean,
+): Promise<SavedQueryOutput> {
   const queryId = stringInput(input, "queryId", {
     max: MAX_QUERY_ID_LENGTH,
     required: true,
@@ -82,31 +78,37 @@ async function loadSaved(input: NodeInput): Promise<SavedQueryRequest> {
   });
   const saved = await GetModel(SavedQueryModel).get(queryId);
   if (!saved) throw new Error(`Saved query "${queryId}" not found`);
-  return { name: saved.name, query: saved.query, allowWrite, maxRows };
-}
-
-/** Decodes a saved query; a query that writes needs `allowWrite`. */
-function decodeSaved(request: SavedQueryRequest): PreparedQuery {
-  const root = decodeRunnable(request.query);
+  const root = decodeRunnable(saved.query);
   const mutation = containsMutation(root);
-  if (mutation && !request.allowWrite) {
+  if (mutation && !allowWrite) {
     throw new Error(
-      `Saved query "${request.name}" writes: turn on Allow write to run it`,
+      `Saved query "${saved.name}" writes: turn on Allow write to run it`,
     );
   }
-  return {
-    name: request.name,
+  const unknownTarget = await describeUnknownTarget(root);
+  if (unknownTarget) throw new Error(unknownTarget);
+  const query: PreparedQuery = {
+    name: saved.name,
     root,
     mutation,
     operation: operationOf(root),
-    maxRows: request.maxRows,
+    maxRows,
   };
-}
-
-/** Refuses a query that points at an unknown schema, table or instance. */
-async function assertKnownTarget(query: PreparedQuery): Promise<void> {
-  const unknownTarget = await describeUnknownTarget(query.root);
-  if (unknownTarget) throw new Error(unknownTarget);
+  if (simulate && mutation) {
+    const startedAt = Date.now();
+    const measure = await dryRun(root);
+    return {
+      queryName: query.name,
+      operation: query.operation,
+      mutation: true,
+      simulated: true,
+      rows: [],
+      rowCount: measure.rows,
+      truncated: false,
+      durationMs: Date.now() - startedAt,
+    };
+  }
+  return run(query);
 }
 
 /**
@@ -123,14 +125,16 @@ async function runWrite(query: PreparedQuery): ReturnType<typeof runQuery> {
   const { GetProcedureOrigin } =
     await import("@antelopejs/interface-dms-automation");
   const origin = GetProcedureOrigin();
-  const write = () => runQuery(query.root, true, query.maxRows);
-  if (!origin) return write();
-  return runAsProcedureWrite(
-    origin,
-    readWriteTarget(query.root),
-    write,
-    ({ raw }) => changedRows(raw),
-  );
+  if (!origin) return runQuery(query.root, true, query.maxRows);
+  const write = procedureWrites.begin(origin, readWriteTarget(query.root));
+  let changes: number | undefined;
+  try {
+    const answer = await runQuery(query.root, true, query.maxRows);
+    changes = changedRows(answer.raw);
+    return answer;
+  } finally {
+    procedureWrites.settle(write, changes);
+  }
 }
 
 async function run(query: PreparedQuery): Promise<SavedQueryOutput> {
@@ -233,29 +237,9 @@ export const runSavedQueryAction: ActionType<NodeInput, SavedQueryOutput> = {
     ],
   },
   dryRun(input) {
-    return asStep(async () => {
-      const query = decodeSaved(await loadSaved(input));
-      await assertKnownTarget(query);
-      if (!query.mutation) return run(query);
-      const startedAt = Date.now();
-      const measure = await dryRun(query.root);
-      return {
-        queryName: query.name,
-        operation: query.operation,
-        mutation: true,
-        simulated: true,
-        rows: [],
-        rowCount: measure.rows,
-        truncated: false,
-        durationMs: Date.now() - startedAt,
-      };
-    });
+    return asStep(() => executeSaved(input, true));
   },
   execute(input) {
-    return asStep(async () => {
-      const query = decodeSaved(await loadSaved(input));
-      await assertKnownTarget(query);
-      return run(query);
-    });
+    return asStep(() => executeSaved(input, false));
   },
 };
