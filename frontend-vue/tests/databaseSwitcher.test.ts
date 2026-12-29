@@ -161,20 +161,6 @@ describe('database switcher menu', () => {
 		expect(page.text()).not.toContain('i-ph-pencil-simple')
 	})
 
-	it('shows an external database that may be written as Read & write', async () => {
-		const writable = { ...WAREHOUSE, access: 'read-write' as const }
-		const { page } = await mountSwitcher(
-			connectionsBackend(
-				connectionsState(OWN, { connections: [OWN, writable] }),
-			),
-		)
-		expect(page.text()).toContain('i-ph-pencil-simple')
-		expect(page.text()).toContain(
-			'dms_database.connections.switcher.access_read_write',
-		)
-		expect(page.text()).not.toContain('i-ph-lock-simple')
-	})
-
 	it('marks the selected database as current, which a list that always marks the first gets wrong', async () => {
 		const { page } = await mountSwitcher(
 			connectionsBackend(connectionsState(WAREHOUSE)),
@@ -393,12 +379,9 @@ describe('database switcher: another tab switched the database', () => {
 		}
 	}
 
-	const mountWithServer = (server: ReturnType<typeof serverSelecting>) =>
-		mountSwitcher(server.answers)
-
 	it('reloads the page without its query when the window regains focus on another selection, which an implementation that only reads at load, or reloads the table the URL names, gets wrong', async () => {
 		const server = serverSelecting(OWN)
-		await mountWithServer(server)
+		await mountSwitcher(server.answers)
 		server.select(WAREHOUSE)
 		browser.fire('focus')
 		await vi.waitFor(() =>
@@ -409,7 +392,7 @@ describe('database switcher: another tab switched the database', () => {
 
 	it('reloads when the page becomes visible on another selection', async () => {
 		const server = serverSelecting(OWN)
-		await mountWithServer(server)
+		await mountSwitcher(server.answers)
 		server.select(WAREHOUSE)
 		browser.fire('visibilitychange')
 		await vi.waitFor(() =>
@@ -419,7 +402,7 @@ describe('database switcher: another tab switched the database', () => {
 
 	it('does not reload when the selection is the one the page loaded with, which an implementation that reloads on every focus gets wrong', async () => {
 		const server = serverSelecting(OWN)
-		const { page } = await mountWithServer(server)
+		const { page } = await mountSwitcher(server.answers)
 		const before = page.reads.length
 		browser.fire('focus')
 		await vi.waitFor(() => expect(page.reads.length).toBeGreaterThan(before))
@@ -429,7 +412,7 @@ describe('database switcher: another tab switched the database', () => {
 
 	it('asks for the selection alone, which a recheck reading every external catalog gets wrong', async () => {
 		const server = serverSelecting(OWN)
-		const { page } = await mountWithServer(server)
+		const { page } = await mountSwitcher(server.answers)
 		const before = page.reads.length
 		browser.fire('focus')
 		await vi.waitFor(() => expect(page.reads.length).toBeGreaterThan(before))

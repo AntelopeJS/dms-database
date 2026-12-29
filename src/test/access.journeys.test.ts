@@ -2,7 +2,7 @@ import { strict as assert } from "node:assert";
 import { Schema } from "@antelopejs/interface-database";
 import { pageRoutePath } from "@antelopejs/interface-dms/page";
 import { SCHEMA_NAME } from "../types/constants";
-import type { JsonObject, JsonValue } from "../types/json";
+import type { JsonValue } from "../types/json";
 import { callBackend, callDatabase, type HttpAnswer } from "./helpers/http";
 import { pick } from "./helpers/pick";
 import { withOwnDatabase } from "./ownDatabase";
@@ -11,6 +11,7 @@ import {
   createOwnerSession,
   type OwnerSession,
 } from "./ownerSession";
+import { encode } from "./stagedWire";
 
 const SCHEMA = "access-journeys";
 const SELECTION = `filter_schema=${SCHEMA}&filter_table=products`;
@@ -25,16 +26,7 @@ const schema = new Schema<{ products: { _id: string; name: string } }>(SCHEMA, {
   products: { fields: { _id: "string", name: "string" }, indexes: {} },
 });
 
-function tableQuery(table: string): JsonObject {
-  return {
-    __cls: "Table",
-    stages: [
-      { stage: "schema", args: [], options: { id: SCHEMA } },
-      { stage: "instance", args: [] },
-      { stage: "table", args: [], options: { id: table } },
-    ],
-  };
-}
+const PRODUCTS_QUERY = encode(schema.instance().table("products"));
 
 /** Every read route of the module, with the query string it needs. */
 const READS = [
@@ -77,7 +69,7 @@ const EDIT: Write = [
 const EXECUTE: Write = [
   "POST",
   "/query/execute",
-  { query: tableQuery("products"), source: MEMBER_SOURCE, language: "aql" },
+  { query: PRODUCTS_QUERY, source: MEMBER_SOURCE, language: "aql" },
 ];
 const ADD_NOTE: Write = [
   "POST",
@@ -92,13 +84,13 @@ const OWNER_ACCEPTS: readonly Write[] = [EXECUTE, ADD_NOTE];
 const WRITES: readonly Write[] = [
   EDIT,
   EXECUTE,
-  ["POST", "/query/dry-run", { query: tableQuery("products") }],
+  ["POST", "/query/dry-run", { query: PRODUCTS_QUERY }],
   [
     "POST",
     "/query/saved",
     {
       name: "q",
-      query: tableQuery("products"),
+      query: PRODUCTS_QUERY,
       source: "x",
       language: "aql",
       shared: true,
@@ -107,7 +99,7 @@ const WRITES: readonly Write[] = [
   [
     "PUT",
     "/query/saved/none",
-    { name: "q", query: tableQuery("products"), source: "x", language: "aql" },
+    { name: "q", query: PRODUCTS_QUERY, source: "x", language: "aql" },
   ],
   ["DELETE", "/query/saved/none", undefined],
   ["DELETE", "/query/history", undefined],
@@ -164,10 +156,6 @@ describe("[integration] access journeys", () => {
   let granted: OwnerSession;
 
   before(async () => {
-    await schema
-      .createInstance()
-      .run()
-      .catch(() => undefined);
     await schema
       .instance()
       .table("products")

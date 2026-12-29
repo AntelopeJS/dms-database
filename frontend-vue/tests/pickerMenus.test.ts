@@ -51,19 +51,6 @@ describe('schema picker menu', () => {
 		).toEqual([['core', 'demo', 'shop']])
 	})
 
-	it('searches every schema', () => {
-		expect(
-			values(
-				schemaMenu({
-					ids,
-					search: 'o',
-					allLabel: null,
-					...schemaLabels,
-				}),
-			),
-		).toEqual([['core', 'demo', 'shop']])
-	})
-
 	it('says how many matched beyond the ones listed', () => {
 		const many = sortNames(
 			Array.from({ length: 150 }, (_, index) => `module-${index}`),

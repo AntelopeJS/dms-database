@@ -28,21 +28,6 @@ interface StoredTabs {
 	activeId: string
 }
 
-function isStoredTabs(value: unknown): value is { tabs: unknown[] } {
-	return (
-		typeof value === 'object' &&
-		value !== null &&
-		'tabs' in value &&
-		Array.isArray(value.tabs)
-	)
-}
-
-function parseStored(text: string): { tabs: unknown[] } {
-	const value: unknown = JSON.parse(text)
-	if (!isStoredTabs(value)) throw new Error(`not the saved tabs: ${text}`)
-	return value
-}
-
 /** A browser tab whose sessionStorage holds `saved`, recording each write. */
 function storing(saved: StoredTabs, url = '/modules/database/data') {
 	inertia.page.url = url
@@ -66,7 +51,7 @@ function storing(saved: StoredTabs, url = '/modules/database/data') {
 			removeItem: vi.fn(),
 		},
 	})
-	return { writes, saved: () => parseStored(raw) }
+	return { writes, saved: () => raw }
 }
 
 it('keeps the saved tabs and the table link of the selected database when the page arrives with no connections read yet, which a selection watch running before the restore gets wrong', async () => {
@@ -81,10 +66,10 @@ it('keeps the saved tabs and the table link of the selected database when the pa
 	await page.shown
 	await new Promise((resolve) => setTimeout(resolve, 0))
 	expect(inertia.visits).toEqual([])
-	expect(storage.writes.map(parseStored)).not.toContainEqual(
-		expect.objectContaining({ tabs: [] }),
-	)
-	expect(storage.saved()).toMatchObject({
+	for (const write of storage.writes) {
+		expect(JSON.parse(write)).not.toEqual(expect.objectContaining({ tabs: [] }))
+	}
+	expect(JSON.parse(storage.saved())).toMatchObject({
 		database: 'own',
 		tabs: [expect.objectContaining({ id: ORDERS.id })],
 	})

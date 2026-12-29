@@ -105,9 +105,6 @@ describe('client navigation: the page lands with what decides its size', () => {
 
 		backend.release()
 		await page.shown
-		expect(page.reads.map((read) => read.url)).toContain(
-			'/api/database/schemas',
-		)
 		expect(page.text()).toContain('first_description')
 		expect(page.text()).toContain('shop.orders')
 		expect(page.errors).toHaveLength(1)

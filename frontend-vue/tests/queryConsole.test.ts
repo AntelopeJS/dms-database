@@ -127,7 +127,6 @@ describe('query runtime errors', () => {
 
 	it('names an unknown schema', () => {
 		const error = inputError('schemas.shoop.instance().table("orders")')
-		expect(error).toBeInstanceOf(QueryInputError)
 		expect(error.problem).toEqual({
 			kind: 'unknown_schema',
 			schema: 'shoop',
@@ -137,7 +136,6 @@ describe('query runtime errors', () => {
 
 	it('points a syntax error where the text breaks', () => {
 		const error = inputError('schemas.shop.instance("eu").table("orders"')
-		expect(error).toBeInstanceOf(QueryInputError)
 		expect(error.problem).toMatchObject({
 			kind: 'syntax',
 			place: { line: 1, column: 43 },

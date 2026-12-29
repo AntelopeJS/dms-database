@@ -1,7 +1,6 @@
 import { strict as assert } from "node:assert";
 import { setTimeout as delay } from "node:timers/promises";
 import { Schema } from "@antelopejs/interface-database";
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import {
   internal,
   type ExecutionCtx,
@@ -9,9 +8,8 @@ import {
 } from "@antelopejs/interface-dms-automation";
 import { runSavedQueryAction } from "../automation/savedQuery";
 import { tableWatchTrigger } from "../automation/tableWatch";
-import { SavedQueryModel } from "../db";
+import { saveQuery } from "./helpers/savedQuery";
 import { withOwnDatabase } from "./ownDatabase";
-import { encode } from "./stagedWire";
 
 type Emitted = Parameters<Parameters<typeof tableWatchTrigger.activate>[1]>[0];
 
@@ -29,23 +27,6 @@ const TENANTS = ["watch-a", "watch-b"];
 
 function ctxOf(procedureId: string, runId: string): ExecutionCtx {
   return { procedureId, runId, nodeId: "write", log: () => undefined };
-}
-
-async function saveQuery(name: string, staged: Parameters<typeof encode>[0]) {
-  const now = new Date();
-  const [id] = await GetModel(SavedQueryModel).insert({
-    userId: "table-watch-feed-owner",
-    name,
-    description: "",
-    query: encode(staged),
-    source: name,
-    language: "aql",
-    shared: false,
-    createdAt: now,
-    updatedAt: now,
-  });
-  assert.ok(id);
-  return id;
 }
 
 async function watch(

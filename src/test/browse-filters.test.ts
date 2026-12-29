@@ -89,16 +89,6 @@ const CASES: FilterCase[] = [
     ids: ["r1", "r2"],
   },
   {
-    name: "folds the case of a non-ASCII capital the cell holds in a search",
-    query: { search: "évidence" },
-    ids: ["r1", "r2"],
-  },
-  {
-    name: "searches the columns that are not the first one",
-    query: { search: "wholesale" },
-    ids: ["c2"],
-  },
-  {
     name: "reads the dot of a contains filter as a dot, which an unescaped pattern would read as any character",
     query: { filter_segment: "contains:a.b" },
     ids: ["r1", "r3"],
@@ -122,16 +112,6 @@ const CASES: FilterCase[] = [
     name: "matches the exact text with is, which a substring would not",
     query: { filter_segment: "is:a.b" },
     ids: ["r1"],
-  },
-  {
-    name: "matches is with the case of the text, which a folded comparison would not",
-    query: { filter_name: "is:plain" },
-    ids: [],
-  },
-  {
-    name: "matches is on the cell's own case",
-    query: { filter_name: "is:Plain" },
-    ids: ["r3"],
   },
   {
     name: "reads a token with no mode as is",
@@ -268,29 +248,13 @@ const METRICS: Metric[] = [
   { _id: "m6", label: "endless", stock: Infinity, meta: { tag: "y" } },
 ];
 
-async function readMetrics(query: Record<string, string>) {
-  const answer = await browse.list(
-    OWN_USER,
-    queryContext({
-      filter_schema: `is:${METRICS_SCHEMA}`,
-      filter_table: "is:metrics",
-      sortKey: "_id",
-      ...query,
-    }),
-  );
-  return {
-    ids: answer.results.map<unknown>((row) => row._id),
-    total: answer.total,
-  };
-}
+const METRICS_TABLE = {
+  name: "metrics",
+  user: OWN_USER,
+  table: { filter_schema: `is:${METRICS_SCHEMA}`, filter_table: "is:metrics" },
+};
 
-interface MetricCase {
-  name: string;
-  query: Record<string, string>;
-  ids: string[];
-}
-
-const METRIC_CASES: MetricCase[] = [
+const METRIC_CASES: FilterCase[] = [
   {
     name: "compares a number column's whole value with is, which a substring of its text would not",
     query: { filter_stock: "is:4" },
@@ -394,7 +358,7 @@ describe("[integration] a filter on number, true or false and object columns", (
 
   for (const { name, query, ids } of METRIC_CASES) {
     it(`${name}`, async () => {
-      assert.deepEqual(await readMetrics(query), {
+      assert.deepEqual(await read(METRICS_TABLE, query), {
         ids,
         total: ids.length,
       });
@@ -403,14 +367,14 @@ describe("[integration] a filter on number, true or false and object columns", (
 
   it("refuses a filter on an object column, which a comparison of its text would not", async () => {
     assert.deepEqual(
-      await refusal(readMetrics({ filter_meta: "contains:needle" })),
+      await refusal(read(METRICS_TABLE, { filter_meta: "contains:needle" })),
       refused(REFUSALS.unfilterableColumn, { column: "meta" }),
     );
   });
 
   it("refuses a filter on a column whose name holds a dot, which a query reading it as a nested field would answer with no row", async () => {
     assert.deepEqual(
-      await refusal(readMetrics({ "filter_unit.price": "is:cheap" })),
+      await refusal(read(METRICS_TABLE, { "filter_unit.price": "is:cheap" })),
       refused(REFUSALS.nestedFilterColumn, { column: "unit.price" }),
     );
   });

@@ -116,23 +116,17 @@ export const CONFIG_WRITER_STUB = {
 };
 
 /**
- * A connection a project half registered: its catalog is bound on the dms-database entry, its
- * `interface-database` is not, as in a project whose entry was copied from the `dms` entry.
+ * The `importOverrides` the connect flow writes on the dms-database entry,
+ * including a half-registered `shop` connection whose catalog is bound without
+ * `interface-database` (as in an entry copied from `dms`).
  */
-export const HALF_REGISTERED = { id: "shop", provider: "mongodb-erp" };
-
-/** The `importOverrides` the connect flow writes on the dms-database entry. */
 export const DMS_DATABASE_OVERRIDES = [
   { interface: DATABASE, source: "mongodb" },
   ...EXTERNAL.flatMap(({ id, provider }) => [
     { interface: DATABASE, source: provider, id },
     { interface: CATALOG, source: provider, id },
   ]),
-  {
-    interface: CATALOG,
-    source: HALF_REGISTERED.provider,
-    id: HALF_REGISTERED.id,
-  },
+  { interface: CATALOG, source: "mongodb-erp", id: "shop" },
 ];
 
 /**

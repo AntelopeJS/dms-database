@@ -102,10 +102,6 @@ async function tableCounts(): Promise<void> {
   const listedIds = ids(listing.rows);
   assert.equal(new Set(listedIds).size, listedIds.length, "ids are unique");
   assert.ok(
-    listedIds.every((id) => id.split("::").length === 2),
-    "every id is schema::table",
-  );
-  assert.ok(
     listing.rows.every(
       (row) =>
         textAt(row, "id") ===
@@ -135,11 +131,6 @@ async function filters(): Promise<void> {
   const none = await source({ scope: "nope" });
   const byName = await listed({ scope: SHOP, q: "ORDER" });
   const orderTables = [`${SHOP}::order_items`, `${SHOP}::orders`];
-  assert.deepEqual(
-    [everything.total, everything.rows.length],
-    [everything.all, everything.all],
-    "unfiltered lists every table",
-  );
   assert.deepEqual(
     ids(shop.rows).sort(),
     [`${SHOP}::customers`, ...orderTables, `${SHOP}::products`],

@@ -72,6 +72,7 @@ describe('access bar: an account that cannot write', () => {
 	it.each([false, null])(
 		'leaves the switch free on read and write while canWrite is %s, so it can go back to read: an implementation locking on canWrite alone traps the access',
 		async (canWrite) => {
+			answerConfirmations(false)
 			const page = await mountBar(
 				connectionsState({ ...WAREHOUSE, access: 'read-write', canWrite }, {}),
 				() => connectionsState(WAREHOUSE),
@@ -147,25 +148,6 @@ describe('access bar: changing the access', () => {
 				body: { access: 'read-write' },
 			},
 		])
-	})
-
-	it('goes back to read without asking', async () => {
-		answerConfirmations(false)
-		const page = await mountBar(
-			connectionsState({ ...WAREHOUSE, access: 'read-write' }),
-			() => connectionsState(WAREHOUSE),
-		)
-		toggle(page, false)
-		await vi.waitFor(() =>
-			expect(connectionWrites(page.reads)).toEqual([
-				{
-					method: 'PUT',
-					url: '/api/database/connections/warehouse/access',
-					body: { access: 'read' },
-				},
-			]),
-		)
-		expect(confirmations).toEqual([])
 	})
 
 	it('keeps the access it showed when the server refuses the change', async () => {

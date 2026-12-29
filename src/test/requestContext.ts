@@ -2,19 +2,14 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import { Socket } from "node:net";
 import { HTTPResult, type RequestContext } from "@antelopejs/interface-api";
 
-/** A request context for `url`, as a controller reads it, with no connection. */
-export function requestContext(url: string): RequestContext {
+/** A request context whose query string carries `query`, with no connection. */
+export function queryContext(query: Record<string, string>): RequestContext {
   const rawRequest = new IncomingMessage(new Socket());
   return {
     rawRequest,
     rawResponse: new ServerResponse(rawRequest),
-    url: new URL(url),
+    url: new URL(`https://example.test/?${new URLSearchParams(query)}`),
     routeParameters: {},
     response: new HTTPResult(200),
   };
-}
-
-/** A request context whose query string carries `query`. */
-export function queryContext(query: Record<string, string>): RequestContext {
-  return requestContext(`https://example.test/?${new URLSearchParams(query)}`);
 }

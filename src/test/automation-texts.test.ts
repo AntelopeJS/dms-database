@@ -35,20 +35,15 @@ const TEXTS = NODES.flatMap((node) => [
 ]);
 
 describe("the automation nodes' texts", () => {
-  it("are translation keys of the module's automation namespace, not English the editor shows untranslated", () => {
-    assert.ok(TEXTS.length > NODES.length * 2, `${TEXTS.length} texts`);
-    assert.deepEqual(
-      TEXTS.filter(({ text }) => !text.startsWith("$dms_database.automation.")),
-      [],
-    );
-  });
-
   it("each name a sentence every dashboard locale holds", () => {
+    assert.ok(TEXTS.length > NODES.length * 2, `${TEXTS.length} texts`);
     const files = localeFiles();
     assert.deepEqual(files, ["database-en-GB.json", "database-fr-FR.json"]);
     const missing = files.flatMap((file) =>
       TEXTS.filter(
-        ({ text }) => localeMessage(file, text.slice(1)) === undefined,
+        ({ text }) =>
+          !text.startsWith("$") ||
+          localeMessage(file, text.slice(1)) === undefined,
       ).map(({ where, text }) => `${file}: ${where} ${text}`),
     );
     assert.deepEqual(missing, []);

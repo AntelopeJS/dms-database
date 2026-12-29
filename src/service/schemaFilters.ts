@@ -38,7 +38,7 @@ export function decodeInstanceParam(param: string | undefined): InstanceChoice {
 }
 
 /** The flags of a `has` value, known ones only, each once. */
-export function parseHasFlags(param: string | undefined): HasFlag[] {
+function parseHasFlags(param: string | undefined): HasFlag[] {
   if (!param) return [];
   const asked = new Set(param.split(HAS_SEPARATOR).map((flag) => flag.trim()));
   return HAS_FLAGS.filter((flag) => asked.has(flag));

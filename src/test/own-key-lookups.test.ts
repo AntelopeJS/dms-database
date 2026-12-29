@@ -131,16 +131,12 @@ describe("edits of fields named like Object.prototype members", () => {
 const SCHEMA = "own-key-lookups-shop";
 
 @RegisterTable("things", SCHEMA)
-class OwnKeyThing extends Table {
+export class OwnKeyThing extends Table {
   declare _id: string;
 }
 
-/** Keeps the decorated class referenced: the decorator registers it. */
-const TABLES = [OwnKeyThing];
-
 describe("[integration] table summary of columns named like Object.prototype members", () => {
   before(async () => {
-    assert.equal(TABLES.length, 1);
     await RegisterSchema(SCHEMA);
     const schema = Schema.get(SCHEMA);
     assert.ok(schema, "the test schema is registered");

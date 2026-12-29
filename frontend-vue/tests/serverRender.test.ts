@@ -17,12 +17,11 @@ import { ConnectionsFirstSwitcher } from './fixtures/connectionsFirstSwitcher'
 import { SchemasFirstDiagram } from './fixtures/schemasFirstDiagram'
 import { present } from './fixtures/present'
 import {
+	CONNECTIONS_URL,
 	WAREHOUSE,
-	connectionsAnswer,
+	connectionsBackend,
 	connectionsState,
 } from './fixtures/connections'
-
-const CONNECTIONS_URL = '/api/database/connections'
 
 const table = (name: string) => ({
 	name,
@@ -217,6 +216,10 @@ describe('server render: every read is handed to the browser', () => {
 	})
 })
 
+const externalBackend = connectionsBackend(connectionsState(WAREHOUSE), {
+	others: backend,
+})
+
 describe('server render: every read of the table inspector is handed to the browser', () => {
 	it('table inspector: the rows of the table in every instance', async () => {
 		const page = await render(
@@ -240,26 +243,19 @@ describe('server render: every read of the table inspector is handed to the brow
 			{},
 			{
 				url: '/modules/database/data',
-				respond: (read) =>
-					read.url === CONNECTIONS_URL
-						? connectionsAnswer(connectionsState(WAREHOUSE))
-						: backend(read),
+				respond: externalBackend,
 			},
 		)
 		expect(menuLocks.value).toEqual([])
 	})
 
 	it('table inspector on an external database: offers the diagram and not the query console, which an inspector linking to a locked page would not', async () => {
-		const external = connectionsState(WAREHOUSE)
 		const page = await serverRender(
 			TableInspector,
 			{ rowData: { schema: 'shop', name: 'orders' } },
 			{
 				url: '/modules/database/schemas',
-				respond: (read) =>
-					read.url === CONNECTIONS_URL
-						? connectionsAnswer(external)
-						: backend(read),
+				respond: externalBackend,
 			},
 		)
 		expect(page.untransferred).toEqual([])
@@ -281,10 +277,7 @@ describe('server render: every read of the table inspector is handed to the brow
 			{ rowData: { schema: 'shop', name: 'orders' } },
 			{
 				url: '/modules/database/schemas',
-				respond: (read) =>
-					read.url === CONNECTIONS_URL
-						? connectionsAnswer(connectionsState(WAREHOUSE))
-						: backend(read),
+				respond: externalBackend,
 			},
 		)
 		expect(external.html).not.toContain(INSTANCES)

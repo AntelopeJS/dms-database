@@ -32,20 +32,13 @@ function minutesOf(rows: QueryHistoryRow[]): number[] {
   );
 }
 
-async function clearUser(userId: string): Promise<void> {
-  await GetModel(QueryHistoryModel)
-    .table.filter((d) => d.key("userId").eq(userId))
-    .delete()
-    .run();
-}
-
 describe("[integration] query history", () => {
   const PAGED_USER = "history-pagination-user";
   const PRUNED_USER = "history-prune-user";
 
   after(async () => {
-    await clearUser(PAGED_USER);
-    await clearUser(PRUNED_USER);
+    await GetModel(QueryHistoryModel).clearForUser(PAGED_USER);
+    await GetModel(QueryHistoryModel).clearForUser(PRUNED_USER);
   });
 
   it("keeps only the most recent entries per user when pruning", async () => {
@@ -95,7 +88,7 @@ describe("[integration] a run whose history cannot be pruned", () => {
 
   afterEach(async () => {
     Object.defineProperty(Query.prototype, "run", originalRun);
-    await clearUser(RUNNER._id);
+    await GetModel(QueryHistoryModel).clearForUser(RUNNER._id);
   });
 
   const PRUNES: [string, () => Promise<never>][] = [

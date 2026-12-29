@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { Query, Schema } from "@antelopejs/interface-database";
+import { callDatabase } from "./helpers/http";
 import { createOwnerSession } from "./ownerSession";
 
 const SCHEMA = "edit-race-regression";
@@ -38,22 +39,12 @@ describe("[integration] public PUT edit", () => {
         id: "victim",
         connection: "own",
       });
-      const response = await fetch(
-        `http://127.0.0.1:5023/api/database/browse/edit?${query}`,
-        {
-          method: "PUT",
-          headers: {
-            Authorization: `Bearer ${owner.token}`,
-            "Content-Type": "application/json",
-            "x-antelopejs-namespace": "default",
-          },
-          body: JSON.stringify({ name: "after" }),
-        },
-      );
-      const body = await response.text();
-      assert.equal(deleted, true, body);
+      const answer = await callDatabase(owner, "PUT", `/browse/edit?${query}`, {
+        name: "after",
+      });
+      assert.equal(deleted, true, answer.text);
       assert.equal(await table.get("victim").run(), undefined);
-      assert.equal(response.status, 404, body);
+      assert.equal(answer.status, 404, answer.text);
     } finally {
       Object.defineProperty(Query.prototype, "run", originalRun);
       await schema.destroyInstance("race").run();

@@ -19,7 +19,6 @@ function browsing() {
 	vi.stubGlobal('computed', computed)
 	vi.stubGlobal('useDmsRoute', () => ({ query: {} }))
 	vi.stubGlobal('useDmsRouter', () => ({ replace: vi.fn() }))
-	vi.stubGlobal('useDataBrowserGrid', () => ({ drop: vi.fn() }))
 	vi.stubGlobal('window', {
 		sessionStorage: storage(),
 		localStorage: storage(),

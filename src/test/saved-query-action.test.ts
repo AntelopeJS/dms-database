@@ -1,12 +1,10 @@
 import { strict as assert } from "node:assert";
 import { Schema } from "@antelopejs/interface-database";
-import { GetModel } from "@antelopejs/interface-database-decorators";
 import type { ExecutionCtx } from "@antelopejs/interface-dms-automation";
 import { runSavedQueryAction } from "../automation/savedQuery";
-import { SavedQueryModel } from "../db";
 import { SCHEMA_NAME } from "../types/constants";
 import { isFiniteNumber } from "../utils/guards";
-import { encode } from "./stagedWire";
+import { saveQuery as save } from "./helpers/savedQuery";
 
 const SCHEMA = "saved-query-action";
 const schema = new Schema<{ items: { _id: string; n: number; at: Date } }>(
@@ -25,26 +23,6 @@ const CTX: ExecutionCtx = {
   log: () => undefined,
 };
 const TEST_CTX: ExecutionCtx = { ...CTX, dryRun: true };
-
-async function save(
-  name: string,
-  staged: Parameters<typeof encode>[0],
-): Promise<string> {
-  const now = new Date();
-  const [id] = await GetModel(SavedQueryModel).insert({
-    userId: "saved-query-action-owner",
-    name,
-    description: "",
-    query: encode(staged),
-    source: name,
-    language: "aql",
-    shared: false,
-    createdAt: now,
-    updatedAt: now,
-  });
-  assert.ok(id);
-  return id;
-}
 
 async function historyRows(): Promise<number> {
   const history = Schema.get(SCHEMA_NAME)?.instance().table("query_history");

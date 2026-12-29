@@ -27,14 +27,14 @@ const USER = Object.assign(new User(), { _id: "browse-declared-user" });
 const ISO = "2026-11-05T15:09:17.514+00:00";
 
 @RegisterTable("orders", SCHEMA)
-class DeclaredTypesOrder extends Table {
+export class DeclaredTypesOrder extends Table {
   declare _id: string;
   @Index() declare created_at: Date;
   @CreationTime() declare stamped_at: Date;
 }
 
 @RegisterTable("secrets", SCHEMA)
-class DeclaredTypesSecret extends Table.with(
+export class DeclaredTypesSecret extends Table.with(
   LocalizationModifier,
   EncryptionModifier,
 ) {
@@ -44,9 +44,6 @@ class DeclaredTypesSecret extends Table.with(
   @Field("string")
   declare secret: string;
 }
-
-/** Keeps the decorated classes referenced: the decorators register them. */
-const TABLES = [DeclaredTypesOrder, DeclaredTypesSecret];
 
 interface EventRow {
   _id: string;
@@ -75,7 +72,6 @@ function orders() {
 
 describe("[integration] browse columns: declared types", () => {
   before(async () => {
-    assert.equal(TABLES.length, 2);
     await RegisterSchema(SCHEMA);
     await orders()
       .insert([{ _id: "o1", created_at: ISO, stamped_at: ISO, extra: 1 }])
@@ -90,10 +86,6 @@ describe("[integration] browse columns: declared types", () => {
         },
       ])
       .run();
-    await defined
-      .createInstance()
-      .run()
-      .catch(() => undefined);
     await defined
       .instance()
       .table("events")

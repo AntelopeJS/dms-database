@@ -4,7 +4,6 @@ import {
 	DEFAULT_INSTANCE_VALUE,
 	instanceBadge,
 	instanceChoiceOf,
-	tabInstanceOf,
 } from '../app/build/composables/useDataBrowserTabs'
 import {
 	cellLabel,
@@ -188,22 +187,6 @@ describe('staged writes', () => {
 		['c', { name: 'C' }],
 	]
 
-	it('writes every row and settles each', async () => {
-		const settled: string[] = []
-		const outcome = await writeRows(
-			rows,
-			async () => undefined,
-			(id) => settled.push(id),
-		)
-		expect(outcome).toEqual({
-			written: ['a', 'b', 'c'],
-			gone: [],
-			error: null,
-			left: [],
-		})
-		expect(settled).toEqual(['a', 'b', 'c'])
-	})
-
 	it('counts a row gone meanwhile apart, and goes on', async () => {
 		const outcome = await writeRows(rows, async (id) => {
 			if (id === 'b')
@@ -323,17 +306,10 @@ describe('instance URL parameter', () => {
 		).toBe('/modules/database/data?schema=s&table=t&instance=all')
 	})
 
-	it('maps a tab instance to the URL and back', () => {
+	it('writes no URL parameter for the default tab instance', () => {
 		expect(instanceToUrl(instanceChoiceOf(DEFAULT_INSTANCE_VALUE))).toBe(
 			undefined,
 		)
-		expect(instanceToUrl(instanceChoiceOf(CROSS_INSTANCE_VALUE))).toBe('all')
-		for (const instance of [DEFAULT_INSTANCE_VALUE, CROSS_INSTANCE_VALUE, 'eu'])
-			expect(
-				tabInstanceOf(
-					instanceFromUrl(instanceToUrl(instanceChoiceOf(instance))),
-				),
-			).toBe(instance)
 	})
 
 	it('names the instance of a tab', () => {

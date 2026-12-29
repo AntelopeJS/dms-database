@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isOpenTable, tableView } from './fixtures/diagramNodes'
+import { graphInput } from './fixtures/diagramGraph'
 import { memoryStore, note } from './fixtures/diagramStore'
 import { FakeDocument, FakeElement } from './fixtures/fakeElement'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
@@ -9,7 +9,6 @@ import {
 	type GraphInput,
 	neighbourIds,
 	NOTE_Z_INDEX,
-	type NoteDraft,
 	TABLE_NODE_TYPE,
 	tableNodeId,
 } from '../app/build/diagram/graphModel'
@@ -89,26 +88,11 @@ const SHOP: SchemaSummary = {
 	],
 }
 
-function input(overrides: Partial<GraphInput> = {}): GraphInput {
-	return {
-		schema: SHOP,
-		positions: {},
-		notes: [],
-		selectedId: null,
-		focusIds: null,
-		noteHandlers: {
-			onTextChange: () => undefined,
-			onDelete: () => undefined,
-			onEditEnd: () => undefined,
-		},
-		onOpenSchema: () => undefined,
-		routing: new Map(),
-		...overrides,
-	}
-}
+const input = (overrides: Partial<GraphInput> = {}) =>
+	graphInput(SHOP, overrides)
 
 function tableData(graph: ReturnType<typeof buildGraph>, name: string) {
-	return tableView(graph.nodes.find((n) => n.id === tableNodeId('shop', name)))
+	return graph.nodes.find((n) => n.id === tableNodeId('shop', name))?.data
 }
 
 function positionOf(graph: ReturnType<typeof buildGraph>, id: string) {
@@ -155,9 +139,7 @@ describe('diagram graph', () => {
 		const onOpenSchema = vi.fn()
 		const graph = buildGraph(input({ onOpenSchema }))
 		const stub = graph.nodes.find((n) => n.id === 'stub::billing::accounts')
-		const open = stub?.data.onOpenSchema
-		if (!isOpenTable(open)) throw new Error('the stub opens no table')
-		open('billing', 'accounts')
+		stub?.data.onOpenSchema?.('billing', 'accounts')
 		expect(onOpenSchema).toHaveBeenCalledWith('billing', 'accounts')
 	})
 
@@ -170,18 +152,12 @@ describe('diagram graph', () => {
 	})
 
 	it('puts notes above the tables and opens the new one for writing (D-8)', () => {
-		const note: NoteDraft = {
-			id: 'temp-1',
-			schemaName: 'shop',
-			text: '',
-			x: 0,
-			y: 0,
-			width: 220,
-			height: 140,
-			color: null,
-		}
+		const draft = note('temp-1', '', 'shop')
 		const graph = buildGraph(
-			input({ notes: [note, { ...note, id: 'n2' }], editNoteId: 'temp-1' }),
+			input({
+				notes: [draft, { ...draft, id: 'n2' }],
+				editNoteId: 'temp-1',
+			}),
 		)
 		const notes = graph.nodes.filter((n) => n.id.startsWith('note::'))
 		expect(notes.map((n) => n.zIndex)).toEqual([NOTE_Z_INDEX, NOTE_Z_INDEX])
@@ -192,19 +168,16 @@ describe('diagram graph', () => {
 		const graph = buildGraph(
 			input({ selectedId: tableNodeId('shop', 'customers') }),
 		)
-		expect(tableData(graph, 'customers').highlighted).toEqual(['_id'])
-		expect(tableData(graph, 'orders').highlighted).toEqual(['customer_id'])
-		expect(tableData(graph, 'products').highlighted).toEqual([])
-		expect(graph.nodes.some((n) => 'dimmed' in n.data)).toBe(false)
+		expect(tableData(graph, 'customers')?.highlighted).toEqual(['_id'])
+		expect(tableData(graph, 'orders')?.highlighted).toEqual(['customer_id'])
+		expect(tableData(graph, 'products')?.highlighted).toEqual([])
 		const fromOrders = buildGraph(
 			input({ selectedId: tableNodeId('shop', 'orders') }),
 		)
-		expect(tableData(fromOrders, 'customers').highlighted).toEqual(['_id'])
-		expect(tableData(fromOrders, 'orders').highlighted.sort()).toEqual([
-			'_id',
-			'account_id',
-			'customer_id',
-		])
+		expect(tableData(fromOrders, 'customers')?.highlighted).toEqual(['_id'])
+		expect(
+			tableData(fromOrders, 'orders')?.highlighted?.slice().sort(),
+		).toEqual(['_id', 'account_id', 'customer_id'])
 	})
 
 	it('colours arrows with theme tokens, which a hard-coded colour breaks', () => {

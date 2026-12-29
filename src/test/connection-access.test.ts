@@ -27,12 +27,13 @@ import { ExternalConnection } from "@antelopejs/interface-dms/connection-access"
 import { CORE_SCHEMA_NAME } from "@antelopejs/interface-dms/constants";
 import { getModuleConfig, setModuleConfig } from "../config";
 import { configuredAccess } from "../connectionAccess";
-import { isObject } from "../utils/guards";
+import { callBackend } from "./helpers/http";
+import { textAt } from "./helpers/pick";
 import { type OwnerSession, createOwnerSession } from "./ownerSession";
 import { LOADED_HOST_TIMEOUT_MS } from "./helpers/timeouts";
 
 const TABLE = "connection-access-countries";
-const API = "http://127.0.0.1:5023/api/connection-access";
+const API = "/api/connection-access";
 
 @RegisterTable(TABLE, CORE_SCHEMA_NAME)
 class Country extends Table {
@@ -98,17 +99,6 @@ describe("[integration] a table mapped from an external connection", function ()
 
   let owner: OwnerSession;
 
-  const send = (method: string, url: string, body?: { name: string }) =>
-    fetch(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${owner.token}`,
-        "Content-Type": "application/json",
-        "x-antelopejs-namespace": "default",
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-
   const seed = async () => {
     const countries = GetModel(CountryModel);
     for (const row of await countries.getAll()) {
@@ -134,47 +124,64 @@ describe("[integration] a table mapped from an external connection", function ()
   });
 
   it("writes through its generated routes when config.externalConnections makes it read-write", async () => {
-    const created = await send("POST", `${API}/ledger/new`, { name: "France" });
-    const body = await created.text();
-    assert.equal(created.status, 200, body);
-    const row: unknown = JSON.parse(body);
-    assert.ok(isObject(row) && "_id" in row);
-    const id = String(row._id);
-    const edited = await send("PUT", `${API}/ledger/edit?id=${id}`, {
-      name: "Republic of France",
+    const created = await callBackend(owner, "POST", `${API}/ledger/new`, {
+      name: "France",
     });
-    assert.equal(edited.status, 200, await edited.text());
-    const removed = await send("DELETE", `${API}/ledger/delete?id=${id}`);
-    assert.equal(removed.status, 200, await removed.text());
+    assert.equal(created.status, 200, created.text);
+    const id = textAt(created.body, "_id");
+    assert.ok(id, created.text);
+    const edited = await callBackend(
+      owner,
+      "PUT",
+      `${API}/ledger/edit?id=${id}`,
+      { name: "Republic of France" },
+    );
+    assert.equal(edited.status, 200, edited.text);
+    const removed = await callBackend(
+      owner,
+      "DELETE",
+      `${API}/ledger/delete?id=${id}`,
+    );
+    assert.equal(removed.status, 200, removed.text);
   });
 
   it("answers 403 to an edit and a delete on the legacy connection, leaving the row as it was", async () => {
-    const edited = await send("PUT", `${API}/legacy/edit?id=${seeded}`, {
-      name: "Republic of Italy",
-    });
-    assert.equal(edited.status, 403, await edited.text());
-    const removed = await send("DELETE", `${API}/legacy/delete?id=${seeded}`);
-    assert.equal(removed.status, 403, await removed.text());
+    const edited = await callBackend(
+      owner,
+      "PUT",
+      `${API}/legacy/edit?id=${seeded}`,
+      { name: "Republic of Italy" },
+    );
+    assert.equal(edited.status, 403, edited.text);
+    const removed = await callBackend(
+      owner,
+      "DELETE",
+      `${API}/legacy/delete?id=${seeded}`,
+    );
+    assert.equal(removed.status, 403, removed.text);
     const row = await GetModel(CountryModel).get(seeded);
     assert.equal(row?.name, "Italy");
   });
 
   for (const connection of ["legacy", "blank", "unlisted"]) {
     it(`answers 403 to a write on the ${connection} connection, which config.externalConnections leaves read-only, and still lists`, async () => {
-      const created = await send("POST", `${API}/${connection}/new`, {
-        name: "Spain",
-      });
-      const body = await created.text();
-      assert.equal(created.status, 403, body);
-      assert.deepEqual(JSON.parse(body), {
+      const created = await callBackend(
+        owner,
+        "POST",
+        `${API}/${connection}/new`,
+        { name: "Spain" },
+      );
+      assert.equal(created.status, 403, created.text);
+      assert.deepEqual(created.body, {
         message: "$dms.refusals.connection.read_only",
         params: { connection },
       });
-      const listed = await send(
+      const listed = await callBackend(
+        owner,
         "GET",
         `${API}/${connection}/list?limit=50&showArchived=false`,
       );
-      assert.equal(listed.status, 200, await listed.text());
+      assert.equal(listed.status, 200, listed.text);
     });
   }
 });

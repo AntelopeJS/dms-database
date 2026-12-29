@@ -18,6 +18,7 @@ import { ownModuleId, recordOwnModule } from "../service/connections";
 import { resolveSelectedDatabase } from "../service/connectionState";
 import { REFUSALS } from "../service/refusals";
 import { OWN_CONNECTION } from "../types/constants";
+import { clearDiagram } from "./helpers/diagram";
 import { readsOf } from "./ownDatabase";
 import { keyedRefusal, refusal, refused } from "./refusal";
 import { queryContext } from "./requestContext";
@@ -275,13 +276,8 @@ describe("[integration] what the selected external database refuses", () => {
 const NOTE = { schemaName: EXTERNAL, x: 0, y: 0, width: 200, height: 80 };
 
 async function clearDiagrams(): Promise<void> {
-  const layouts = GetModel(DiagramLayoutModel);
-  const notes = GetModel(DiagramNoteModel);
   for (const connection of [OWN_CONNECTION, EXTERNAL]) {
-    const layout = await layouts.getFor(connection, EXTERNAL);
-    if (layout) await layouts.delete(layout._id);
-    for (const note of await notes.listFor(connection, EXTERNAL))
-      await notes.delete(note._id);
+    await clearDiagram(connection, EXTERNAL);
   }
 }
 

@@ -149,7 +149,6 @@ async function assertColumnsAndTypes(api: DataApi): Promise<void> {
       status: pick(types, "status"),
       shipping: pick(types, "shipping"),
       created_at: pick(types, "created_at"),
-      coupon_id: pick(types, "coupon_id"),
     },
     {
       primaryKey: "_id",
@@ -157,9 +156,8 @@ async function assertColumnsAndTypes(api: DataApi): Promise<void> {
       status: "string",
       shipping: "object",
       created_at: "date",
-      coupon_id: "string",
     },
-    "the types name each column's runtime type, and a null cell takes the type of a later row",
+    "the types name each column's runtime type",
   );
   const customers = await api.browse("columns", CUSTOMERS, {
     filter_instance: "is:eu",

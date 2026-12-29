@@ -45,15 +45,12 @@ class RedesignCustomer extends Table {
 }
 
 @RegisterTable("orders", SCHEMA)
-class RedesignOrder extends Table {
+export class RedesignOrder extends Table {
   declare _id: string;
   @Relation({ to: () => RedesignCustomer }) declare customer_id: string;
   declare status: string;
   declare created_at: Date;
 }
-
-/** Keeps the decorated classes referenced: the decorators register them. */
-const TABLES = [RedesignCustomer, RedesignOrder];
 
 function shop() {
   const schema = Schema.get(SCHEMA);
@@ -62,7 +59,6 @@ function shop() {
 }
 
 async function seed(): Promise<void> {
-  assert.equal(TABLES.length, 2);
   await RegisterSchema(SCHEMA);
   const instance = shop().instance(INSTANCE);
   await shop()
@@ -103,10 +99,7 @@ async function seed(): Promise<void> {
 
 async function cleanUp(): Promise<void> {
   await shop().destroyInstance(INSTANCE).run();
-  await GetModel(QueryHistoryModel)
-    .table.filter((d) => d.key("userId").eq(USER._id))
-    .delete()
-    .run();
+  await GetModel(QueryHistoryModel).clearForUser(USER._id);
 }
 
 before(async function () {

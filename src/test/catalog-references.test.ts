@@ -1,64 +1,36 @@
 import { strict as assert } from "node:assert";
-import type {
-  RelationDescription,
-  RelationSummary,
-} from "@antelopejs/interface-database-catalog";
 import { referencesByTable } from "../service/catalogReferences";
-
-function summary(schema: string, name: string): RelationSummary {
-  return {
-    schema,
-    name,
-    kind: "table",
-    estimatedRows: null,
-    estimate: null,
-    key: null,
-    writes: { insert: false, update: false, delete: false },
-    comment: null,
-  };
-}
-
-function described(
-  schema: string,
-  name: string,
-  references: RelationDescription["references"],
-): RelationDescription {
-  return {
-    ...summary(schema, name),
-    columns: [],
-    indexes: [],
-    references,
-    referencedBy: [],
-  };
-}
+import { relation } from "./helpers/catalog";
 
 const LISTED = [
-  summary("shop", "orders"),
-  summary("shop", "order_lines"),
-  summary("shop", "customers"),
-  summary("billing.eu", "accounts"),
+  relation("shop", "orders"),
+  relation("shop", "order_lines"),
+  relation("shop", "customers"),
+  relation("billing.eu", "accounts"),
 ];
 
 describe("the references a catalog reports, as the diagram's relations", () => {
   it("declares each column of a key, its target named by the schema and table the catalog lists", () => {
     const tables = referencesByTable(
       [
-        described("shop", "order_lines", [
-          {
-            name: "order_lines_order_fk",
-            from: {
-              relation: "shop.order_lines",
-              columns: ["order_id", "order_region"],
+        relation("shop", "order_lines", [], {
+          references: [
+            {
+              name: "order_lines_order_fk",
+              from: {
+                relation: "shop.order_lines",
+                columns: ["order_id", "order_region"],
+              },
+              to: { relation: "shop.orders", columns: ["id", "region"] },
             },
-            to: { relation: "shop.orders", columns: ["id", "region"] },
-          },
-          {
-            name: "order_lines_account_fk",
-            from: { relation: "shop.order_lines", columns: ["account_id"] },
-            to: { relation: "billing.eu.accounts", columns: ["id"] },
-          },
-        ]),
-        described("shop", "customers", []),
+            {
+              name: "order_lines_account_fk",
+              from: { relation: "shop.order_lines", columns: ["account_id"] },
+              to: { relation: "billing.eu.accounts", columns: ["id"] },
+            },
+          ],
+        }),
+        relation("shop", "customers"),
       ],
       LISTED,
     );
@@ -93,13 +65,15 @@ describe("the references a catalog reports, as the diagram's relations", () => {
   it("leaves out a key to a relation the catalog does not list", () => {
     const tables = referencesByTable(
       [
-        described("shop", "orders", [
-          {
-            name: "orders_hidden_fk",
-            from: { relation: "shop.orders", columns: ["secret_id"] },
-            to: { relation: "vault.secrets", columns: ["id"] },
-          },
-        ]),
+        relation("shop", "orders", [], {
+          references: [
+            {
+              name: "orders_hidden_fk",
+              from: { relation: "shop.orders", columns: ["secret_id"] },
+              to: { relation: "vault.secrets", columns: ["id"] },
+            },
+          ],
+        }),
       ],
       LISTED,
     );

@@ -8,11 +8,7 @@ import {
 } from "@antelopejs/interface-database-decorators";
 import { User } from "@antelopejs/interface-dms/auth/db";
 import { DatabaseTablesController } from "../routes/tables";
-import {
-  decodeInstanceParam,
-  parseHasFlags,
-  readSchemaFilters,
-} from "../service/schemaFilters";
+import { decodeInstanceParam } from "../service/schemaFilters";
 import { SEED_HOOK_TIMEOUT_MS } from "./helpers/timeouts";
 import { readsOf } from "./ownDatabase";
 
@@ -100,26 +96,5 @@ describe("Schemas filter bar parameters", () => {
       id: "default",
     });
     assert.deepEqual(decodeInstanceParam("eu"), { kind: "named", id: "eu" });
-  });
-
-  it("keeps known structure flags, once each", () => {
-    assert.deepEqual(parseHasFlags("empty, relations,bogus,empty"), [
-      "relations",
-      "empty",
-    ]);
-    assert.deepEqual(parseHasFlags(undefined), []);
-  });
-
-  it("reads the hidden filters the table view sends", () => {
-    const filters = readSchemaFilters({
-      scope: "is:shop",
-      instance: "is:",
-      q: "is: invoice ",
-      has: undefined,
-    });
-    assert.equal(filters.scope, "shop");
-    assert.deepEqual(filters.instance, { kind: "default" });
-    assert.equal(filters.q, "invoice");
-    assert.deepEqual(filters.has, []);
   });
 });

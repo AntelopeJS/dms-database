@@ -185,7 +185,7 @@ function schema(id: string) {
   return found;
 }
 
-const PRODUCTS = [
+export const PRODUCTS = [
   ["sku_desk", "Standing desk", 640],
   ["sku_chair", "Task chair", 320],
   ["sku_lamp", "Desk lamp", 48],
@@ -194,7 +194,7 @@ const PRODUCTS = [
   ["sku_dock", "USB-C dock", 179],
 ] as const;
 
-function products(region?: string) {
+export function products(region?: string) {
   return PRODUCTS.map(([sku, name, price], index) => ({
     _id: region ? `${region}_${sku}` : sku,
     name,
