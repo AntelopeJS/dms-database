@@ -1,10 +1,8 @@
-import type { DiagramPositions } from '../composables/useDiagramPersistence'
-import type { NoteDraft } from './graph'
-
-interface Point {
-	x: number
-	y: number
-}
+import type {
+	DiagramPosition as Point,
+	DiagramPositions,
+} from '../composables/useDiagramPersistence'
+import type { NoteDraft } from './graphModel'
 
 /**
  * One change to the diagram, which knows how to apply itself and how to take

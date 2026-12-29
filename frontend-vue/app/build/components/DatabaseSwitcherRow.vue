@@ -43,8 +43,8 @@ const { t } = useI18n()
 				</span>
 				<UBadge
 					v-if="option.badge"
-					:label="option.badge.label"
-					:color="option.badge.tone"
+					:label="option.badge"
+					color="warning"
 					variant="subtle"
 					size="sm"
 					class="shrink-0"

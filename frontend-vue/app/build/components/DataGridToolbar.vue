@@ -1,13 +1,10 @@
 <script setup lang="ts">
-withDefaults(
-	defineProps<{
-		table: string
-		total: number
-		loading: boolean
-		canOpenQuery?: boolean
-	}>(),
-	{ canOpenQuery: true },
-)
+defineProps<{
+	table: string
+	total: number
+	loading: boolean
+	canOpenQuery: boolean
+}>()
 
 const search = defineModel<string>('search', { required: true })
 

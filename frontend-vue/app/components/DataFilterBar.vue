@@ -35,13 +35,6 @@ const chips = computed(() =>
 		}),
 )
 
-const FILTER_MODES: FilterMode[] = ['contains', 'is']
-
-const MODE_LABELS: Record<FilterMode, string> = {
-	contains: 'dms_database.data.filters.contains',
-	is: 'dms_database.data.filters.is',
-}
-
 const addOpen = ref(false)
 const draftField = ref<string | undefined>()
 const draftMode = ref<FilterMode>('contains')
@@ -53,8 +46,8 @@ const fieldItems = computed(() =>
 		.map((column) => ({ label: column.name, value: column.name })),
 )
 const modeItems = computed(() =>
-	FILTER_MODES.map((mode) => ({
-		label: t(MODE_LABELS[mode]),
+	(['contains', 'is'] as const).map((mode) => ({
+		label: t(`dms_database.data.filters.${mode}`),
 		value: mode,
 	})),
 )
@@ -88,7 +81,7 @@ function add() {
 				{{ chip.field }}
 			</span>
 			<span class="text-muted border-default border-l-thin px-2">
-				{{ t(MODE_LABELS[chip.filter.mode]) }}
+				{{ t(`dms_database.data.filters.${chip.filter.mode}`) }}
 			</span>
 			<span
 				class="text-highlighted border-default border-l-thin font-label max-w-48 truncate px-2"

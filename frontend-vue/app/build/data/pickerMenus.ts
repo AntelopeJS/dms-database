@@ -82,7 +82,7 @@ export function schemaMenu(menu: SchemaMenu): PickerItem[][] {
 	return groups(pinned, named)
 }
 
-export type InstancesStatus = 'idle' | 'pending' | 'success' | 'error'
+type InstancesStatus = 'idle' | 'pending' | 'success' | 'error'
 
 interface InstanceMenuLabels {
 	all: string

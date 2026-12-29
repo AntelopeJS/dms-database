@@ -90,19 +90,11 @@ const rows = computed(() => props.result?.rows ?? [])
 const columns = computed(() => resultColumns(rows.value))
 const targetLabel = computed(() => describeTarget(props.target))
 
-const browsable = computed(() =>
-	Boolean(props.target.schema && props.target.table),
-)
-
-const tableBrowserLink = computed(() =>
-	browsable.value && props.target.instance !== '*'
-		? tableLink('data', {
-				schema: props.target.schema ?? '',
-				table: props.target.table ?? '',
-				instance: props.target.instance || undefined,
-			})
-		: null,
-)
+const tableBrowserLink = computed(() => {
+	const { schema, table, instance } = props.target
+	if (!schema || !table || instance === '*') return null
+	return tableLink('data', { schema, table, instance: instance || undefined })
+})
 
 const copyJson = () =>
 	copyText(
@@ -279,17 +271,13 @@ const suggestion = computed(() => {
 					class="font-label"
 				>
 					{{
-						result.mutation
-							? t(
-									'dms_database.query.result.changed',
-									{ count: n(result.rowCount) },
-									result.rowCount,
-								)
-							: t(
-									'dms_database.query.result.rows',
-									{ count: n(result.rowCount) },
-									result.rowCount,
-								)
+						t(
+							result.mutation
+								? 'dms_database.query.result.changed'
+								: 'dms_database.query.result.rows',
+							{ count: n(result.rowCount) },
+							result.rowCount,
+						)
 					}}
 				</UBadge>
 				<span class="text-dimmed font-label text-xs">

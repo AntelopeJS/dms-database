@@ -117,17 +117,13 @@ function time(iso: string): string {
 function runMeta(entry: HistoryEntry): string {
 	if (entry.status === 'error')
 		return entry.error ?? t('dms_database.query.library.failed')
-	const outcome = entry.mutation
-		? t(
-				'dms_database.query.library.changed',
-				{ count: n(entry.rowCount) },
-				entry.rowCount,
-			)
-		: t(
-				'dms_database.query.library.rows',
-				{ count: n(entry.rowCount) },
-				entry.rowCount,
-			)
+	const outcome = t(
+		entry.mutation
+			? 'dms_database.query.library.changed'
+			: 'dms_database.query.library.rows',
+		{ count: n(entry.rowCount) },
+		entry.rowCount,
+	)
 	return `${time(entry.executedAt)} · ${n(entry.durationMs)} ms · ${outcome}`
 }
 

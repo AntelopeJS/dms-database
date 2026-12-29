@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useNode } from '@vue-flow/core'
 import { onClickOutside } from '@vueuse/core'
-import type { NoteNodeData } from '../build/diagram/graph'
+import type { NoteNodeData } from '../build/diagram/graphModel'
 
 const props = defineProps<{
 	data: NoteNodeData
@@ -68,9 +68,7 @@ function commitText() {
 	props.data.onEditEnd(props.data.noteId)
 }
 
-onClickOutside(root, () => {
-	if (editing.value) commitText()
-})
+onClickOutside(root, commitText)
 
 onMounted(async () => {
 	if (props.data.autoEdit) await startEdit()

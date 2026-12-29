@@ -4,34 +4,10 @@ import {
 	type DiagramNode,
 	NOTE_NODE_TYPE,
 	TABLE_NODE_TYPE,
-	type NoteNodeData,
-	type TableNodeData,
-} from '../diagram/graph'
+} from '../diagram/graphModel'
 import type { DiagramOperation, DiagramState } from '../diagram/history'
 
 type DraggedNode = Pick<DiagramNode, 'position' | 'data'>
-
-/** Whether node data carries the name of the table it draws. */
-function isTableDragData(
-	data: unknown,
-): data is Pick<TableNodeData, 'tableName'> {
-	return (
-		typeof data === 'object' &&
-		data !== null &&
-		'tableName' in data &&
-		typeof data.tableName === 'string'
-	)
-}
-
-/** Whether node data carries the id of the note it draws. */
-function isNoteDragData(data: unknown): data is Pick<NoteNodeData, 'noteId'> {
-	return (
-		typeof data === 'object' &&
-		data !== null &&
-		'noteId' in data &&
-		typeof data.noteId === 'string'
-	)
-}
 
 /** What dragging reads and writes of the diagram page. */
 interface DragContext {
@@ -60,8 +36,8 @@ export function useDiagramDrag({
 	}
 
 	function tableMoved(node: DraggedNode, from: { x: number; y: number }) {
-		if (!isTableDragData(node.data)) return
 		const { tableName } = node.data
+		if (tableName === undefined) return
 		const to = { x: node.position.x, y: node.position.y }
 		state.positions = { ...state.positions, [tableName]: to }
 		if (preview.value) return
@@ -69,8 +45,8 @@ export function useDiagramDrag({
 	}
 
 	function noteMoved(node: DraggedNode, from: { x: number; y: number }) {
-		if (!isNoteDragData(node.data)) return
 		const { noteId } = node.data
+		if (noteId === undefined) return
 		const to = { x: node.position.x, y: node.position.y }
 		const note = state.notes.find((n) => n.id === noteId)
 		if (!note) return

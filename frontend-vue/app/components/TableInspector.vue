@@ -16,6 +16,7 @@ import { useCopyText } from '../build/composables/useCopyText'
 import {
 	findTableIn,
 	inboundRelationsIn,
+	relationsByField,
 	useDatabaseSchemas,
 } from '../build/composables/useDatabaseSchemas'
 import {
@@ -56,11 +57,9 @@ const { t, n } = useI18n()
 const { lacks } = useDatabaseConnections()
 const copyText = useCopyText()
 
-const isBrowser = typeof window !== 'undefined'
-
 const tab = ref<InspectorTab>(lastTab)
 watch(tab, (value) => {
-	if (isBrowser) lastTab = value
+	lastTab = value
 })
 
 const {
@@ -70,8 +69,7 @@ const {
 	refresh: refreshSchemas,
 } = useDatabaseSchemas()
 watch(schemasSettled, (settled) => {
-	if (settled && !schemasError.value && isBrowser)
-		lastSchemas = loadedSchemas.value
+	if (settled && !schemasError.value) lastSchemas = loadedSchemas.value
 })
 const schemas = computed(() =>
 	schemasSettled.value && !schemasError.value
@@ -87,16 +85,12 @@ const failed = computed(
 
 const followed = ref<TableRow | null>(null)
 const shown = computed(() => followed.value ?? props.rowData)
-const namedInBody = computed(() => followed.value !== null)
 
 const schemaId = computed(() => shown.value?.schema ?? '')
 const tableName = computed(() => shown.value?.name ?? '')
 const tableKey = computed(() => `${schemaId.value}::${tableName.value}`)
 const table = computed(() =>
 	findTableIn(schemas.value ?? [], schemaId.value, tableName.value),
-)
-const missing = computed(
-	() => !loading.value && !failed.value && table.value === undefined,
 )
 const schema = computed(() =>
 	schemas.value?.find((s) => s.id === schemaId.value),
@@ -115,9 +109,7 @@ function isNullable(descriptor: FieldDescriptor): boolean {
 	)
 }
 
-const relationByField = computed(
-	() => new Map((table.value?.relations ?? []).map((r) => [r.fromField, r])),
-)
+const relationByField = computed(() => relationsByField(table.value))
 
 const columns = computed(() => {
 	const current = table.value
@@ -143,10 +135,6 @@ const columns = computed(() => {
 })
 
 type InspectorColumn = (typeof columns.value)[number]
-
-function roleClass(column: InspectorColumn): string {
-	return COLUMN_ROLE_CLASSES[column.role]
-}
 
 const COLUMN_TABLE_UI = {
 	root: 'overflow-visible',
@@ -178,7 +166,6 @@ const indexes = computed(() =>
 		name,
 		fields: index.fields ?? [],
 		compound: (index.fields?.length ?? 0) > 1,
-		multi: Boolean(index.multi),
 	})),
 )
 
@@ -325,7 +312,7 @@ const copyName = () =>
 				/>
 			</div>
 			<h3
-				v-if="namedInBody"
+				v-if="followed"
 				class="text-highlighted font-label min-w-0 text-lg font-semibold break-all"
 			>
 				{{ tableName }}
@@ -403,7 +390,7 @@ const copyName = () =>
 			/>
 
 			<DmsEmptyState
-				v-else-if="missing"
+				v-else-if="!table"
 				size="sm"
 				variant="no-result"
 				icon="i-ph-magnifying-glass"
@@ -420,7 +407,7 @@ const copyName = () =>
 					<template #type-cell="{ row }">
 						<span
 							class="font-label inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
-							:class="roleClass(row.original)"
+							:class="COLUMN_ROLE_CLASSES[row.original.role]"
 						>
 							<UIcon :name="row.original.icon" class="size-3.5 shrink-0" />
 							{{ row.original.label }}

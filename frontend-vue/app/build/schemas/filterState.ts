@@ -21,8 +21,6 @@ export const HAS_FLAGS = ['relations', 'modifiers', 'empty'] as const
 export type HasFlag = (typeof HAS_FLAGS)[number]
 const HAS_SEPARATOR = ','
 
-export type { InstanceChoice }
-
 export interface SchemasFilterState {
 	/** The schema listed; null for every schema. */
 	scope: string | null

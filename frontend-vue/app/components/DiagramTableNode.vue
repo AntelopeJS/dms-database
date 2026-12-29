@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { Handle } from '@vue-flow/core'
-import type { TableNodeData } from '../build/diagram/graph'
-import { columnHandles, TABLE_HANDLES } from '../build/diagram/graphModel'
+import { relationsByField } from '../build/composables/useDatabaseSchemas'
+import {
+	columnHandles,
+	TABLE_HANDLES,
+	type TableNodeData,
+} from '../build/diagram/graphModel'
 import {
 	COLUMN_ROLE_CLASSES,
 	type ColumnRole,
@@ -12,15 +16,7 @@ import {
 
 const props = defineProps<{ data: TableNodeData }>()
 
-const relationTargets = computed(
-	() =>
-		new Map(
-			props.data.table.relations.map((relation) => [
-				relation.fromField,
-				relation,
-			]),
-		),
-)
+const relationTargets = computed(() => relationsByField(props.data.table))
 
 const rows = computed(() =>
 	props.data.columns.map((name) => {

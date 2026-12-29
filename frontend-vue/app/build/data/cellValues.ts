@@ -83,7 +83,7 @@ const PARSERS = new Map<string, Parser>([
 	['array', parseStructured],
 ])
 
-function isEmpty(value: CellValue): value is null | undefined {
+export function isEmpty(value: CellValue): value is null | undefined {
 	return value === null || value === undefined
 }
 
@@ -188,14 +188,7 @@ type JsonDraftResult =
 
 /** The text the JSON editor opens a structured cell with. */
 export function jsonDraftText(value: unknown): string {
-	if (isCellValue(value)) {
-		try {
-			return JSON.stringify(value, null, 2) ?? ''
-		} catch {
-			return ''
-		}
-	}
-	return ''
+	return isCellValue(value) ? (JSON.stringify(value, null, 2) ?? '') : ''
 }
 
 /**

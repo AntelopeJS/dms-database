@@ -8,12 +8,11 @@ import {
 } from './fixtures/diagramPlaces'
 import type { SchemaSummary } from '../app/build/composables/useDatabaseSchemas'
 import { ownValue } from '../app/build/utils/values'
+import { buildGraph } from '../app/build/diagram/graph'
 import {
-	buildGraph,
 	expandForSearch,
 	FOLDED_COLUMNS,
 	type GraphInput,
-	layOutSchema,
 	NODE_WIDTH,
 	nodeHeight,
 	type SchemaLayout,
@@ -21,7 +20,8 @@ import {
 	STUB_NODE_WIDTH,
 	TABLE_NODE_TYPE,
 	tableNodeId,
-} from '../app/build/diagram/graph'
+} from '../app/build/diagram/graphModel'
+import { layOutSchema } from '../app/build/diagram/layout'
 import {
 	boundsOf,
 	DEFAULT_ASPECT,

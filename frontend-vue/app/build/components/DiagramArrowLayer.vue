@@ -2,8 +2,12 @@
 import { type HandleType, useVueFlow } from '@vue-flow/core'
 import type { ComputedRef } from 'vue'
 import { type CurveEnd, relationCurve } from '../diagram/curve'
-import { EDGE_ACTIVE_COLOR, EDGE_COLOR } from '../diagram/graph'
-import { type DiagramEdge, EDGE_HEAD_SIZE } from '../diagram/graphModel'
+import {
+	type DiagramEdge,
+	EDGE_ACTIVE_COLOR,
+	EDGE_COLOR,
+	EDGE_HEAD_SIZE,
+} from '../diagram/graphModel'
 import { overlaps } from '../diagram/packing'
 import DiagramArrow from './DiagramArrow.vue'
 

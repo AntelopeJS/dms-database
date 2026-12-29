@@ -1,6 +1,6 @@
 import type { GridColumn, GridData } from '../composables/useDataBrowserGrid'
 import type { TableSummary } from '../composables/useDatabaseSchemas'
-import type { CellRow } from '../utils/values'
+import { type CellRow, ownValue } from '../utils/values'
 
 /** Primary key assumed when the backend reports none (MongoDB's implicit id). */
 export const DEFAULT_PRIMARY_KEY = '_id'
@@ -30,10 +30,7 @@ function columnsOf(
 	const names = sampled.length > 0 ? sampled : Object.keys(table?.fields ?? {})
 	return names.map((name) => ({
 		name,
-		type:
-			(meta && Object.hasOwn(meta.types, name)
-				? meta.types[name]
-				: undefined) ?? 'string',
+		type: (meta && ownValue(meta.types, name)) ?? 'string',
 		isPrimaryKey: name === (primaryKey ?? DEFAULT_PRIMARY_KEY),
 	}))
 }

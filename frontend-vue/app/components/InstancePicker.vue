@@ -14,7 +14,6 @@ import {
 	instancePickChoice,
 	instancePickValue,
 	type AllInstancesMode,
-	type InstancesStatus,
 } from '../build/data/pickerMenus'
 
 const props = withDefaults(
@@ -81,9 +80,6 @@ const page = computed(() => {
 	const value = instances.data.value
 	return value?.schema === props.schema ? value : null
 })
-const names = computed(() => page.value?.instances ?? [])
-const matched = computed(() => page.value?.total ?? 0)
-const status = computed<InstancesStatus>(() => instances.status.value)
 
 const unsearched = shallowRef<InstancesPage | null>(null)
 watch(page, (value) => {
@@ -110,10 +106,10 @@ const items = computed(() =>
 	instanceMenu({
 		search: search.value,
 		hasSchema: Boolean(props.schema),
-		names: names.value,
-		matched: matched.value,
+		names: page.value?.instances ?? [],
+		matched: page.value?.total ?? 0,
 		total: total.value,
-		status: status.value,
+		status: instances.status.value,
 		allMode: props.allMode,
 		labels: {
 			all: t('dms_database.pickers.instance.all'),

@@ -39,6 +39,7 @@ import {
 } from '../build/query/completion'
 import { targetFromSource } from '../build/query/target'
 import { tableAccess } from '../build/utils/databaseLinks'
+import { ownValue } from '../build/utils/values'
 
 interface Props {
 	modelValue: string
@@ -52,11 +53,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-	executing: false,
 	schemas: () => [],
-	savedName: undefined,
-	savedShared: false,
-	edited: false,
 })
 
 const emit = defineEmits<{
@@ -110,21 +107,7 @@ function runFormat() {
 		.replace(/\n+$/, '')
 }
 
-interface CompletionItem {
-	label: string
-	type: string
-	detail?: string
-	apply?:
-		| string
-		| ((
-				view: EditorView,
-				completion: Completion,
-				from: number,
-				to: number,
-		  ) => void)
-}
-
-const opt = (label: string, type: string, detail?: string): CompletionItem => ({
+const opt = (label: string, type: string, detail?: string): Completion => ({
 	label,
 	type,
 	detail,
@@ -134,16 +117,9 @@ const completionData = computed(() => buildCompletionIndex(props.schemas ?? []))
 
 const CHAIN_WINDOW = 2000
 
-function currentSchemaId(before: string): string | null {
-	return targetFromSource(before).schema ?? null
-}
-
-function listFor(
-	map: Record<string, string[]>,
-	schemaId: string | null,
-	fallback: string[],
-): string[] {
-	return (schemaId && Object.hasOwn(map, schemaId) && map[schemaId]) || fallback
+function tablesAt(data: CompletionIndex, before: string): string[] {
+	const { schema } = targetFromSource(before)
+	return (schema && ownValue(data.tablesBySchema, schema)) || data.allTables
 }
 
 function chainText(ctx: CompletionContext): string {
@@ -212,14 +188,14 @@ function completionSource(ctx: CompletionContext): CompletionResult | null {
 		const schemaId = inInstance[1] ?? inInstance[2] ?? ''
 		const quote = inInstance[3]
 		const typed = inInstance[4] ?? ''
-		const options: CompletionItem[] = (
-			data.instancesBySchema[schemaId] ?? []
-		).map((id) => ({
-			label: id,
-			type: 'enum',
-			detail: 'instance id',
-			apply: quote ? id : `"${id}"`,
-		}))
+		const options: Completion[] = (data.instancesBySchema[schemaId] ?? []).map(
+			(id) => ({
+				label: id,
+				type: 'enum',
+				detail: 'instance id',
+				apply: quote ? id : `"${id}"`,
+			}),
+		)
 		if (!quote) {
 			options.push({
 				label: 'CROSS_INSTANCE',
@@ -243,8 +219,7 @@ function completionSource(ctx: CompletionContext): CompletionResult | null {
 	if (inTable) {
 		const quote = inTable[1]
 		const typed = inTable[2] ?? ''
-		const schemaId = currentSchemaId(before)
-		const tables = listFor(data.tablesBySchema, schemaId, data.allTables)
+		const tables = tablesAt(data, before)
 		return {
 			from: ctx.pos - typed.length,
 			validFor: /[\w$-]*/,

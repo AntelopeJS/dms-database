@@ -11,17 +11,14 @@ export type CellValue =
 /** A row of a table: its cells by column. */
 export type CellRow = Record<string, CellValue>
 
-/** Whether a value is text. */
 export function isText(value: unknown): value is string {
 	return typeof value === 'string'
 }
 
-/** Whether a value is a number. */
 export function isNumber(value: unknown): value is number {
 	return typeof value === 'number'
 }
 
-/** Whether a value is a boolean. */
 export function isBoolean(value: unknown): value is boolean {
 	return typeof value === 'boolean'
 }
@@ -31,16 +28,6 @@ export function isScalar(
 	value: unknown,
 ): value is string | number | boolean | null {
 	return value === null || isText(value) || isNumber(value) || isBoolean(value)
-}
-
-/** Whether a value is a bigint. */
-export function isBigInt(value: unknown): value is bigint {
-	return typeof value === 'bigint'
-}
-
-/** Whether a value is a symbol. */
-export function isSymbol(value: unknown): value is symbol {
-	return typeof value === 'symbol'
 }
 
 /** Whether a value is an object or a list, typed as an object. */

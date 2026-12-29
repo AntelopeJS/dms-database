@@ -13,24 +13,14 @@ import type { NodeMouseEvent, VueFlowStore } from '@vue-flow/core'
 import { useEventListener } from '@vueuse/core'
 import type { ShallowUnwrapRef } from 'vue'
 import { DiagramAutosave } from '../diagram/autosave'
-import {
-	buildGraph,
-	type DiagramNode,
-	type LayoutOptions,
-	layOutSchema,
-	NOTE_NODE_TYPE,
-	neighbourIds,
-	RELATION_EDGE_TYPE,
-	STUB_NODE_TYPE,
-	TABLE_NODE_TYPE,
-	tableNodeId,
-} from '../diagram/graph'
+import { buildGraph } from '../diagram/graph'
 import {
 	clonePositions,
 	DiagramHistory,
 	type DiagramOperation,
 	type DiagramState,
 } from '../diagram/history'
+import { type LayoutOptions, layOutSchema } from '../diagram/layout'
 import {
 	canvasOwnsKey,
 	type DiagramCommand,
@@ -40,9 +30,15 @@ import { redraw } from '../diagram/redraw'
 import { DiagramSync, noteFromStored } from '../diagram/sync'
 import {
 	type DiagramEdge,
-	isTableNodeData,
+	type DiagramNode,
+	NOTE_NODE_TYPE,
+	neighbourIds,
+	RELATION_EDGE_TYPE,
 	relationEdges,
 	type RoutedEdge,
+	STUB_NODE_TYPE,
+	TABLE_NODE_TYPE,
+	tableNodeId,
 } from '../diagram/graphModel'
 import DiagramArrowLayer from './DiagramArrowLayer.vue'
 import DiagramLegend from './DiagramLegend.vue'
@@ -490,8 +486,12 @@ function inspect(tableName: string) {
 	})
 }
 
-function onNodeDoubleClick({ node }: NodeMouseEvent) {
-	if (node.type !== TABLE_NODE_TYPE || !isTableNodeData(node.data)) return
+function onNodeDoubleClick({
+	node,
+}: {
+	node: Pick<DiagramNode, 'type' | 'data'>
+}) {
+	if (node.type !== TABLE_NODE_TYPE || node.data.tableName === undefined) return
 	inspect(node.data.tableName)
 }
 

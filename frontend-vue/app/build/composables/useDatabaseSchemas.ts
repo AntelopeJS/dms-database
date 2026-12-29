@@ -38,18 +38,10 @@ interface TableSummary {
 	modifiers?: Record<string, string[]>
 }
 
-type SchemaLabelColor =
-	'primary' | 'secondary' | 'success' | 'info' | 'warning' | 'error' | 'neutral'
-
 /** A relation seen from the table it points to. */
 interface InboundRelation extends RelationDeclaration {
 	fromSchema: string
 	fromTable: string
-}
-
-interface SchemaLabel {
-	text: string
-	color?: SchemaLabelColor
 }
 
 interface SchemaStats {
@@ -62,7 +54,6 @@ interface SchemaSummary {
 	id: string
 	options: Record<string, never>
 	tables: TableSummary[]
-	label?: SchemaLabel
 	stats: SchemaStats
 	instances: string[]
 }
@@ -82,6 +73,15 @@ export function findTableIn(
 	return schemas
 		.find((schema) => schema.id === schemaId)
 		?.tables.find((table) => table.name === tableName)
+}
+
+/** A table's outgoing relations keyed by their starting column. */
+export function relationsByField(
+	table: TableSummary | undefined,
+): Map<string, RelationDeclaration> {
+	return new Map(
+		(table?.relations ?? []).map((relation) => [relation.fromField, relation]),
+	)
 }
 
 /** Relations of every table that point at `schemaId.tableName`. */

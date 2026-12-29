@@ -116,11 +116,9 @@ const tables = computed(() => {
 		}))
 })
 
-function open(name: string, event?: MouseEvent) {
+function open(name: string, event: MouseEvent) {
 	if (!schemaId.value) return
-	const keep = Boolean(
-		event && (event.metaKey || event.ctrlKey || event.altKey),
-	)
+	const keep = event.metaKey || event.ctrlKey || event.altKey
 	openTab(schemaId.value, instance.value, name, !keep)
 }
 

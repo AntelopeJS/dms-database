@@ -2,6 +2,7 @@
 import { onKeyStroke, watchDebounced } from '@vueuse/core'
 import { useDatabaseConnections } from '../build/composables/useDatabaseConnections'
 import { useDatabaseSchemas } from '../build/composables/useDatabaseSchemas'
+import type { InstanceChoice } from '../build/data/instanceOptions'
 import {
 	EMPTY_FILTER_STATE,
 	HAS_FLAGS,
@@ -10,7 +11,6 @@ import {
 	withFilterState,
 	withScope,
 	type HasFlag,
-	type InstanceChoice,
 	type SchemasFilterState,
 } from '../build/schemas/filterState'
 import { useSchemasListing } from '../build/schemas/useSchemasListing'
@@ -37,8 +37,6 @@ const state = listing.state
 function commit(next: SchemasFilterState) {
 	void router.replace({ query: withFilterState(route.query, next) })
 }
-
-const filtered = computed(() => isFiltered(state.value))
 
 function clearAll() {
 	search.value = ''
@@ -174,7 +172,7 @@ const count = computed(() => {
 		</div>
 
 		<div
-			v-if="filtered"
+			v-if="isFiltered(state)"
 			class="text-muted ms-auto flex items-center gap-1 text-xs"
 			role="status"
 		>

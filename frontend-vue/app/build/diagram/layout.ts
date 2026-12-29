@@ -24,14 +24,6 @@ import {
 	tableNodeId,
 } from './graphModel'
 
-/** A node as dagre lays it out: its centre and size. */
-interface LaidNode {
-	x: number
-	y: number
-	width: number
-	height: number
-}
-
 export interface LayoutOptions {
 	/** Width / height of the canvas: the shape the rows aim at. */
 	aspect?: number
@@ -50,7 +42,7 @@ function layOutGroup(
 	sizes: Map<string, Size>,
 	links: [string, string][],
 ): LaidGroup {
-	const graph = new dagre.graphlib.Graph<typeof LAYOUT, Partial<LaidNode>>()
+	const graph = new dagre.graphlib.Graph<typeof LAYOUT, Partial<Rect>>()
 	graph.setDefaultEdgeLabel(() => ({}))
 	graph.setGraph({ ...LAYOUT })
 	const members = new Set(ids)

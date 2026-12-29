@@ -10,18 +10,12 @@ describe('database options', () => {
 		const shop = { ...WAREHOUSE, id: 'shop', missing: ['catalog' as const] }
 		const writable = { ...WAREHOUSE, id: 'wh', access: 'read-write' as const }
 		const options = databaseOptions([OWN, WAREHOUSE, writable, shop], 'own', t)
-		const external = {
-			label: 'dms_database.connections.external',
-			tone: 'warning',
-		}
+		const external = 'dms_database.connections.external'
 		expect(options.map((option) => option.badge)).toEqual([
 			null,
 			external,
 			external,
-			{
-				label: 'dms_database.connections.switcher.unregistered',
-				tone: 'warning',
-			},
+			'dms_database.connections.switcher.unregistered',
 		])
 		expect(options.map((option) => option.unavailable === null)).toEqual([
 			true,

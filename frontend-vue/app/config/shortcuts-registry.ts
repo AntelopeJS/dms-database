@@ -1,14 +1,3 @@
-interface ShortcutMetadata {
-	key: string[]
-	descriptionKey: string
-	component: string
-}
-
-interface ComponentShortcuts {
-	component: string
-	shortcuts: ShortcutMetadata[]
-}
-
 const META = '$keyboard.meta'
 const SHIFT = '$keyboard.shift'
 

@@ -1,14 +1,5 @@
-import {
-	type CellRow,
-	type CellValue,
-	isNumber,
-	isObject,
-	isScalar,
-} from '../utils/values'
-
-function isEmpty(value: CellValue | undefined): boolean {
-	return value === null || value === undefined
-}
+import { isEmpty } from '../data/cellValues'
+import { type CellRow, isNumber, isObject, isScalar } from '../utils/values'
 
 /**
  * The columns the result table shows: a column null in every row says

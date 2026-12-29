@@ -1,14 +1,14 @@
 import type { VueFlowStore } from '@vue-flow/core'
 import type { ComputedRef, Ref, ShallowRef, ShallowUnwrapRef } from 'vue'
+import { freeSpot } from '../diagram/graph'
 import {
-	freeSpot,
+	type DiagramNode,
 	NODE_WIDTH,
 	nodeHeight,
 	type NoteDraft,
 	noteNodeId,
 	TABLE_NODE_TYPE,
-	type TableNodeData,
-} from '../diagram/graph'
+} from '../diagram/graphModel'
 import type { DiagramOperation, DiagramState } from '../diagram/history'
 import type { Rect } from '../diagram/packing'
 import { findTableIn, type SchemaSummary } from './useDatabaseSchemas'
@@ -16,20 +16,6 @@ import { findTableIn, type SchemaSummary } from './useDatabaseSchemas'
 const NOTE_WIDTH = 220
 const NOTE_HEIGHT = 140
 const CANVAS_ROOT = '.dms-flow-canvas'
-
-/** Whether node data carries the name and the fold state of the table it draws. */
-function isTableNodeData(
-	data: unknown,
-): data is Pick<TableNodeData, 'tableName' | 'expanded'> {
-	return (
-		typeof data === 'object' &&
-		data !== null &&
-		'tableName' in data &&
-		typeof data.tableName === 'string' &&
-		'expanded' in data &&
-		typeof data.expanded === 'boolean'
-	)
-}
 
 /** What the notes read and write of the diagram page. */
 interface NotesContext {
@@ -59,24 +45,23 @@ export function useDiagramNotes({
 	render,
 }: NotesContext) {
 	function takenRects(): Rect[] {
-		const tables = (canvas.value?.nodes ?? []).flatMap((node) => {
-			if (node.type !== TABLE_NODE_TYPE || !schema.value) return []
-			if (!isTableNodeData(node.data)) return []
-			const table = findTableIn(
-				[schema.value],
-				schema.value.id,
-				node.data.tableName,
-			)
-			if (!table) return []
-			return [
-				{
-					x: node.position.x,
-					y: node.position.y,
-					width: NODE_WIDTH,
-					height: nodeHeight(schema.value, table, node.data.expanded),
-				},
-			]
-		})
+		const tables = (canvas.value?.nodes ?? []).flatMap(
+			(node: Pick<DiagramNode, 'type' | 'position' | 'data'>) => {
+				if (node.type !== TABLE_NODE_TYPE || !schema.value) return []
+				const { tableName, expanded } = node.data
+				if (tableName === undefined) return []
+				const table = findTableIn([schema.value], schema.value.id, tableName)
+				if (!table) return []
+				return [
+					{
+						x: node.position.x,
+						y: node.position.y,
+						width: NODE_WIDTH,
+						height: nodeHeight(schema.value, table, expanded ?? false),
+					},
+				]
+			},
+		)
 		return [...tables, ...state.notes]
 	}
 
@@ -110,7 +95,6 @@ export function useDiagramNotes({
 			width: NOTE_WIDTH,
 			height: NOTE_HEIGHT,
 			color: null,
-			isTemp: true,
 		}
 		state.notes.push(note)
 		record({ kind: 'noteCreate', snapshot: { ...note } })

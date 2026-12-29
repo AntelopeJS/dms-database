@@ -2,7 +2,7 @@ import type { CellValue } from '../utils/values'
 import { HISTORY_KEPT } from '../query/runs'
 import type { StagedQuery } from './useQueryRuntime'
 
-export type QueryLanguage = 'aql'
+type QueryLanguage = 'aql'
 
 export interface SavedQuery {
 	id: string
@@ -42,7 +42,6 @@ export interface ExecuteResult {
 	rowCount: number
 	truncated: boolean
 	mutation: boolean
-	executedAt: string
 	durationMs: number
 }
 
@@ -156,11 +155,10 @@ export function useQueryStore() {
 	async function executeQuery(
 		query: StagedQuery,
 		source: string,
-		language: QueryLanguage,
 	): Promise<ExecuteResult> {
 		return $authFetch<ExecuteResult>(`${QUERY_BASE}/execute`, {
 			method: 'POST',
-			body: { query, source, language },
+			body: { query, source, language: 'aql' },
 		})
 	}
 

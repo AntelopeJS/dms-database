@@ -1,5 +1,5 @@
 import type { ColumnFilterState } from '../composables/useDataBrowserGrid'
-import { type CellRow, isNumber, isRecord } from '../utils/values'
+import { type CellRow, isRecord } from '../utils/values'
 
 const NOT_FOUND = 404
 
@@ -10,15 +10,6 @@ export interface RowWriteOutcome {
 	error: unknown
 	/** The rows neither written nor gone, in order. */
 	left: string[]
-}
-
-function statusOf(error: unknown): number | undefined {
-	if (isRecord(error)) {
-		const { statusCode, status } = error
-		const code = statusCode ?? status
-		return isNumber(code) ? code : undefined
-	}
-	return undefined
 }
 
 /**
@@ -50,7 +41,9 @@ export async function writeRows<T, Body>(
 			answer = await write(rowId, body)
 			outcome.written.push(rowId)
 		} catch (error) {
-			if (statusOf(error) !== NOT_FOUND) {
+			const isGone =
+				isRecord(error) && (error.statusCode ?? error.status) === NOT_FOUND
+			if (!isGone) {
 				outcome.error = error ?? new Error('Write failed')
 				outcome.left.push(rowId)
 				continue

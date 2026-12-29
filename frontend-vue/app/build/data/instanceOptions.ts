@@ -27,11 +27,10 @@ interface NameMatches {
 export function matchNames(
 	sorted: readonly string[],
 	search: string,
-	limit = PICKER_LIMIT,
 ): NameMatches {
 	const needle = search.trim().toLowerCase()
 	const matches = needle
 		? sorted.filter((id) => id.toLowerCase().includes(needle))
 		: sorted
-	return { shown: matches.slice(0, limit), total: matches.length }
+	return { shown: matches.slice(0, PICKER_LIMIT), total: matches.length }
 }

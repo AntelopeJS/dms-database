@@ -1,4 +1,5 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { onMounted } from 'vue'
 
 /**
  * Runs `recheck` each time the window regains focus or the page becomes
@@ -6,18 +7,10 @@ import { onBeforeUnmount, onMounted } from 'vue'
  * server's selection in the meantime shows then.
  */
 export function useSelectionRecheck(recheck: () => Promise<void>): void {
-	function onVisibility() {
-		if (document.visibilityState === 'visible') void recheck()
-	}
-	function onFocus() {
-		void recheck()
-	}
 	onMounted(() => {
-		window.addEventListener('focus', onFocus)
-		document.addEventListener('visibilitychange', onVisibility)
-	})
-	onBeforeUnmount(() => {
-		window.removeEventListener('focus', onFocus)
-		document.removeEventListener('visibilitychange', onVisibility)
+		useEventListener(window, 'focus', () => void recheck())
+		useEventListener(document, 'visibilitychange', () => {
+			if (document.visibilityState === 'visible') void recheck()
+		})
 	})
 }

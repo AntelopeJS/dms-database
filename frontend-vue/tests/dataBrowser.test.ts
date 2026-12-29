@@ -402,10 +402,6 @@ describe('column types', () => {
 			})
 			expect(columnModifiers({}, name)).toEqual([])
 		}
-		expect(describeField({ kind: 'constructor' })).toEqual({
-			icon: 'i-ph-question',
-			label: 'unknown',
-		})
 		expect(describeModifier('constructor')).toEqual({
 			id: 'constructor',
 			icon: 'i-ph-sliders',

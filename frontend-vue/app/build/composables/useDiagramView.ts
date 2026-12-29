@@ -1,7 +1,7 @@
 import { isText } from '../utils/values'
 import type { VueFlowStore } from '@vue-flow/core'
 import type { ComputedRef, Ref, ShallowRef, ShallowUnwrapRef } from 'vue'
-import { NODE_WIDTH, tableNodeId } from '../diagram/graph'
+import { NODE_WIDTH, tableNodeId } from '../diagram/graphModel'
 import {
 	boundsOf,
 	fitViewport,
@@ -155,7 +155,6 @@ export function useDiagramView({
 	}
 
 	return {
-		RESET_ZOOM,
 		fitAll,
 		startView,
 		centerOn,
