@@ -136,6 +136,10 @@ const columns = computed(() => {
 
 type InspectorColumn = (typeof columns.value)[number]
 
+function roleClass(column: InspectorColumn): string {
+	return COLUMN_ROLE_CLASSES[column.role]
+}
+
 const COLUMN_TABLE_UI = {
 	root: 'overflow-visible',
 	base: 'w-full min-w-120 text-sm',
@@ -407,7 +411,7 @@ const copyName = () =>
 					<template #type-cell="{ row }">
 						<span
 							class="font-label inline-flex items-center gap-1.5 text-xs whitespace-nowrap"
-							:class="COLUMN_ROLE_CLASSES[row.original.role]"
+							:class="roleClass(row.original)"
 						>
 							<UIcon :name="row.original.icon" class="size-3.5 shrink-0" />
 							{{ row.original.label }}
