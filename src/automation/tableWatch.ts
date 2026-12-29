@@ -1,5 +1,6 @@
-import { Logging } from "@antelopejs/interface-core/logging";
 import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+import { Logging } from "@antelopejs/interface-core/logging";
 import { CROSS_INSTANCE, Schema } from "@antelopejs/interface-database";
 import type {
   Changes,
@@ -14,13 +15,8 @@ import { listSchemaInstances } from "../service/introspect";
 import { type ChangeRows, jsonRows } from "../service/jsonRows";
 import type { JsonObject } from "../types/json";
 import { procedureWrites } from "./procedureWrites";
-import {
-  isBoolean,
-  isFunction,
-  isObject,
-  isRecord,
-  isString,
-} from "../utils/guards";
+import { isBoolean, isRecord, isString } from "../utils/guards";
+import { resolveKnownList } from "./inputs";
 import {
   fieldHint,
   fieldTitle,
@@ -89,23 +85,6 @@ interface TableWatchHandle {
   pending?: Promise<IteratorResult<Changes<ChangeRow>, void>>;
 }
 
-function isTableWatchHandle(handle: unknown): handle is TableWatchHandle {
-  return (
-    isObject(handle) &&
-    "stopped" in handle &&
-    isBoolean(handle.stopped) &&
-    "iterator" in handle &&
-    isObject(handle.iterator) &&
-    "next" in handle.iterator &&
-    isFunction(handle.iterator.next) &&
-    "return" in handle.iterator &&
-    isFunction(handle.iterator.return) &&
-    (!("pending" in handle) ||
-      handle.pending === undefined ||
-      isObject(handle.pending))
-  );
-}
-
 /**
  * The first read of a healthy change feed blocks until a change arrives, so
  * activate() cannot await success directly. Instead it waits this long for an
@@ -133,38 +112,9 @@ const CHANGE_TYPE_TO_EVENT = {
   removed: "delete",
 } satisfies Record<Changes<ChangeRow>["changeType"], WatchEventType>;
 
-function sleep(ms: number): Promise<undefined> {
-  return new Promise((resolve) => setTimeout(() => resolve(undefined), ms));
-}
-
 function watchLabel(scope: WatchScope): string {
-  const instance = scope.allInstances
-    ? "*"
-    : scope.instance
-      ? scope.instance
-      : "default";
+  const instance = scope.allInstances ? "*" : scope.instance || "default";
   return `table-watch ${scope.schema}.${scope.table} (instance ${instance})`;
-}
-
-function resolveEventTypes(
-  raw: WatchEventType[] | undefined,
-): Set<WatchEventType> {
-  if (raw === undefined) return new Set(EVENT_TYPES);
-  if (!Array.isArray(raw) || raw.length === 0) {
-    throw new Error(
-      "table-watch: eventTypes must be a non-empty array of insert|update|delete",
-    );
-  }
-  const events = new Set<WatchEventType>();
-  for (const entry of raw) {
-    if (!EVENT_TYPES.includes(entry)) {
-      throw new Error(
-        `table-watch: unknown event type ${JSON.stringify(entry)} (expected insert|update|delete)`,
-      );
-    }
-    events.add(entry);
-  }
-  return events;
 }
 
 /**
@@ -359,7 +309,8 @@ async function resolveInstance(
 
 export const tableWatchTrigger: TriggerType<
   TableWatchConfig,
-  TableWatchOutput
+  TableWatchOutput,
+  TableWatchHandle
 > = {
   id: "database.table-watch",
   name: nodeText(TABLE_WATCH, "name"),
@@ -478,7 +429,11 @@ export const tableWatchTrigger: TriggerType<
         `table-watch: unknown table "${tableName}" in schema "${schemaId}"`,
       );
     }
-    const events = resolveEventTypes(config.eventTypes);
+    const events = resolveKnownList(
+      config.eventTypes,
+      EVENT_TYPES,
+      "table-watch: eventTypes",
+    );
     const scope: WatchScope = {
       schema: schemaId,
       table: tableName,
@@ -498,7 +453,7 @@ export const tableWatchTrigger: TriggerType<
         () => undefined,
         (err: unknown) => (err instanceof Error ? err : new Error(String(err))),
       ),
-      sleep(ACTIVATION_PROBE_MS),
+      sleep(ACTIVATION_PROBE_MS, undefined),
     ]);
     if (probe) {
       await iterator.return(undefined).catch(() => undefined);
@@ -514,7 +469,7 @@ export const tableWatchTrigger: TriggerType<
    * pump is in its reconnect sleep, the flag alone stops it.
    */
   async deactivate(handle) {
-    if (!isTableWatchHandle(handle) || handle.stopped) return;
+    if (handle.stopped) return;
     handle.stopped = true;
     await handle.iterator.return(undefined).catch(() => undefined);
   },

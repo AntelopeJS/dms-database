@@ -83,10 +83,6 @@ const tables = TableView.fromSource({
   rowActions: {
     custom: [
       {
-        /**
-         * A click on a row opens it (`rowClick: "single"` above); the URL
-         * keeps the open table. The row menu offers it too.
-         */
         label: "$dms_database.schemas.actions.inspect",
         icon: "i-ph-sidebar-simple",
         isDefault: true,

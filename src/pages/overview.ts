@@ -62,8 +62,6 @@ export class DatabaseOverviewPage extends PageController(
       "cards",
       NavCardGrid({
         fetchUrl: "/api/database/overview/schemas",
-        columns: 3,
-        skeletonCount: 3,
         empty: {
           title: "$dms_database.overview.schemas.empty_title",
           description: "$dms_database.overview.schemas.empty_description",
@@ -110,7 +108,6 @@ export class DatabaseOverviewPage extends PageController(
             groupByDay: false,
             maxItems: OVERVIEW_FEED_LIMIT,
             skeletonCount: OVERVIEW_FEED_LIMIT,
-            card: true,
             actions: [
               {
                 label: "$dms_database.overview.recent.console",

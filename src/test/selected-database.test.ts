@@ -18,7 +18,7 @@ import { ownModuleId, recordOwnModule } from "../service/connections";
 import { resolveSelectedDatabase } from "../service/connectionState";
 import { REFUSALS } from "../service/refusals";
 import { OWN_CONNECTION } from "../types/constants";
-import { withOwnDatabase } from "./ownDatabase";
+import { readsOf } from "./ownDatabase";
 import { keyedRefusal, refusal, refused } from "./refusal";
 import { queryContext } from "./requestContext";
 import { encode } from "./stagedWire";
@@ -362,9 +362,7 @@ describe("[integration] the stored diagrams of the own and the external database
     const now = new Date();
     await GetModel(DiagramLayoutModel).insert({
       _id: EXTERNAL,
-      schemaName: EXTERNAL,
       positions: JSON.stringify({ customers: { x: 5, y: 6 } }),
-      updatedAt: now,
     });
     const [legacyId] = await GetModel(DiagramNoteModel).insert({
       ...NOTE,
@@ -436,11 +434,7 @@ describe("[integration] the stored diagrams of the own and the external database
 
   it("reads the references of the external schema's tables from its catalog", async () => {
     assert.deepEqual(
-      await new DatabaseConnectionsController().references(
-        EXTERNAL_USER,
-        EXTERNAL,
-        EXTERNAL,
-      ),
+      await new DatabaseConnectionsController().references(EXTERNAL, EXTERNAL),
       { tables: { customers: [] } },
     );
   });
@@ -467,21 +461,12 @@ describe("[integration] the overview of the selected external database", () => {
 });
 
 /** The database a user browses, and how many reads of the stored picks it took. */
-function selectionReads(user: User) {
-  return withOwnDatabase(async (db) => {
-    await db.command({ profile: 0 });
-    await db.dropCollection("system.profile");
-    await db.command({ profile: 2 });
-    try {
-      const { connection } = await resolveSelectedDatabase(user._id);
-      const reads = await db
-        .collection("system.profile")
-        .countDocuments({ ns: /connection_selections$/ });
-      return { connection, reads };
-    } finally {
-      await db.command({ profile: 0 });
-    }
+async function selectionReads(user: User) {
+  let connection = "";
+  const reads = await readsOf(/connection_selections$/, async () => {
+    connection = (await resolveSelectedDatabase(user._id)).connection;
   });
+  return { connection, reads };
 }
 
 describe("[integration] a project with no external connection", () => {

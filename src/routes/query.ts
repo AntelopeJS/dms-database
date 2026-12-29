@@ -58,9 +58,6 @@ import { assertNonEmptyString } from "../utils/requestValidation";
 const DEFAULT_HISTORY_LIMIT = 25;
 /** Rows a run sends back at most; the console says when it cut the rest. */
 const MAX_RESULT_ROWS = 1000;
-/** Every kept run can be listed: the console pages through them. */
-const MAX_HISTORY_LIMIT = MAX_HISTORY_PER_USER;
-const SUPPORTED_LANGUAGES: QueryLanguage[] = ["aql"];
 
 interface ExecuteBody {
   query?: unknown;
@@ -75,10 +72,6 @@ interface SaveBody {
   source?: unknown;
   language?: unknown;
   shared?: unknown;
-}
-
-function isQueryLanguage(value: unknown): value is QueryLanguage {
-  return SUPPORTED_LANGUAGES.some((language) => language === value);
 }
 
 interface ParsedSaveBody {
@@ -101,7 +94,7 @@ function parseSaveBody(body: SaveBody): ParsedSaveBody {
   const source = body?.source;
   assertNonEmptyString(source);
   const language = body?.language;
-  refuse(isQueryLanguage(language), REFUSALS.unsupportedLanguage);
+  refuse(language === "aql", REFUSALS.unsupportedLanguage);
   return {
     name,
     description: isString(description) ? description : "",
@@ -128,12 +121,6 @@ async function getOwnedSavedQuery(
   return row;
 }
 
-function toIso(value: Date | string): string {
-  return value instanceof Date
-    ? value.toISOString()
-    : new Date(value).toISOString();
-}
-
 function toSavedWire(row: SavedQueryRow): SavedQuery {
   return {
     id: row._id,
@@ -144,8 +131,8 @@ function toSavedWire(row: SavedQueryRow): SavedQuery {
     source: row.source,
     language: row.language,
     shared: row.shared,
-    createdAt: toIso(row.createdAt),
-    updatedAt: toIso(row.updatedAt ?? row.createdAt),
+    createdAt: new Date(row.createdAt).toISOString(),
+    updatedAt: new Date(row.updatedAt ?? row.createdAt).toISOString(),
   };
 }
 
@@ -169,10 +156,7 @@ function toHistoryWire(row: QueryHistoryRow): HistoryEntry {
     query: row.query,
     source: row.source,
     language: row.language,
-    executedAt:
-      row.executedAt instanceof Date
-        ? row.executedAt.toISOString()
-        : new Date(row.executedAt).toISOString(),
+    executedAt: new Date(row.executedAt).toISOString(),
     durationMs: row.durationMs,
     rowCount: row.rowCount,
     status: row.status ?? "ok",
@@ -195,7 +179,7 @@ function parseExecuteBody(body: ExecuteBody): ExecuteBodyParsed {
   const source = body?.source;
   refuse(isNonEmptyString(source), REFUSALS.querySource);
   const language = body?.language;
-  refuse(isQueryLanguage(language), REFUSALS.unsupportedLanguage);
+  refuse(language === "aql", REFUSALS.unsupportedLanguage);
   return { query, source, language, root: decodeRunnable(query) };
 }
 
@@ -337,13 +321,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
     return toSavedWire(row);
   }
 
-  /**
-   * The updated row is fully determined by the existing row plus the validated
-   * input, so it is not fetched back. It is projected first because spreading
-   * the model instance copies own properties only: anything the model exposes
-   * through its prototype would be dropped, and `toSavedWire` would read
-   * `undefined` for it.
-   */
+  /** Answers the stored row with the input over it, without reading it back. */
   @Put("/saved/:id")
   async updateSaved(
     @AuthRawUser() user: User,
@@ -431,7 +409,7 @@ export class DatabaseQueryController extends Controller("/api/database/query") {
         DEFAULT_HISTORY_LIMIT,
       ),
       1,
-      MAX_HISTORY_LIMIT,
+      MAX_HISTORY_PER_USER,
     );
     const offset = Math.max(
       0,

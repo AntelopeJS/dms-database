@@ -11,14 +11,9 @@ import {
   probeConnection,
 } from "../service/probe";
 import { resolveConnection } from "../service/rows";
-import {
-  isBoolean,
-  isFiniteNumber,
-  isFunction,
-  isObject,
-  isString,
-} from "../utils/guards";
+import { isFiniteNumber, isString } from "../utils/guards";
 import { clamp } from "../utils/query";
+import { connectionPort, NAME_LENGTH, resolveKnownList } from "./inputs";
 import {
   fieldHint,
   fieldTitle,
@@ -62,7 +57,6 @@ const MIN_INTERVAL_SECONDS = 30;
 const MAX_INTERVAL_SECONDS = 3600;
 const DEFAULT_FAILURES_BEFORE_DOWN = 2;
 const MAX_FAILURES_BEFORE_DOWN = 10;
-const MAX_CONNECTION_LENGTH = 128;
 const REFUSED = "The database refused the probe: see the server log";
 
 /** The probe the trigger runs: the console's health probe on the connection. */
@@ -83,13 +77,9 @@ const timerSchedule: Schedule = (work, ms) => {
   return () => clearTimeout(timer);
 };
 
-/** What deactivation reads of a watch. */
-interface WatchHandle {
+interface Watch {
   stopped: boolean;
   cancel?: () => void;
-}
-
-interface Watch extends WatchHandle {
   connection: string;
   intervalMs: number;
   failuresBeforeDown: number;
@@ -98,17 +88,6 @@ interface Watch extends WatchHandle {
   since: Date;
   failures: number;
   firstFailureAt?: Date;
-}
-
-function isWatchHandle(handle: unknown): handle is WatchHandle {
-  return (
-    isObject(handle) &&
-    "stopped" in handle &&
-    isBoolean(handle.stopped) &&
-    (!("cancel" in handle) ||
-      handle.cancel === undefined ||
-      isFunction(handle.cancel))
-  );
 }
 
 function integerSetting(
@@ -125,34 +104,14 @@ function integerSetting(
   return clamp(Math.round(value), min, max);
 }
 
-function resolveFireOn(raw: readonly string[] | undefined): Set<Transition> {
-  if (raw === undefined) return new Set(TRANSITIONS);
-  if (!Array.isArray(raw) || raw.length === 0) {
-    throw new Error(
-      "connection-status: fireOn must be a non-empty array of down|up",
-    );
-  }
-  const fireOn = new Set<Transition>();
-  for (const entry of raw) {
-    const transition = TRANSITIONS.find((known) => known === entry);
-    if (!transition) {
-      throw new Error(
-        `connection-status: unknown transition ${JSON.stringify(entry)} (expected down|up)`,
-      );
-    }
-    fireOn.add(transition);
-  }
-  return fireOn;
-}
-
 function resolveConnectionId(raw: string | undefined): string {
   if (raw !== undefined && !isString(raw)) {
     throw new Error("connection-status: 'connection' must be a string");
   }
   const connection = raw?.trim() || OWN_CONNECTION;
-  if (connection.length > MAX_CONNECTION_LENGTH) {
+  if (connection.length > NAME_LENGTH) {
     throw new Error(
-      `connection-status: 'connection' is longer than ${MAX_CONNECTION_LENGTH} characters`,
+      `connection-status: 'connection' is longer than ${NAME_LENGTH} characters`,
     );
   }
   if (
@@ -212,13 +171,7 @@ function observe(
 const CONFIG_SCHEMA: JsonSchema = {
   type: "object",
   properties: {
-    connection: {
-      type: "string",
-      title: fieldTitle("connection"),
-      description: fieldHint(CONNECTION_STATUS, "connection"),
-      default: OWN_CONNECTION,
-      maxLength: MAX_CONNECTION_LENGTH,
-    },
+    connection: connectionPort(CONNECTION_STATUS),
     intervalSeconds: {
       type: "integer",
       title: fieldTitle("intervalSeconds"),
@@ -301,11 +254,7 @@ export function createConnectionStatusTrigger(
     emit: (payload: ConnectionStatusOutput) => void,
   ): Promise<void> {
     if (watch.stopped) return;
-    const answer = await probe(watch.connection).catch((): ConnectionProbe => ({
-      status: "down",
-      latencyMs: null,
-      error: REFUSED,
-    }));
+    const answer = await probe(watch.connection);
     if (watch.stopped) return;
     const change = observe(watch, answer, now());
     if (change) {
@@ -342,7 +291,11 @@ export function createConnectionStatusTrigger(
           1,
           MAX_FAILURES_BEFORE_DOWN,
         ),
-        fireOn: resolveFireOn(config.fireOn),
+        fireOn: resolveKnownList(
+          config.fireOn,
+          TRANSITIONS,
+          "connection-status: fireOn",
+        ),
         status: "unknown",
         since: now(),
         failures: 0,
@@ -351,7 +304,6 @@ export function createConnectionStatusTrigger(
       return watch;
     },
     deactivate(watch) {
-      if (!isWatchHandle(watch)) return Promise.resolve();
       watch.stopped = true;
       watch.cancel?.();
       return Promise.resolve();

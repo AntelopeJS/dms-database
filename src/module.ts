@@ -58,7 +58,6 @@ export const workSection = Category("work", {
 
 /** Where the module's pages live, for links built on the server. */
 export const DATABASE_PATHS = {
-  overview: "/modules/database/overview",
   schemas: "/modules/database/schemas",
   diagram: "/modules/database/diagram",
   data: "/modules/database/data",

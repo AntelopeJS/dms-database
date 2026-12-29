@@ -28,7 +28,7 @@ import {
   getTableElementCount,
   listSchemaDeclarations,
 } from "../service/introspect";
-import { REFUSALS, refusal, refuse } from "../service/refusals";
+import { REFUSALS, refuse } from "../service/refusals";
 import { listRowReferences, type RowReference } from "../service/references";
 import { editRow } from "../service/rowEdit";
 import type { JsonValue } from "../types/json";
@@ -93,12 +93,8 @@ export class DatabaseBrowseController extends Controller(
   }
 
   /**
-   * `types` are coarse per-column runtime types. DataGrid, the only consumer
-   * of this endpoint, which fetches `/columns` and `/list` itself in parallel,
-   * uses them for header icons and to preserve a NULL cell's column type on
-   * edit; they do not gate which columns are editable. `primaryKey` is
-   * surfaced so DataGrid can resolve each row's id (falling back to `_id`) and
-   * keep the primary-key column read-only.
+   * The table's columns with their coarse runtime types, which do not say
+   * what is editable, and its primary key.
    */
   @Get("/columns")
   async columns(
@@ -231,9 +227,7 @@ export class DatabaseBrowseController extends Controller(
     refuse(connection !== undefined, REFUSALS.missingParameter, {
       name: "connection",
     });
-    if (connection !== db.connection) {
-      throw refusal(REFUSALS.staleDatabase);
-    }
+    refuse(connection === db.connection, REFUSALS.staleDatabase);
     await assertWritable(db);
     return editRow(db, selection, id, body);
   }

@@ -16,10 +16,7 @@ export class ConnectionSelectionModel extends BasicDataModel(
   /** Records the connection a user picks, creating the row on first use. */
   async select(userId: string, connection: string): Promise<void> {
     await this.table
-      .insert(
-        { _id: userId, connection, updatedAt: new Date() },
-        { conflict: "update" },
-      )
+      .insert({ _id: userId, connection }, { conflict: "update" })
       .run();
   }
 

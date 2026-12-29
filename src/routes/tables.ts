@@ -150,12 +150,6 @@ function toSourceRow(
   };
 }
 
-interface TableSourceListing {
-  rows: TableSourceRow[];
-  /** Registered tables before any filter. */
-  all: number;
-}
-
 /**
  * The tables the Schemas page lists for its filter bar's state: schema and
  * structure first, then the search in the names of the tables left and of their
@@ -166,7 +160,7 @@ async function listTableSourceRows(
   db: Database,
   locale: ServerLocale,
   filters: SchemaFilters,
-): Promise<TableSourceListing> {
+): Promise<TableSourceResult> {
   if (filters.instance.kind === "named")
     assertDefaultInstance(db, filters.instance.id);
   const needle = needleOf(filters.q);
@@ -184,10 +178,12 @@ async function listTableSourceRows(
   const rows = tables.map((listed, index) =>
     toSourceRow(db, listed, counts[index] ?? 0, locale),
   );
+  const results = filters.has.includes("empty")
+    ? rows.filter((row) => row.elementCount === 0)
+    : rows;
   return {
-    rows: filters.has.includes("empty")
-      ? rows.filter((row) => row.elementCount === 0)
-      : rows,
+    results,
+    total: results.length,
     all: listSchemaDeclarations(db).flatMap((schema) => schema.tables).length,
   };
 }
@@ -223,7 +219,7 @@ export class DatabaseTablesController extends Controller(
     @Parameter("filter_q", "query") q: unknown,
     @Parameter("filter_has", "query") has: unknown,
   ): Promise<TableSourceResult> {
-    const { rows, all } = await listTableSourceRows(
+    return listTableSourceRows(
       await resolveSelectedDatabase(user._id),
       localeOf(user),
       readSchemaFilters({
@@ -233,7 +229,6 @@ export class DatabaseTablesController extends Controller(
         has: isString(has) ? has : undefined,
       }),
     );
-    return { results: rows, total: rows.length, all };
   }
 
   /**

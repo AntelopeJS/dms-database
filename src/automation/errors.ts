@@ -9,33 +9,13 @@ const ENGLISH_LOCALE = join(
   "../../frontend-vue/i18n/locales/database-en-GB.json",
 );
 
-/** A locale file: sentences under nested keys. */
-interface Messages {
-  readonly [key: string]: string | Messages;
-}
-
-function isMessages(value: unknown): value is Messages {
-  return (
-    isRecord(value) &&
-    !Array.isArray(value) &&
-    Object.values(value).every((entry) => isString(entry) || isMessages(entry))
-  );
-}
-
-let english: Messages | undefined;
-
-function englishMessages(): Messages {
-  if (english === undefined) {
-    const parsed: unknown = JSON.parse(readFileSync(ENGLISH_LOCALE, "utf8"));
-    english = isMessages(parsed) ? parsed : {};
-  }
-  return english;
-}
+let english: unknown;
 
 function englishSentence(key: string): string | undefined {
-  let node: string | Messages = englishMessages();
+  english ??= JSON.parse(readFileSync(ENGLISH_LOCALE, "utf8"));
+  let node: unknown = english;
   for (const part of key.slice(1).split(".")) {
-    if (isString(node) || !Object.hasOwn(node, part)) return undefined;
+    if (!isRecord(node) || !Object.hasOwn(node, part)) return undefined;
     node = node[part];
   }
   return isString(node) ? node : undefined;
@@ -70,8 +50,7 @@ function parseRefusalBody(body: string): RefusalBody | undefined {
 /**
  * A refusal's message as a run shows it: a `$dms_database.` translation key
  * becomes its English sentence, with each `{param}` filled from the
- * refusal's params and each literal such as `{'@'}` unescaped; any other
- * message stays as is.
+ * refusal's params; any other message stays as is.
  */
 function readable(
   message: string,
@@ -80,12 +59,10 @@ function readable(
   if (!message.startsWith("$dms_database.")) return message;
   const sentence = englishSentence(message);
   if (sentence === undefined) return message;
-  return sentence
-    .replaceAll(
-      /\{(\w+)\}/g,
-      (placeholder, name: string) => params.get(name) ?? placeholder,
-    )
-    .replaceAll(/\{'([^']*)'\}/g, "$1");
+  return sentence.replaceAll(
+    /\{(\w+)\}/g,
+    (placeholder, name: string) => params.get(name) ?? placeholder,
+  );
 }
 
 function refusalMessage(refusal: HTTPResult): string {

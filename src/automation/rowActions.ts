@@ -13,6 +13,8 @@ import { parseFilter } from "../utils/query";
 import { asStep } from "./errors";
 import {
   booleanInput,
+  connectionPort,
+  NAME_LENGTH,
   objectInput,
   stringInput,
   type NodeInput,
@@ -28,20 +30,13 @@ import {
 const GET_ROW: NodeTexts = "actions.getRow";
 const COUNT_ROWS: NodeTexts = "actions.countRows";
 
-const NAME_LENGTH = 128;
 const MAX_ID_LENGTH = 512;
 const MAX_FILTERS = 20;
 const MAX_FILTER_LENGTH = 200;
 
 function tablePorts(node: NodeTexts) {
   return {
-    connection: {
-      type: "string",
-      title: fieldTitle("connection"),
-      description: fieldHint(node, "connection"),
-      default: OWN_CONNECTION,
-      maxLength: NAME_LENGTH,
-    },
+    connection: connectionPort(node),
     schema: {
       type: "string",
       title: fieldTitle("schema"),

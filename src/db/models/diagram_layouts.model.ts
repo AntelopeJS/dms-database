@@ -44,10 +44,7 @@ export class DiagramLayoutModel extends BasicDataModel(
       .insert(
         {
           _id: diagramLayoutId(connection, schemaName),
-          schemaName,
-          connection,
           positions: JSON.stringify(positions),
-          updatedAt: new Date(),
         },
         { conflict: "update" },
       )

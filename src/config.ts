@@ -23,10 +23,9 @@ export interface DmsDatabaseConfig {
    */
   externalConnections?: Record<string, ExternalConnectionConfig | null>;
   /**
-   * Display name of the underlying database driver shown on the overview
-   * health hero (e.g. "MongoDB 6.0"). The driver cannot be introspected
-   * through the @antelopejs/interface-database abstraction, so it is supplied
-   * by configuration. When omitted the overview shows "—".
+   * The driver's display name on the Overview's connection card, e.g.
+   * `"MongoDB 8.0"`; the Database interface cannot report it, and the card
+   * shows `"—"` without it.
    */
   driverLabel?: string;
 }

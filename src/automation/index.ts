@@ -32,18 +32,11 @@ export const ACTIONS: ActionType[] = [
 ];
 export const DATA_NODES: DataNodeType[] = [rowDiffNode, fieldChangedNode];
 
-let automationInterfacePromise:
-  | Promise<AutomationInterface | undefined>
-  | undefined;
-
 function isMissingAutomationInterface(error: ModuleLoadError): boolean {
   const firstLine = error.message.split("\n", 1)[0] ?? "";
   return (
-    ["MODULE_NOT_FOUND", "ERR_MODULE_NOT_FOUND"].includes(error.code ?? "") &&
-    (firstLine === `Cannot find module '${AUTOMATION_INTERFACE_PACKAGE}'` ||
-      firstLine.startsWith(
-        `Cannot find package '${AUTOMATION_INTERFACE_PACKAGE}' imported from `,
-      ))
+    error.code === "MODULE_NOT_FOUND" &&
+    firstLine === `Cannot find module '${AUTOMATION_INTERFACE_PACKAGE}'`
   );
 }
 
@@ -58,11 +51,6 @@ async function loadAutomationInterface(): Promise<
     }
     throw error;
   }
-}
-
-function getAutomationInterface(): Promise<AutomationInterface | undefined> {
-  automationInterfacePromise ??= loadAutomationInterface();
-  return automationInterfacePromise;
 }
 
 /** The registration calls of the automation interface. */
@@ -159,7 +147,7 @@ function unregisterAll(automation: NodeRegistry): unknown[] {
  * registrations are inert.
  */
 export async function registerAutomationNodes(): Promise<void> {
-  const automation = await getAutomationInterface();
+  const automation = await loadAutomationInterface();
   if (automation) registration.register(automation);
 }
 
@@ -168,6 +156,6 @@ export async function registerAutomationNodes(): Promise<void> {
  */
 export async function unregisterAutomationNodes(): Promise<void> {
   procedureWrites.reset();
-  const automation = await getAutomationInterface();
+  const automation = await loadAutomationInterface();
   if (automation) registration.unregister(automation);
 }

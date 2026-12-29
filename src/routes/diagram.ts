@@ -17,7 +17,7 @@ import {
   DiagramNoteModel,
   noteConnection,
 } from "../db";
-import { REFUSALS, refusal, refuse } from "../service/refusals";
+import { REFUSALS, refuse } from "../service/refusals";
 import { resolveSelectedDatabase } from "../service/connectionState";
 import {
   isJsonContainer,
@@ -44,14 +44,7 @@ interface NoteCreateBody {
   color?: unknown;
 }
 
-interface NoteUpdateBody {
-  text?: unknown;
-  x?: unknown;
-  y?: unknown;
-  width?: unknown;
-  height?: unknown;
-  color?: unknown;
-}
+type NoteUpdateBody = Omit<NoteCreateBody, "schemaName">;
 
 interface NoteWire {
   id: string;
@@ -92,12 +85,6 @@ function asPositions(
   return out;
 }
 
-function toIso(value: Date | string): string {
-  return value instanceof Date
-    ? value.toISOString()
-    : new Date(value).toISOString();
-}
-
 function toNoteWire(row: DiagramNote): NoteWire {
   return {
     id: row._id,
@@ -108,8 +95,8 @@ function toNoteWire(row: DiagramNote): NoteWire {
     width: row.width,
     height: row.height,
     color: row.color ?? null,
-    createdAt: toIso(row.createdAt),
-    updatedAt: toIso(row.updatedAt),
+    createdAt: new Date(row.createdAt).toISOString(),
+    updatedAt: new Date(row.updatedAt).toISOString(),
   };
 }
 
@@ -125,9 +112,7 @@ async function selectedConnection(user: User): Promise<string> {
  */
 async function writtenConnection(user: User, asked: string): Promise<string> {
   const connection = await selectedConnection(user);
-  if (asked !== connection) {
-    throw refusal(REFUSALS.staleDatabase);
-  }
+  refuse(asked === connection, REFUSALS.staleDatabase);
   return connection;
 }
 

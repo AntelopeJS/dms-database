@@ -43,12 +43,6 @@ export function lockedOnExternal(
 /**
  * Leaves out the description of a display block on an external database: it
  * names the default instance, which such a database does not have.
- *
- * @param _permissions The caller's permissions, unread
- * @param options The block's served options
- * @param _permissionId The block's permission id, unread
- * @param context The request
- * @returns The options, without their description on an external database
  */
 export async function descriptionHiddenOnExternal<
   T extends { description?: unknown },
@@ -66,12 +60,6 @@ export async function descriptionHiddenOnExternal<
 /**
  * Leaves out a display block's links on an external database: each leads to a
  * page it cannot serve.
- *
- * @param _permissions The caller's permissions, unread
- * @param options The block's served options
- * @param _permissionId The block's permission id, unread
- * @param context The request
- * @returns The options, without their links on an external database
  */
 export async function linksHiddenOnExternal<T extends { actions?: unknown }>(
   _permissions: Set<string>,

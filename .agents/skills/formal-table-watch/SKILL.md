@@ -63,7 +63,7 @@ Run `--full` when a change touches `src/automation/tableWatch.ts` or this folder
 
 The finding was replayed on `dist/automation/tableWatch.js` built by `pnpm run build` when it was recorded, against a fake change-feed table. The replays were scratch scripts and are not committed. The replay stubs `Schema.get` with a schema whose table `orders` hands out fake cursors. A fake cursor's `next()` waits until the replay answers, rejects or ends it. Its `return()` resolves a waiting read with done and waits until the replay resolves the close. `setTimeout` is a queue the replay fires by delay (2000 for the probe, 5000 for the reconnect), and `Logging.Warn` and `Logging.Error` print. The replay takes one model action per step, in TLC's order.
 
-- **F1, the pump gives up without closing the cursor it reopened (`GiveUpCloses`).** After the reconnect, a second failure logs and returns (tableWatch.ts:288-293). It does not call `handle.iterator.return()`. The reconnect path does (line 302), and the pumpFeed TSDoc gives the reason: the failed cursor may still own a server-side change stream (lines 271-273). In TLC's counterexample, the probe passes, cursor 1 fails, the pump sleeps, closes cursor 1 and opens cursor 2, and cursor 2 fails. The replay logged `Logging.Error ... change feed failed after reconnect, giving up: change stream error` and then `open cursors [2], return() calls 1:1,2:0`. Only `deactivate()` closed cursor 2: `return() calls 1:1,2:1`. It leaks no server stream: `ReadCursor` of interface-database 0.4.8 requires the driver to release the cursor when a read rejects or answers that the feed is exhausted.
+- **F1, the pump gives up without closing the cursor it reopened (`GiveUpCloses`).** After the reconnect, a second failure logs and returns (tableWatch.ts:238-243). It does not call `handle.iterator.return()`. The reconnect path does (line 252), and the pumpFeed TSDoc gives the reason: the failed cursor may still own a server-side change stream (lines 221-223). In TLC's counterexample, the probe passes, cursor 1 fails, the pump sleeps, closes cursor 1 and opens cursor 2, and cursor 2 fails. The replay logged `Logging.Error ... change feed failed after reconnect, giving up: change stream error` and then `open cursors [2], return() calls 1:1,2:0`. Only `deactivate()` closed cursor 2: `return() calls 1:1,2:1`. It leaks no server stream: `ReadCursor` of interface-database 0.4.8 requires the driver to release the cursor when a read rejects or answers that the feed is exhausted.
 
 The finding is not filed as an issue yet.
 
@@ -73,7 +73,7 @@ Read each TLC result with the pstack `/statechart` skill. Work on a copy of `Tab
 
 ## Real bug or modeling error
 
-The runtime gets the handle only when `activate()` resolves, so no `deactivate()` lands in the probe; the model enables `Deactivate` only after `ProbePasses`. Each `deactivate()` is one step up to its `await` on `return()`. `drainFeed` takes its next read with no await after the `stopped` check (lines 252-253), and `PumpReopen` opens the next cursor and reads it in one step (lines 306, 282-284, 252-255); an order that puts a `deactivate()` inside either is a modeling error. The model lets a `deactivate()` land between a cursor's answer and the pump's resume. A read's answer reaches `drainFeed` through several promise hops, and a fake cursor that answers and a `deactivate()` called in the same task produce that order.
+The runtime gets the handle only when `activate()` resolves, so no `deactivate()` lands in the probe; the model enables `Deactivate` only after `ProbePasses`. Each `deactivate()` is one step up to its `await` on `return()`. `drainFeed` takes its next read with no await after the `stopped` check (lines 202-203), and `PumpReopen` opens the next cursor and reads it in one step (lines 256, 232-234, 202-205); an order that puts a `deactivate()` inside either is a modeling error. The model lets a `deactivate()` land between a cursor's answer and the pump's resume. A read's answer reaches `drainFeed` through several promise hops, and a fake cursor that answers and a `deactivate()` called in the same task produce that order.
 
 Replay a counterexample with the fake table above, one action per step, and assert only what the runtime sees: `emit()` calls, which cursors got `return()`, reads started on a closed cursor, and the log lines. If the replay does not reproduce a finding, treat the model as wrong until you show it is not.
 
@@ -88,17 +88,17 @@ Replay a counterexample with the fake table above, one action per step, and asse
 
 | Model action | Code |
 | --- | --- |
-| `Init` | `activate()` past validation: `openFeed`, the handle, the first read in `handle.pending` (tableWatch.ts:454-495) |
-| `ProbePasses` | the probe race won by the sleep or a non-error answer, the pump's start, `return handle` (lines 496-503, 509-510, 282-284, 252-255) |
-| `ProbeFails`, `ActivateThrows` | a probe error closes the cursor, then throws (lines 499, 503-507) |
-| `Change`, `Deliver`, `Fail` | the cursor `openFeed` returns (lines 176-183); interface-database 0.3.0 `IterableCursor.next` |
+| `Init` | `activate()` past validation: `openFeed`, the handle, the first read in `handle.pending` (tableWatch.ts:405-450) |
+| `ProbePasses` | the probe race won by the sleep or a non-error answer, the pump's start, `return handle` (lines 451-458, 464-465, 232-234, 202-205) |
+| `ProbeFails`, `ActivateThrows` | a probe error closes the cursor, then throws (lines 454, 458-462) |
+| `Change`, `Deliver`, `Fail` | the cursor `openFeed` returns (lines 126-133); interface-database 0.3.0 `IterableCursor.next` |
 | `Close` | interface-database 0.3.0 `IterableCursor.return`: a waiting read resolves with done |
-| `PumpResume` | `drainFeed` after `await read`: done, `stopped`, `emitChange`, the next read (lines 252-262) |
-| `Works` | `FEED_WORKED_MS` passed since the reopen: the clock `pumpFeed`'s catch reads (lines 124, 288, 305) |
-| `PumpCatch` | `pumpFeed`'s catch: `stopped`, the give-up, the reconnect flag and sleep (lines 286-300) |
-| `PumpWake` | the sleep's end and the close of the failed cursor (lines 300-302, 136-138) |
-| `PumpReopen` | the close's end, then `openFeed` or its throw (lines 303-313) |
-| `Deactivate`, `DeactivateReturns` | `deactivate()` (lines 516-520) |
+| `PumpResume` | `drainFeed` after `await read`: done, `stopped`, `emitChange`, the next read (lines 202-212) |
+| `Works` | `FEED_WORKED_MS` passed since the reopen: the clock `pumpFeed`'s catch reads (lines 103, 238, 255) |
+| `PumpCatch` | `pumpFeed`'s catch: `stopped`, the give-up, the reconnect flag and sleep (lines 236-250) |
+| `PumpWake` | the sleep's end and the close of the failed cursor (lines 250-252) |
+| `PumpReopen` | the close's end, then `openFeed` or its throw (lines 253-263) |
+| `Deactivate`, `DeactivateReturns` | `deactivate()` (lines 471-475) |
 
 The sync commit is the one that added `FEED_WORKED_MS` to `tableWatch.ts`: `git log -S FEED_WORKED_MS -- src/automation/tableWatch.ts` names it.
 
@@ -120,15 +120,15 @@ On a scratch copy of this folder (with `node_modules` reachable, for example a s
 
 | Scratch change in the code, and the model edit | CI configuration | Full configuration |
 | --- | --- | --- |
-| `no-stop-check-after-read`: drop `if (handle.stopped) return` before `emitChange` (line 260): the `stopped` change branch of `PumpResume` emits | `BROKEN NoEmitAfterDeactivate` | same |
-| `keep-pending`: drop `handle.pending = undefined` (line 254): `TakeRead` keeps `pending` | `BROKEN EmitOnce`, `CHANGED GiveUpCloses: 9 states (recorded 10)` | same |
-| `probe-fail-no-close`: `activate()` throws without `iterator.return()` (line 504): `ProbeFails` closes nothing | `BROKEN StopClosesFeeds` | same |
-| `no-close-before-reopen`: drop the close before the reopen (line 302): `PumpWake` closes nothing | `BROKEN OneOpenFeed`, `CHANGED GiveUpCloses: 7 states (recorded 10)` | same |
-| `no-stop-check-after-close`: drop `if (handle.stopped) return` after the close (line 303): a stopped `PumpReopen` opens a cursor | `BROKEN StopClosesFeeds` | same |
-| `await-before-read`: an `await` between the `stopped` check and `next()` (lines 252-253): a `PumpRead` step after the emit | `BROKEN NoReadOnClosedFeed` | same |
-| `deactivate-skips-return`: `deactivate()` sets `stopped` without `iterator.return()` (line 519) | `BROKEN StopClosesFeeds` | same |
-| `one-reconnect-per-activation`: drop the `FEED_WORKED_MS` test (line 288): `PumpCatch` gives up whenever `reconnected` is set | `BROKEN GiveUpOnlyOnFailedReconnect` | same |
-| `never-give-up`: drop the give-up (lines 288-294): `PumpCatch` always sleeps | `BROKEN StopWhenReconnectFails`, `HOLDS GiveUpCloses` | same |
-| Fix candidate `close-on-give-up`: `return()` on `handle.iterator` before the give-up returns (lines 288-293) | `HOLDS GiveUpCloses` | same |
+| `no-stop-check-after-read`: drop `if (handle.stopped) return` before `emitChange` (line 210): the `stopped` change branch of `PumpResume` emits | `BROKEN NoEmitAfterDeactivate` | same |
+| `keep-pending`: drop `handle.pending = undefined` (line 204): `TakeRead` keeps `pending` | `BROKEN EmitOnce`, `CHANGED GiveUpCloses: 9 states (recorded 10)` | same |
+| `probe-fail-no-close`: `activate()` throws without `iterator.return()` (line 459): `ProbeFails` closes nothing | `BROKEN StopClosesFeeds` | same |
+| `no-close-before-reopen`: drop the close before the reopen (line 252): `PumpWake` closes nothing | `BROKEN OneOpenFeed`, `CHANGED GiveUpCloses: 7 states (recorded 10)` | same |
+| `no-stop-check-after-close`: drop `if (handle.stopped) return` after the close (line 253): a stopped `PumpReopen` opens a cursor | `BROKEN StopClosesFeeds` | same |
+| `await-before-read`: an `await` between the `stopped` check and `next()` (lines 202-203): a `PumpRead` step after the emit | `BROKEN NoReadOnClosedFeed` | same |
+| `deactivate-skips-return`: `deactivate()` sets `stopped` without `iterator.return()` (line 474) | `BROKEN StopClosesFeeds` | same |
+| `one-reconnect-per-activation`: drop the `FEED_WORKED_MS` test (line 238): `PumpCatch` gives up whenever `reconnected` is set | `BROKEN GiveUpOnlyOnFailedReconnect` | same |
+| `never-give-up`: drop the give-up (lines 238-244): `PumpCatch` always sleeps | `BROKEN StopWhenReconnectFails`, `HOLDS GiveUpCloses` | same |
+| Fix candidate `close-on-give-up`: `return()` on `handle.iterator` before the give-up returns (lines 238-243) | `HOLDS GiveUpCloses` | same |
 
 Every scratch run in the table exited 1. With the edits dropped, both configurations exit 0. The `no-stop-check-after-read` path also replays on a scratch copy of `dist/automation/tableWatch.js` without the `stopped` check after the read: the insert is emitted after `deactivate()` was called, and the real build emits nothing.
