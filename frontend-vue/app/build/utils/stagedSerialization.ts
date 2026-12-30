@@ -78,15 +78,30 @@ export function encodeStaged(node: unknown): CellValue {
 
 const MUTATING_STAGES = new Set(['insert', 'update', 'replace', 'delete'])
 
+function containsMutationsIn(node: unknown, seen: Set<object>): boolean {
+	if (isRecord(node)) {
+		if (seen.has(node)) return false
+		seen.add(node)
+		if (IsStagedObject(node)) {
+			return node
+				.build()
+				.some(
+					({ stage, options, args }) =>
+						MUTATING_STAGES.has(stage) ||
+						containsMutationsIn(options, seen) ||
+						containsMutationsIn(args, seen),
+				)
+		}
+		if (Array.isArray(node)) {
+			const items: unknown[] = node
+			return items.some((item) => containsMutationsIn(item, seen))
+		}
+		return Object.values(node).some((value) => containsMutationsIn(value, seen))
+	}
+	return false
+}
+
 /** Whether a staged query writes: one of its stages, or of the queries it takes, inserts, updates, replaces or deletes. */
 export function containsMutations(root: unknown): boolean {
-	return (
-		IsStagedObject(root) &&
-		root
-			.build()
-			.some(
-				({ stage, args }) =>
-					MUTATING_STAGES.has(stage) || args.some(containsMutations),
-			)
-	)
+	return IsStagedObject(root) && containsMutationsIn(root, new Set())
 }
