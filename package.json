@@ -95,7 +95,7 @@
     "@antelopejs/event-store-database": "~0.2.0",
     "@antelopejs/interface-data-api": "~0.10.0",
     "@antelopejs/mongodb": "~1.11.0",
-    "@antelopejs/tooling-configs": "~0.13.0",
+    "@antelopejs/tooling-configs": "~0.14.0",
     "@playwright/test": "~1.66.0",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
