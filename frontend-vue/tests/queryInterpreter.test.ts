@@ -215,6 +215,62 @@ describe('staged serialization', () => {
 			a: [1, 'x', true, null],
 		})
 	})
+
+	it('detects mutations nested inside QueryStage func wrappers and plain containers', () => {
+		expect(containsMutations(orders.map(() => orders.get('a').delete()))).toBe(
+			true,
+		)
+		expect(
+			containsMutations(
+				orders.map((row) => ({
+					id: row.key('_id'),
+					removed: orders.get('a').delete(),
+				})),
+			),
+		).toBe(true)
+		expect(
+			containsMutations(orders.map(() => [orders.insert({ total: 1 })])),
+		).toBe(true)
+		expect(
+			containsMutations(
+				orders.map(() => orders.map(() => orders.get('a').delete())),
+			),
+		).toBe(true)
+		expect(
+			containsMutations(
+				orders.filter(() =>
+					ValueProxy.constant(orders.get('a').delete()).cast<boolean>(),
+				),
+			),
+		).toBe(true)
+		expect(
+			containsMutations(
+				orders.join(
+					products,
+					() => true,
+					() => orders.get('a').delete(),
+				),
+			),
+		).toBe(true)
+		expect(containsMutations(orders.map((row) => row.key('total')))).toBe(false)
+		expect(
+			containsMutations(orders.map(() => ({ stage: 'delete', args: [] }))),
+		).toBe(false)
+
+		interface CyclicNode {
+			self?: CyclicNode
+			removed?: StagedObject
+		}
+		const cyclic: CyclicNode = {}
+		cyclic.self = cyclic
+		expect(containsMutations(orders.map(() => cyclic))).toBe(false)
+
+		const cyclicWithMutation: CyclicNode = {
+			removed: orders.get('a').delete(),
+		}
+		cyclicWithMutation.self = cyclicWithMutation
+		expect(containsMutations(orders.map(() => cyclicWithMutation))).toBe(true)
+	})
 })
 
 describe('what a query cannot hold', () => {
