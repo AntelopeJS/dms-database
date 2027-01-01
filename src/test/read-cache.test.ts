@@ -6,6 +6,7 @@ import {
   Schema,
   type SchemaDefinition,
 } from "@antelopejs/interface-database";
+import { IsQueryStage } from "@antelopejs/interface-database/staged-query";
 import { OWN_DATABASE } from "../service/database";
 import { getStorageStats } from "../service/health";
 import {
@@ -111,11 +112,17 @@ describe("[integration] a table two requests describe at the same time", () => {
 describe("[integration] the totals of a database of many schemas", () => {
   const original = Object.getOwnPropertyDescriptor(Query.prototype, "run");
   assert.ok(original);
+  const counted = new Set<unknown>();
   let running = 0;
   let most = 0;
 
   before(() => {
     Query.prototype.run = async function () {
+      const [first] = this.stages;
+      if (!IsQueryStage(first, "schema") || !counted.has(first.options.id)) {
+        const answer: unknown = await original.value.call(this);
+        return answer;
+      }
       running += 1;
       most = Math.max(most, running);
       await sleep(SHORT_MS);
@@ -133,6 +140,7 @@ describe("[integration] the totals of a database of many schemas", () => {
     const schemas = new Map(
       sizes.map((size, at) => {
         const id = `${connection}-${at}`;
+        counted.add(id);
         const definition: SchemaDefinition = {};
         for (const name of tablesOf(size))
           definition[name] = { fields: { _id: "string" }, indexes: {} };
