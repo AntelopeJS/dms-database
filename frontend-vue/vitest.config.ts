@@ -1,7 +1,6 @@
 import { resolve } from 'node:path'
 import { testTimeouts } from '@antelopejs/tooling-configs/vitest'
 import vue from '@vitejs/plugin-vue'
-import { normalizePath } from 'vite'
 import { defineConfig } from 'vitest/config'
 import { backendBoundary } from './build/backend-boundary.ts'
 
@@ -12,12 +11,24 @@ import { backendBoundary } from './build/backend-boundary.ts'
  */
 const root = resolve(__dirname, '..', 'node_modules', '@antelopejs')
 
-/** Matches one test file wherever the checkout lives, dot directories included. */
-const testFile = (name: string) =>
-	normalizePath(resolve(__dirname, 'tests', name)).replace(
-		/[*?[\]{}()!+@|]/g,
-		'\\$&',
-	)
+/**
+ * The test files that mount components, which need them compiled for the
+ * browser: a server-render compile leaves out their event handlers.
+ */
+const clientTests = [
+	'tests/clientNavigation.test.ts',
+	'tests/apiErrorPresentation.test.ts',
+	'tests/connectionStatus.test.ts',
+	'tests/databaseSwitcher.test.ts',
+	'tests/accessBar.test.ts',
+	'tests/lockedPages.test.ts',
+	'tests/externalBrowser.test.ts',
+	'tests/editRequest.test.ts',
+	'tests/diagramDrop.test.ts',
+	'tests/queryConsoleBoard.test.ts',
+	'tests/rowDrawer.test.ts',
+	'tests/dataGrid.test.ts',
+]
 
 export default defineConfig({
 	plugins: [vue(), backendBoundary()],
@@ -37,23 +48,24 @@ export default defineConfig({
 	},
 	test: {
 		...testTimeouts,
-		environment: 'node',
-		include: ['tests/**/*.test.ts'],
-		testTransformMode: {
-			web: [
-				testFile('clientNavigation.test.ts'),
-				testFile('apiErrorPresentation.test.ts'),
-				testFile('connectionStatus.test.ts'),
-				testFile('databaseSwitcher.test.ts'),
-				testFile('accessBar.test.ts'),
-				testFile('lockedPages.test.ts'),
-				testFile('externalBrowser.test.ts'),
-				testFile('editRequest.test.ts'),
-				testFile('diagramDrop.test.ts'),
-				testFile('queryConsoleBoard.test.ts'),
-				testFile('rowDrawer.test.ts'),
-				testFile('dataGrid.test.ts'),
-			],
-		},
+		projects: [
+			{
+				extends: true,
+				test: {
+					name: 'server',
+					environment: 'node',
+					include: ['tests/**/*.test.ts'],
+					exclude: clientTests,
+				},
+			},
+			{
+				extends: true,
+				test: {
+					name: 'client',
+					environment: './tests/fixtures/clientTransform.ts',
+					include: clientTests,
+				},
+			},
+		],
 	},
 })
